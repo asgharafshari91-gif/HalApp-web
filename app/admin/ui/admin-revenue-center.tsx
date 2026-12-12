@@ -22,6 +22,7 @@ function fmtNum(v: number) {
 }
 
 function fmtMoney(v: number) {
+  if (!Number.isFinite(v)) return "Alınamadı";
   return `${Number(v ?? 0).toLocaleString("tr-TR")} TL`;
 }
 
@@ -55,25 +56,17 @@ export default function AdminRevenueCenter() {
         premiumUsers,
         activeOrders,
       ] = await Promise.all([
-        countQuery("payment_orders", (q) => q.in("status", ["pending","reported"])),
+        countQuery("payment_orders", (q) =>
+          q.in("status", ["pending", "reported"]),
+        ),
         countQuery("payment_orders", (q) => q.eq("status", "approved")),
         countQuery("payment_orders", (q) => q.eq("status", "rejected")),
         countQuery("profiles", (q) => q.eq("is_premium", true)),
         countQuery("payment_orders"),
       ]);
 
-      let estimatedRevenue = 0;
-
-      const { data } = await supabase
-        .from("payment_orders")
-        .select("amount,status")
-        .eq("status", "approved")
-        .limit(1000);
-
-      for (const row of data ?? []) {
-        estimatedRevenue += Number((row as any).amount ?? 0);
-      }
-
+      const { data, error } = await supabase.rpc("halapp_control");
+      const estimatedRevenue = error || !data ? NaN : Number(data.amount);
       setStats({
         pendingPayments,
         approvedPayments,
@@ -93,8 +86,16 @@ export default function AdminRevenueCenter() {
 
     const channel = supabase
       .channel("admin-revenue-center")
-      .on("postgres_changes", { event: "*", schema: "public", table: "payment_orders" }, load)
-      .on("postgres_changes", { event: "*", schema: "public", table: "profiles" }, load)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "payment_orders" },
+        load,
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "profiles" },
+        load,
+      )
       .subscribe();
 
     return () => {
@@ -117,7 +118,7 @@ export default function AdminRevenueCenter() {
         <div>
           <div className="text-lg font-black">💰 Revenue Center</div>
           <div className="mt-1 text-sm font-semibold text-black/55 dark:text-white/55">
-            Ödeme emirleri, premium kullanıcılar ve tahmini gelir.
+            Ödeme emirleri, premium kullanıcılar ve onaylı TL ödemeleri.
           </div>
         </div>
 
@@ -131,11 +132,31 @@ export default function AdminRevenueCenter() {
       </div>
 
       <div className="relative mt-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        <Card label="Tahmini Gelir" value={fmtMoney(stats.estimatedRevenue)} tone="emerald" />
-        <Card label="Premium Kullanıcı" value={fmtNum(stats.premiumUsers)} tone="sky" />
-        <Card label="Bekleyen Ödeme" value={fmtNum(stats.pendingPayments)} tone="amber" />
-        <Card label="Onaylanan Ödeme" value={fmtNum(stats.approvedPayments)} tone="emerald" />
-        <Card label="Reddedilen Ödeme" value={fmtNum(stats.rejectedPayments)} tone="rose" />
+        <Card
+          label="Onaylı TL toplamı"
+          value={fmtMoney(stats.estimatedRevenue)}
+          tone="emerald"
+        />
+        <Card
+          label="Premium Kullanıcı"
+          value={fmtNum(stats.premiumUsers)}
+          tone="sky"
+        />
+        <Card
+          label="Bekleyen Ödeme"
+          value={fmtNum(stats.pendingPayments)}
+          tone="amber"
+        />
+        <Card
+          label="Onaylanan Ödeme"
+          value={fmtNum(stats.approvedPayments)}
+          tone="emerald"
+        />
+        <Card
+          label="Reddedilen Ödeme"
+          value={fmtNum(stats.rejectedPayments)}
+          tone="rose"
+        />
         <Card label="Onay Oranı" value={`%${approvalRate}`} tone="indigo" />
       </div>
 
@@ -184,7 +205,9 @@ function Card({
 
   return (
     <div className={clsx("rounded-2xl border p-4", cls)}>
-      <div className="text-xs font-black text-black/50 dark:text-white/50">{label}</div>
+      <div className="text-xs font-black text-black/50 dark:text-white/50">
+        {label}
+      </div>
       <div className="mt-1 text-2xl font-black">{value}</div>
     </div>
   );

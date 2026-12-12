@@ -1,24 +1,11 @@
 "use client";
-
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
-import MarketRadar from "@/components/signal/MarketRadar";
-import Sidebar from "@/components/signal/Sidebar";
-import Header from "@/components/signal/Header";
-import StatsGrid from "@/components/signal/StatsGrid";
-import TurkeyMarketMap from "@/components/signal/TurkeyMarketMap";
-import MarketPulseCards from "@/components/signal/MarketPulseCards";
-import LiveFeed from "@/components/signal/LiveFeed";
-import MarketTrends from "@/components/signal/MarketTrends";
-import SignalTable from "@/components/signal/SignalTable";
-import SignalModal from "@/components/signal/SignalModal";
-import TopCities from "@/components/signal/TopCities";
-import IntelligenceCenter from "@/components/signal/IntelligenceCenter";
-import type { SignalRow } from "@/types/signal";
 import { supabase } from "@/lib/supabaseClient";
-
-type TopProduct = { productName: string; signals: number };
-
+import { Brief, Rank, change, stamp, insight, number } from "./brief";
+import { Download, RefreshCw, ChartNoAxesCombined } from "lucide-react";
+import "./desk.css";
+const MONTHLY_PRICE = 7899;
 type PaymentOrder = {
   id: string;
   order_code: string | null;
@@ -29,21 +16,6 @@ type PaymentOrder = {
   currency: string | null;
   created_at: string | null;
   reported_at: string | null;
-};
-
-type TradeRoute = {
-  productName: string;
-  listingCity: string;
-  listingDistrict: string;
-  buyerCity: string;
-  buyerDistrict: string;
-  signals: number;
-  gpsSignals: number;
-  ipSignals: number;
-  mobileSignals: number;
-  desktopSignals: number;
-  uniqueVisitors: number;
-  lastAt: string;
 };
 
 type BankAccount = {
@@ -57,191 +29,8 @@ type BankAccount = {
   is_active?: boolean | null;
 };
 
-type ExplorerData = {
-  totalSignals: number;
-  signals24h: number;
-  activeCities: number;
-  gpsSignals: number;
-  topProducts: TopProduct[];
-  tradeRoutes: TradeRoute[];
-  signals: SignalRow[];
-};
-
-type ProfileAccess = {
-  created_at: string | null;
-  kyc_status: string | null;
-  verified: boolean | null;
-  is_admin: boolean | null;
-  is_premium: boolean | null;
-  premium_until: string | null;
-  premium_expires_at: string | null;
-  membership_status: string | null;
-  membership_expires_at: string | null;
-};
-
-type FilterType = "all" | "gps" | "ip";
-
-type CityStat = {
-  city: string;
-  signals: number;
-  gps: number;
-  ip: number;
-  mobile: number;
-  desktop: number;
-  lastAt: string;
-};
-
-type PulseCard = { city: string; product: string; signals: number };
-
-const TRIAL_DAYS = 7;
-const MONTHLY_PRICE = 7899;
-
-const emptyData: ExplorerData = {
-  totalSignals: 0,
-  signals24h: 0,
-  activeCities: 0,
-  gpsSignals: 0,
-  topProducts: [],
-  tradeRoutes: [],
-  signals: [],
-};
-
-function normalize(value: unknown) {
-  return String(value ?? "")
-    .toLocaleLowerCase("tr-TR")
-    .replaceAll("ı", "i")
-    .replaceAll("ğ", "g")
-    .replaceAll("ü", "u")
-    .replaceAll("ş", "s")
-    .replaceAll("ö", "o")
-    .replaceAll("ç", "c")
-    .trim();
-}
-
 function fmt(n: number) {
   return Number(n || 0).toLocaleString("tr-TR");
-}
-
-function addDays(date: Date, days: number) {
-  const d = new Date(date);
-  d.setDate(d.getDate() + days);
-  return d;
-}
-
-function daysLeft(expireAt: Date) {
-  const diff = expireAt.getTime() - Date.now();
-  return Math.max(0, Math.ceil(diff / 86400000));
-}
-
-function isFuture(value?: string | null) {
-  if (!value) return false;
-  const t = new Date(value).getTime();
-  return !Number.isNaN(t) && t > Date.now();
-}
-
-function isKycApproved(profile: ProfileAccess | null) {
-  return profile?.kyc_status === "approved" || profile?.verified === true;
-}
-
-function hasProfilePremium(profile: ProfileAccess | null) {
-  return (
-    profile?.is_premium === true ||
-    profile?.membership_status === "active" ||
-    isFuture(profile?.premium_until) ||
-    isFuture(profile?.premium_expires_at) ||
-    isFuture(profile?.membership_expires_at)
-  );
-}
-
-function toSignalRow(x: any): SignalRow {
-  return {
-    id: String(x?.id ?? ""),
-    city: x?.city ?? null,
-    district: x?.district ?? null,
-    country: x?.country ?? null,
-    source: x?.source ?? null,
-    platform: x?.platform ?? null,
-    deviceType: x?.deviceType ?? null,
-    locationSource: x?.locationSource ?? null,
-    createdAt: x?.createdAt ?? null,
-    listingId: x?.listingId ?? null,
-    listingTitle: x?.listingTitle ?? "İlan",
-    productName: x?.productName ?? null,
-    postType: x?.postType ?? null,
-  };
-}
-
-function toTradeRoute(x: any): TradeRoute {
-  return {
-    productName: String(x?.productName ?? "İlan"),
-    listingCity: String(x?.listingCity ?? ""),
-    listingDistrict: String(x?.listingDistrict ?? ""),
-    buyerCity: String(x?.buyerCity ?? ""),
-    buyerDistrict: String(x?.buyerDistrict ?? ""),
-    signals: Number(x?.signals ?? 0),
-    gpsSignals: Number(x?.gpsSignals ?? 0),
-    ipSignals: Number(x?.ipSignals ?? 0),
-    mobileSignals: Number(x?.mobileSignals ?? 0),
-    desktopSignals: Number(x?.desktopSignals ?? 0),
-    uniqueVisitors: Number(x?.uniqueVisitors ?? 0),
-    lastAt: String(x?.lastAt ?? ""),
-  };
-}
-
-function getCityStats(signals: SignalRow[]): CityStat[] {
-  const map = new Map<string, CityStat>();
-
-  for (const s of signals) {
-    const city = s.city || "Bilinmeyen";
-    const key = normalize(city);
-
-    const prev =
-      map.get(key) ??
-      ({
-        city,
-        signals: 0,
-        gps: 0,
-        ip: 0,
-        mobile: 0,
-        desktop: 0,
-        lastAt: s.createdAt || "",
-      } satisfies CityStat);
-
-    prev.signals += 1;
-    if (normalize(s.locationSource) === "gps") prev.gps += 1;
-    else prev.ip += 1;
-
-    const device = normalize(s.deviceType);
-    if (device.includes("mobile")) prev.mobile += 1;
-    if (device.includes("desktop")) prev.desktop += 1;
-
-    if (
-      s.createdAt &&
-      (!prev.lastAt ||
-        new Date(s.createdAt).getTime() > new Date(prev.lastAt).getTime())
-    ) {
-      prev.lastAt = s.createdAt;
-    }
-
-    map.set(key, prev);
-  }
-
-  return Array.from(map.values()).sort((a, b) => b.signals - a.signals);
-}
-
-function getPulseCards(signals: SignalRow[]): PulseCard[] {
-  const map = new Map<string, PulseCard>();
-
-  for (const s of signals) {
-    const city = s.city || "Türkiye";
-    const product = s.productName || s.listingTitle || "İlan";
-    const key = `${normalize(city)}-${normalize(product)}`;
-    const prev = map.get(key) ?? { city, product, signals: 0 };
-    prev.signals += 1;
-    map.set(key, prev);
-  }
-
-  return Array.from(map.values()).sort((a, b) => b.signals - a.signals).slice(0, 4);
 }
 
 function LoginGate() {
@@ -282,8 +71,9 @@ function KycGate() {
             KYC Onayı Gerekli
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm font-semibold leading-relaxed text-zinc-500 dark:text-white/50">
-            Market Intelligence verilerini görebilmek için hesabınızı doğrulamanız
-            gerekir. KYC onaylandıktan sonra 7 günlük ücretsiz deneme süreniz aktif olur.
+            Market Intelligence verilerini görebilmek için hesabınızı
+            doğrulamanız gerekir. KYC onaylandıktan sonra 7 günlük ücretsiz
+            deneme süreniz aktif olur.
           </p>
           <a
             href="/profile?kyc=required&next=/signals"
@@ -329,9 +119,9 @@ function PaywallGate({
                 </h1>
 
                 <p className="mt-3 max-w-3xl text-sm font-semibold leading-relaxed text-zinc-500 dark:text-white/50">
-                  7 günlük ücretsiz deneme süreniz bitti. Canlı ticaret rotaları,
-                  talep analizleri, ürün trendleri, PDF raporlar ve AI destekli
-                  yorumlara erişmeye devam etmek için aylık üyelik gerekir.
+                  7 günlük ücretsiz deneme süreniz bitti. Şehir bazında ilgi,
+                  ürün trendleri, güncel ilan fiyatları ve PDF raporlarına
+                  erişmeye devam etmek için aylık üyelik gerekir.
                 </p>
               </div>
 
@@ -350,10 +140,14 @@ function PaywallGate({
           <div className="grid gap-6 p-8 xl:grid-cols-[1fr_440px]">
             <div className="grid gap-4 sm:grid-cols-2">
               {[
-                ["🚚", "Ticaret Rotaları", "Alıcı şehir → ilan şehri ürün akışı"],
-                ["🚨", "Akıllı Uyarılar", "Talep patlaması ve sıcak rota alarmı"],
+                ["🚚", "Ticaret Rotaları", "İlan ve ziyaretçi şehirleri"],
+                ["🚨", "İlgi değişimi", "Önceki dönemle karşılaştırma"],
                 ["📊", "PDF Rapor", "HalApp logolu indirilebilir raporlar"],
-                ["🧠", "AI Tavsiye", "Tüccar için aksiyon odaklı yorumlar"],
+                [
+                  "🧠",
+                  "Güncel fiyatlar",
+                  "Birim bazında fiyat aralığı ve medyan",
+                ],
               ].map(([icon, title, desc]) => (
                 <div
                   key={title}
@@ -472,7 +266,11 @@ function PaywallGate({
 
               <button
                 type="button"
-                disabled={paymentLoading || Boolean(pendingPayment)}
+                disabled={
+                  !bankAccounts.length ||
+                  paymentLoading ||
+                  Boolean(pendingPayment)
+                }
                 onClick={onPaymentNotify}
                 className="mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-emerald-500 text-sm font-black text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:opacity-60"
               >
@@ -497,31 +295,43 @@ function PaywallGate({
 }
 
 export default function SignalExplorerClient() {
-  const [data, setData] = useState<ExplorerData>(emptyData);
-  const [loading, setLoading] = useState(true);
-  const [authLoading, setAuthLoading] = useState(true);
-  const [accessLoading, setAccessLoading] = useState(true);
-
-  const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<ProfileAccess | null>(null);
-  const [kycApproved, setKycApproved] = useState(false);
-  const [hasPaidAccess, setHasPaidAccess] = useState(false);
-
+  const [user, setUser] = useState<User | null | undefined>();
+  useEffect(() => {
+    const { data } = supabase.auth.onAuthStateChange((_, s) =>
+      setUser(s?.user ?? null),
+    );
+    return () => data.subscription.unsubscribe();
+  }, []);
+  return user === undefined ? (
+    <p className="p-10">Oturum kontrol ediliyor…</p>
+  ) : user ? (
+    <Desk key={user.id} user={user} />
+  ) : (
+    <LoginGate />
+  );
+}
+function Desk({ user }: { user: User }) {
+  const [d, setD] = useState<Brief | null>(null),
+    [err, setErr] = useState(""),
+    [busy, setBusy] = useState(false),
+    [tab, setTab] = useState(0),
+    [pdf, setPdf] = useState(false),
+    [pdfError, setPdfError] = useState("");
+  const initial = { product: "", city: "", source_filter: "", days: 7 };
+  const [q, setQ] = useState(initial),
+    [tick, setTick] = useState(0);
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
-  const [lastRefresh, setLastRefresh] = useState("");
-  const [query, setQuery] = useState("");
-  const [filter, setFilter] = useState<FilterType>("all");
-  const [selected, setSelected] = useState<SignalRow | null>(null);
-
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState("");
-  const [pendingPayment, setPendingPayment] = useState<PaymentOrder | null>(null);
+  const [pendingPayment, setPendingPayment] = useState<PaymentOrder | null>(
+    null,
+  );
 
   async function loadBankAccounts() {
     const { data, error } = await supabase
       .from("bank_accounts")
       .select(
-        "id, bank_name, account_holder, iban, branch_name, account_no, note, is_active"
+        "id, bank_name, account_holder, iban, branch_name, account_no, note, is_active",
       )
       .eq("is_active", true)
       .order("created_at", { ascending: false });
@@ -534,69 +344,19 @@ export default function SignalExplorerClient() {
     setBankAccounts((data ?? []) as BankAccount[]);
   }
 
-  async function checkAccess(currentUser: User | null) {
-    if (!currentUser) {
-      setAccessLoading(false);
-      setProfile(null);
-      setKycApproved(false);
-      setHasPaidAccess(false);
-      setPendingPayment(null);
-      return;
-    }
-
-    setAccessLoading(true);
-
-    const { data: profileData, error: profileError } = await supabase
-      .from("profiles")
-      .select(
-        "created_at, kyc_status, verified, is_admin, is_premium, premium_until, premium_expires_at, membership_status, membership_expires_at"
-      )
-      .eq("id", currentUser.id)
-      .maybeSingle();
-
-    if (profileError) {
-      console.log("profile access error:", profileError.message);
-    }
-
-    const accessProfile = (profileData ?? null) as ProfileAccess | null;
-    const approvedKyc = isKycApproved(accessProfile);
-    const premiumFromProfile = hasProfilePremium(accessProfile);
-
-    setProfile(accessProfile);
-    setKycApproved(approvedKyc);
-
-    const { data: approvedOrders } = await supabase
+  async function checkAccess(user: User) {
+    const { data } = await supabase
       .from("payment_orders")
-      .select("id,status,product_code,product_type,access_expires_at")
-      .eq("user_id", currentUser.id)
-      .eq("status", "approved")
-      .gt("access_expires_at", new Date().toISOString())
+      .select("id,order_code,status")
+      .eq("user_id", user.id)
+      .in("status", ["pending", "reported"])
       .or(
-        "product_code.eq.market_intelligence,product_code.eq.market_intelligence_monthly,product_type.eq.market_intelligence,product_type.eq.subscription"
-      )
-      .limit(1);
-
-    const { data: pendingOrders } = await supabase
-      .from("payment_orders")
-      .select(
-        "id,order_code,product_code,product_type,status,amount,currency,created_at,reported_at"
-      )
-      .eq("user_id", currentUser.id)
-      .eq("status", "pending")
-      .or(
-        "product_code.eq.market_intelligence,product_code.eq.market_intelligence_monthly,product_type.eq.market_intelligence,product_type.eq.subscription"
+        "product_code.eq.market_intelligence,product_code.eq.market_intelligence_monthly,product_type.eq.market_intelligence",
       )
       .order("created_at", { ascending: false })
       .limit(1);
-
-    setHasPaidAccess(
-      Boolean(premiumFromProfile || (approvedOrders && approvedOrders.length > 0))
-    );
-
-    setPendingPayment((pendingOrders?.[0] as PaymentOrder) ?? null);
-    setAccessLoading(false);
+    setPendingPayment((data?.[0] as PaymentOrder) ?? null);
   }
-
   async function createPaymentNotification() {
     if (!user) return;
 
@@ -636,346 +396,368 @@ export default function SignalExplorerClient() {
 
     if (error) {
       console.log("PAYMENT ORDER ERROR:", error);
-      setPaymentMessage(`Bildirim oluşturulamadı: ${error.message}`);
+      setPaymentMessage(
+        "Bildirim kaydedilemedi. Ödemelerim sayfasını kontrol edin.",
+      );
       setPaymentLoading(false);
       return;
     }
 
     setPaymentMessage(
-      "Ödeme bildirimi oluşturuldu. Admin onayından sonra Market Intelligence erişimin açılacak."
+      "Ödeme bildirimi oluşturuldu. Admin onayından sonra Market Intelligence erişimin açılacak.",
     );
 
     await checkAccess(user);
     setPaymentLoading(false);
-}
-async function loadSignals() {
-    const { data: rpcData, error } = await supabase.rpc("get_signal_explorer");
-
-    if (error) {
-      console.log("get_signal_explorer error:", error.message);
-      setLoading(false);
-      return;
-    }
-
-    const raw: any = rpcData ?? {};
-
-    const signals: SignalRow[] = Array.isArray(raw.signals)
-      ? raw.signals.map((x: any) => toSignalRow(x))
-      : [];
-
-    const topProducts: TopProduct[] = Array.isArray(raw.topProducts)
-      ? raw.topProducts.map((x: any) => ({
-          productName: String(x?.productName ?? "İlan"),
-          signals: Number(x?.signals ?? 0),
-        }))
-      : [];
-
-    const tradeRoutes: TradeRoute[] = Array.isArray(raw.tradeRoutes)
-      ? raw.tradeRoutes.map((x: any) => toTradeRoute(x))
-      : [];
-
-    setData({
-      totalSignals: Number(raw.totalSignals ?? 0),
-      signals24h: Number(raw.signals24h ?? 0),
-      activeCities: Number(raw.activeCities ?? 0),
-      gpsSignals: Number(raw.gpsSignals ?? 0),
-      topProducts,
-      tradeRoutes,
-      signals,
-    });
-
-    setLastRefresh(
-      new Date().toLocaleTimeString("tr-TR", {
-        hour: "2-digit",
-        minute: "2-digit",
-        second: "2-digit",
-      })
-    );
-
-    setLoading(false);
   }
-
   useEffect(() => {
-    async function initAuth() {
-      const { data: sessionData } = await supabase.auth.getSession();
-      const currentUser = sessionData.session?.user ?? null;
-
-      setUser(currentUser);
-      setAuthLoading(false);
-      await checkAccess(currentUser);
-    }
-
-    initAuth();
-    loadBankAccounts();
-
-    const { data: listener } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
-        const currentUser = session?.user ?? null;
-        setUser(currentUser);
-        await checkAccess(currentUser);
+    let active = true;
+    setBusy(true);
+    setErr("");
+    setPdfError("");
+    async function run() {
+      try {
+        const { data, error } = await supabase.rpc("halapp_brief", q);
+        if (!active) return;
+        if (error || !data) throw Error();
+        setD(data);
+        if (data.access === "pay") {
+          void checkAccess(user);
+          void loadBankAccounts();
+        }
+      } catch {
+        if (active) {
+          setD(null);
+          setErr(
+            "Veriler alınamadı. Bağlantınızı kontrol edip tekrar deneyin.",
+          );
+        }
+      } finally {
+        if (active) setBusy(false);
       }
-    );
-
+    }
+    void run();
     return () => {
-      listener.subscription.unsubscribe();
+      active = false;
     };
-  }, []);
-
-  const trialStartAt = profile?.created_at
-    ? new Date(profile.created_at)
-    : user?.created_at
-      ? new Date(user.created_at)
-      : null;
-
-  const trialExpireAt = trialStartAt ? addDays(trialStartAt, TRIAL_DAYS) : null;
-  const trialActive = trialExpireAt ? Date.now() <= trialExpireAt.getTime() : false;
-
-  const isAdmin = profile?.is_admin === true;
-
-  const allowed = Boolean(
-    user && (isAdmin || (kycApproved && (trialActive || hasPaidAccess)))
-  );
-
+  }, [q, tick, user.id]);
   useEffect(() => {
-    if (!user || !allowed) return;
-
-    loadSignals();
-
-    const timer = window.setInterval(loadSignals, 15000);
-
-    const ch = supabase
-      .channel("signal-dashboard-live")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "listing_view_logs" },
-        () => loadSignals()
-      )
-      .subscribe();
-
-    return () => {
-      window.clearInterval(timer);
-      supabase.removeChannel(ch);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [user, allowed]);
-
-  const cityStats = useMemo(() => getCityStats(data.signals), [data.signals]);
-  const pulseCards = useMemo(() => getPulseCards(data.signals), [data.signals]);
-
-  const activeNow = useMemo(() => {
-    const now = Date.now();
-
-    return data.signals.filter((s) => {
-      if (!s.createdAt) return false;
-      const t = new Date(s.createdAt).getTime();
-      if (Number.isNaN(t)) return false;
-      return now - t <= 60 * 1000;
-    }).length;
-  }, [data.signals]);
-
-  const filteredSignals = useMemo(() => {
-    const q = normalize(query);
-
-    return data.signals.filter((s) => {
-      const haystack = normalize(
-        [
-          s.city,
-          s.district,
-          s.country,
-          s.platform,
-          s.deviceType,
-          s.locationSource,
-          s.listingTitle,
-          s.productName,
-          s.listingId,
-          s.postType,
-        ].join(" ")
-      );
-
-      const matchesQuery = !q || haystack.includes(q);
-      const loc = normalize(s.locationSource);
-
-      const matchesFilter =
-        filter === "all" ||
-        (filter === "gps" && loc === "gps") ||
-        (filter === "ip" && loc !== "gps");
-
-      return matchesQuery && matchesFilter;
-    });
-  }, [data.signals, query, filter]);
-
-  const lastSignal: SignalRow | null = data.signals[0] ?? null;
-
-  const gpsRate =
-    data.totalSignals > 0
-      ? Math.round((data.gpsSignals / data.totalSignals) * 100)
-      : 0;
-
-  if (authLoading || accessLoading) {
+    const id = setInterval(() => {
+      if (!document.hidden) setTick((x) => x + 1);
+    }, 180000);
+    return () => clearInterval(id);
+  }, []);
+  async function download() {
+    if (!d) return;
+    setPdf(true);
+    setPdfError("");
+    try {
+      const { data } = await supabase.auth.getSession();
+      const r = await fetch("/api/market-report", {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer " + data.session?.access_token,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ ...q, source: d.source, at: d.at }),
+      });
+      if (!r.ok || !r.headers.get("content-type")?.includes("application/pdf"))
+        throw Error();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(await r.blob());
+      a.download = "HalApp-" + d.at.slice(0, 10) + ".pdf";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+    } catch {
+      setPdfError("Rapor alınamadı. Verileri yenileyip tekrar deneyin.");
+    } finally {
+      setPdf(false);
+    }
+  }
+  if (err)
     return (
-      <main className="min-h-screen bg-[#f6f8fb] p-10 text-center text-sm font-black text-zinc-500 dark:bg-[#050816] dark:text-white/50">
-        Market Intelligence hazırlanıyor...
+      <main className="p-10">
+        {err}{" "}
+        <button className="underline" onClick={() => setTick(tick + 1)}>
+          Tekrar dene
+        </button>
       </main>
     );
-  }
-
-  if (!user) return <LoginGate />;
-
-  if (!isAdmin && !kycApproved) return <KycGate />;
-
-  if (!allowed) {
+  if (!d) return <p className="p-10">Piyasa özeti hazırlanıyor…</p>;
+  if (d.access === "kyc") return <KycGate />;
+  if (d.access === "pay")
     return (
       <PaywallGate
-        user={user}
-        bankAccounts={bankAccounts}
-        pendingPayment={pendingPayment}
-        onPaymentNotify={createPaymentNotification}
-        paymentLoading={paymentLoading}
-        paymentMessage={paymentMessage}
+        {...{
+          user,
+          bankAccounts,
+          pendingPayment,
+          onPaymentNotify: createPaymentNotification,
+          paymentLoading,
+          paymentMessage,
+        }}
       />
     );
+  if (!d.at)
+    return (
+      <p className="p-10">
+        Bu hesapla erişim sağlanamıyor. <a href="/support">Destek</a>
+      </p>
+    );
+  const peak = Math.max(1, ...d.series.map((x) => x.n));
+  function ranking(
+    title: string,
+    rows: Rank[] | null,
+    key: "city" | "product",
+  ) {
+    return (
+      <section>
+        <h2>{title}</h2>
+        <small>Seçerek filtrele · en fazla 20 sonuç</small>
+        {!rows?.length ? (
+          <p>Kayıt yok</p>
+        ) : (
+          rows.map((r) => (
+            <button
+              key={r.label}
+              className="mi-rank"
+              onClick={() => setQ({ ...q, [key]: r.label })}
+            >
+              <span>
+                {r.label}
+                <i
+                  style={{ width: (100 * r.n) / Math.max(1, rows[0].n) + "%" }}
+                />
+              </span>
+              <b>{number(r.n)}</b>
+              <small>
+                Önce {number(r.prev)} · {change(r.n, r.prev)}
+              </small>
+            </button>
+          ))
+        )}
+      </section>
+    );
   }
-
   return (
-    <main className="min-h-screen scroll-smooth bg-[#f6f8fb] text-zinc-950 dark:bg-[#050816] dark:text-white">
-      <div className="mx-auto max-w-[1760px] p-4 sm:p-6">
-        <div className="grid gap-6 xl:grid-cols-[280px_1fr]">
-          <div className="hidden xl:block">
-            <Sidebar activeNow={activeNow} />
+    <main className="mi" aria-busy={busy}>
+      <header>
+        <div>
+          <div className="mi-mark">
+            <ChartNoAxesCombined size={18} /> HALAPP &nbsp; / &nbsp; MARKET
+            INTELLIGENCE
           </div>
-
-          <section className="min-w-0">
-            <div id="overview" className="scroll-mt-6">
-              <Header
-                lastRefresh={lastRefresh}
-                totalSignals={data.totalSignals}
-                activeCities={data.activeCities}
-                gpsRate={gpsRate}
-                onRefresh={loadSignals}
-              />
-
-              {!isAdmin && trialActive && !hasPaidAccess ? (
-                <div className="mt-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-5 py-4">
-                  <div className="text-sm font-black text-emerald-700 dark:text-emerald-300">
-                    🎁 Market Intelligence 7 Gün Ücretsiz Deneme Aktif
-                  </div>
-
-                  <div className="mt-1 text-xs font-semibold leading-relaxed text-zinc-600 dark:text-white/60">
-                    KYC onaylı hesabınızla Market Intelligence modülünü ücretsiz
-                    kullanıyorsunuz. Kalan süre:{" "}
-                    <span className="font-black text-emerald-700 dark:text-emerald-300">
-                      {trialExpireAt ? daysLeft(trialExpireAt) : 0} gün
-                    </span>
-                    . Süre bitince devam etmek için aylık ₺{fmt(MONTHLY_PRICE)}
-                    paket almanız gerekir.
-                  </div>
-                </div>
-              ) : null}
-
-              {!isAdmin && hasPaidAccess ? (
-                <div className="mt-4 rounded-2xl border border-blue-500/20 bg-blue-500/10 px-5 py-4">
-                  <div className="text-sm font-black text-blue-700 dark:text-blue-300">
-                    ✅ Market Intelligence Üyeliğiniz Aktif
-                  </div>
-
-                  <div className="mt-1 text-xs font-semibold leading-relaxed text-zinc-600 dark:text-white/60">
-                    Canlı ticaret rotaları, şehir bazlı talep sinyalleri ve AI
-                    destekli pazar analizlerine erişiminiz açık.
-                  </div>
-                </div>
-              ) : null}
-
-              <StatsGrid
-                totalSignals={data.totalSignals}
-                signals24h={data.signals24h}
-                activeCities={data.activeCities}
-                gpsSignals={data.gpsSignals}
-              />
-            </div>
-
-            {loading ? (
-              <div className="mt-6 rounded-[34px] border border-zinc-200 bg-white p-10 text-center text-sm font-black text-zinc-500 shadow-sm dark:border-white/10 dark:bg-[#0b1021] dark:text-white/50">
-                Signal dashboard yükleniyor...
-              </div>
-            ) : (
-              <>
-                <div
-                  id="turkey-map"
-                  className="mt-6 grid scroll-mt-6 gap-6 2xl:grid-cols-[1.15fr_.85fr]"
-                >
-                  <TurkeyMarketMap cities={cityStats} />
-
-                  <div className="grid gap-6">
-                    <div id="merchant-radar" className="scroll-mt-6">
-                      <MarketRadar
-                        cities={cityStats}
-                        lastSignal={lastSignal}
-                        onSelectSignal={setSelected}
-                      />
-                    </div>
-
-                    <div id="trade-routes" className="scroll-mt-6">
-                      <TopCities
-                        cities={cityStats}
-                        tradeRoutes={data.tradeRoutes}
-                      />
-                    </div>
-                  </div>
-                </div>
-
-                <div id="market-pulse" className="mt-6 scroll-mt-6">
-                  <MarketPulseCards
-                    data={pulseCards}
-                    tradeRoutes={data.tradeRoutes}
-                    topProducts={data.topProducts}
-                    signals={data.signals}
-                  />
-                </div>
-
-                <div id="market-trends" className="mt-6 scroll-mt-6">
-                  <MarketTrends
-                    products={data.topProducts}
-                    cities={cityStats}
-                    tradeRoutes={data.tradeRoutes}
-                  />
-                </div>
-
-                <div className="mt-6">
-                  <IntelligenceCenter
-                    signals={data.signals}
-                    tradeRoutes={data.tradeRoutes}
-                    topProducts={data.topProducts}
-                    cities={cityStats}
-                  />
-                </div>
-
-                <div
-                  id="live-feed"
-                  className="mt-6 grid scroll-mt-6 gap-6 2xl:grid-cols-[1fr_420px]"
-                >
-                  <div id="signal-table" className="scroll-mt-6">
-                    <SignalTable
-                      signals={filteredSignals}
-                      query={query}
-                      setQuery={setQuery}
-                      filter={filter}
-                      setFilter={setFilter}
-                      onSelect={(signal: SignalRow) => setSelected(signal)}
-                    />
-                  </div>
-
-                  <LiveFeed
-                    signals={data.signals}
-                    onSelect={(signal: SignalRow) => setSelected(signal)}
-                  />
-                </div>
-              </>
-            )}
-          </section>
+          <h1>Piyasa Zekası</h1>
+          <p>
+            {stamp(d.at)} TSİ ·{" "}
+            {d.access === "trial" ? "Deneme erişimi" : "Üye raporu"}
+          </p>
         </div>
+        <div className="mi-actions">
+          <button
+            aria-label="Verileri yenile"
+            disabled={busy}
+            onClick={() => setTick(tick + 1)}
+          >
+            <RefreshCw size={18} />
+          </button>
+          <button onClick={download} disabled={busy || pdf}>
+            <Download size={17} />
+            {pdf ? "Hazırlanıyor…" : "PDF indir"}
+          </button>
+        </div>
+      </header>
+      {pdfError && <p role="alert">{pdfError}</p>}
+      <div className="mi-filter">
+        <div>
+          {[1, 7, 30].map((n) => (
+            <button
+              key={n}
+              aria-pressed={n === q.days}
+              onClick={() => setQ({ ...q, days: n })}
+            >
+              {n === 1 ? "24 saat" : n + " gün"}
+            </button>
+          ))}
+        </div>
+        <select
+          aria-label="Ürün"
+          value={q.product}
+          onChange={(e) => setQ({ ...q, product: e.target.value })}
+        >
+          <option value="">Tüm ürünler</option>
+          {[...new Set([q.product, ...(d.productOptions || [])])]
+            .filter(Boolean)
+            .map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+        </select>
+        <select
+          aria-label="Ziyaretçi şehri"
+          value={q.city}
+          onChange={(e) => setQ({ ...q, city: e.target.value })}
+        >
+          <option value="">Tüm ziyaretçi şehirleri</option>
+          {[...new Set([q.city, ...(d.cityOptions || [])])]
+            .filter(Boolean)
+            .map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+        </select>
+        <select
+          aria-label="Konum kaynağı"
+          value={q.source_filter}
+          onChange={(e) => setQ({ ...q, source_filter: e.target.value })}
+        >
+          <option value="">Tüm kaynaklar</option>
+          <option value="gps">GPS</option>
+          <option value="ip">IP · yaklaşık</option>
+        </select>
+        <button onClick={() => setQ(initial)}>Sıfırla</button>
       </div>
-
-      <SignalModal signal={selected} onClose={() => setSelected(null)} />
+      {busy &&
+      (d.product !== q.product ||
+        d.city !== q.city ||
+        d.days !== q.days ||
+        d.source !== q.source_filter) ? (
+        <p role="status">Veriler güncelleniyor…</p>
+      ) : (
+        <>
+          <div className="mi-tabs">
+            {["Genel bakış", "İlan fiyatları", "Şehir akışı"].map((name, i) => (
+              <button
+                key={name}
+                aria-pressed={i === tab}
+                onClick={() => setTab(i)}
+              >
+                {name}
+              </button>
+            ))}
+          </div>
+          {tab === 0 ? (
+            <>
+              <section className="mi-lead">
+                <h2>{insight(d)}</h2>
+                <p>
+                  Bu sayılar ilan görüntülemelerini gösterir. Aynı kişi birden
+                  çok kez bakabilir. Satış veya kesin sipariş bilgisi içermez.
+                </p>
+              </section>
+              <div className="mi-stats">
+                {[
+                  ["Görüntüleme", number(d.total)],
+                  ["Önceki dönem", number(d.previous)],
+                  ["İlgi değişimi", change(d.total, d.previous)],
+                  ["Farklı üye", number(d.accounts)],
+                ].map(([a, b]) => (
+                  <section key={a}>
+                    <small>{a}</small>
+                    <strong>{b}</strong>
+                  </section>
+                ))}
+              </div>
+              <section>
+                <h2>{q.days === 1 ? "Saatlik ilgi" : "Günlük ilgi"}</h2>
+                <small>
+                  {d.gps} GPS kaydı ·{" "}
+                  {d.last
+                    ? "Son görüntüleme " + stamp(d.last)
+                    : "Bu dönemde kayıt yok"}
+                </small>
+                <div className="mi-graph">
+                  {d.series.map((r, i) => (
+                    <div
+                      key={i}
+                      tabIndex={0}
+                      aria-label={stamp(r.a) + " " + r.n + " görüntüleme"}
+                      style={{ height: Math.max(2, (r.n / peak) * 100) + "%" }}
+                    >
+                      <b>{r.n || ""}</b>
+                      <span>
+                        {stamp(r.a)} · {r.n}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                <div className="mi-range">
+                  <small>{stamp(d.series[0].a)}</small>
+                  <small>{stamp(d.at)} TSİ</small>
+                </div>
+              </section>
+              <div className="mi-pair">
+                {ranking("Ürünlere ilgi", d.products, "product")}
+                {ranking("Ziyaretçi şehirleri", d.cities, "city")}
+              </div>
+            </>
+          ) : tab === 1 ? (
+            <section>
+              <h2>Aktif satış ilanları · TL</h2>
+              <p>
+                Yalnızca ürün filtresi geçerli. Tüm şehirlerdeki güncel ilan
+                fiyatlarıdır. Medyan, sıralı fiyatların ortasındaki değerdir. En
+                fazla 30 grup gösterilir.
+              </p>
+              {!d.prices?.length ? (
+                <p>Bu ürün için fiyatı ve birimi belirtilmiş aktif ilan yok.</p>
+              ) : (
+                d.prices.map((p) => (
+                  <div className="mi-price" key={p.prod + p.unit}>
+                    <b>
+                      {p.prod} / {p.unit}
+                      <small>
+                        {p.n} ilan {p.n < 3 ? "· Az veri" : ""}
+                      </small>
+                    </b>
+                    <span>
+                      <small>En düşük</small>
+                      {number(p.lo)}
+                    </span>
+                    <b>
+                      <small>Medyan</small>
+                      {number(p.med)}
+                    </b>
+                    <span>
+                      <small>En yüksek</small>
+                      {number(p.hi)}
+                    </span>
+                  </div>
+                ))
+              )}
+            </section>
+          ) : (
+            <section>
+              <h2>İlan nereden görüntülendi?</h2>
+              <p>
+                İlan şehrinden ziyaretçi şehrine göre en yoğun 12 eşleşme. IP
+                konumu yaklaşık olabilir.
+              </p>
+              {!d.routes?.length ? (
+                <p>Şehir bilgisi olan kayıt yok.</p>
+              ) : (
+                d.routes.map((r, i) => (
+                  <div className="mi-rank" key={i}>
+                    <b>{r.prod}</b>
+                    <span>
+                      {r.origin} → {r.place}
+                    </span>
+                    <small>{r.n} görüntüleme</small>
+                  </div>
+                ))
+              )}
+            </section>
+          )}
+          <details>
+            <summary>Veriler nasıl hesaplanıyor?</summary>
+            <p>
+              HalApp, seçili süreyi hemen önceki eşit süreyle karşılaştırır.
+              Önceki sayı 5 altındaysa yüzde gösterilmez. Farklı üyeler, giriş
+              yapmış tekil izleyicilerdir. Silinmiş ilanlar ve tespit edilebilen
+              ilan sahibi görüntülemeleri hariçtir. Veriler sayfa açıkken üç
+              dakikada bir yenilenir.
+            </p>
+          </details>
+        </>
+      )}
     </main>
   );
 }
