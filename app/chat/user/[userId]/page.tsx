@@ -13,13 +13,15 @@ function safeId(v: unknown) {
 
 function isUuid(v: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    v
+    v,
   );
 }
 
 export default async function ChatUserPage({
   params,
+  searchParams,
 }: {
+  searchParams: Promise<{ thread?: string }>;
   params:
     | {
         userId?: string;
@@ -35,5 +37,7 @@ export default async function ChatUserPage({
     redirect("/conversations");
   }
 
-  return <ChatClient userId={userId} />;
+  const thread = safeId((await searchParams).thread);
+  if (thread && !isUuid(thread)) redirect("/conversations");
+  return <ChatClient key={userId + thread} userId={userId} thread={thread} />;
 }

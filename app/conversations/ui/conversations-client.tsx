@@ -7,6 +7,8 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { useToast } from "@/components/ui/toast";
 
+import {groupThreads} from "@/lib/group-threads";
+
 type VConv = {
   conversation_id: string;
   viewer_id: string;
@@ -91,7 +93,7 @@ function previewText(row: VConv) {
 
   if (t === "image") return "📷 Fotoğraf";
   if (t === "video") return "🎬 Video";
-  if (t === "audio") return "🎤 Ses";
+  if (t === "audio" || t==="voice" || row.last_body==="[voice]") return "🎤 Ses";
   if (t === "file") return "📎 Dosya";
 
   return safeStr(row.last_body) || "Henüz mesaj yok";
@@ -106,14 +108,14 @@ function peerName(row: VConv) {
   );
 }
 
-export default function ConversationsClient() {
+export default function ConversationsClient({initialTab="active"}:{initialTab?:"active"|"archived"}) {
   const router = useRouter();
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [myId, setMyId] = useState<string | null>(null);
-  const [rows, setRows] = useState<VConv[]>([]);
-  const [tab, setTab] = useState<"active" | "archived">("active");
+  const [rows, setRows] = useState<(VConv & {threads:VConv[]})[]>([]);
+  const [tab, setTab] = useState<"active" | "archived">(initialTab);
   const [q, setQ] = useState("");
 
   const chRef = useRef<RealtimeChannel | null>(null);
@@ -173,21 +175,23 @@ export default function ConversationsClient() {
     return uid;
   }
 
+  const generation = useRef(0);
   async function load() {
-    setLoading(true);
-
+    const token=++generation.current;
     try {
       const uid = await ensureSession();
-      if (!uid) return;
-
-      const { data, error } = await supabase
-        .from("v_conversations")
-        .select("*")
-        .eq("viewer_id", uid)
-        .order("last_created_at", { ascending: false });
-
-      if (error) throw error;
-
+      if (!uid || token!==generation.current) return;
+      const data: VConv[]=[];
+      for(let start=0;;start+=500){
+        const {data:batch,error}=await supabase.from("v_conversations").select("*")
+         .eq("viewer_id",uid)
+         .order("last_created_at",{ascending:false,nullsFirst:false})
+         .order("conversation_id").order("peer_id").range(start,start+499);
+        if(error)throw error;
+        if(token!==generation.current||!mountedRef.current)return;
+        data.push(...(batch??[]));
+        if(!batch||batch.length<500)break;
+      }
       const cleaned = (data ?? [])
         .map((r: any) => ({
           ...r,
@@ -201,7 +205,7 @@ export default function ConversationsClient() {
         .filter((r: any) => isUuid(r.peer_id));
 
       if (!mountedRef.current) return;
-      setRows(cleaned as VConv[]);
+      setRows(groupThreads(cleaned as VConv[]));
     } catch (e: any) {
       toast({
         variant: "error",
@@ -209,7 +213,7 @@ export default function ConversationsClient() {
         message: e?.message ?? "Bir hata oluştu.",
       });
     } finally {
-      if (mountedRef.current) setLoading(false);
+      if (mountedRef.current && token===generation.current) setLoading(false);
     }
   }
 
@@ -280,7 +284,7 @@ export default function ConversationsClient() {
       return;
     }
 
-    router.push(`/chat/user/${encodeURIComponent(peerId)}`);
+    router.push(`/chat/user/${encodeURIComponent(peerId)}?thread=${encodeURIComponent(row.conversation_id)}`);
   }
 
   useEffect(() => {
@@ -288,7 +292,7 @@ export default function ConversationsClient() {
 
     (async () => {
       const uid = await ensureSession();
-      if (!uid) return;
+      if (!uid || !mountedRef.current) return;
 
       if (chRef.current) {
         supabase.removeChannel(chRef.current);
@@ -355,7 +359,7 @@ export default function ConversationsClient() {
       ? base
       : base.filter((r) => {
           const name = peerName(r).toLocaleLowerCase("tr-TR");
-          const body = previewText(r).toLocaleLowerCase("tr-TR");
+          const body = r.threads.map(previewText).join(" ").toLocaleLowerCase("tr-TR");
           return name.includes(needle) || body.includes(needle);
         });
 
@@ -480,7 +484,7 @@ export default function ConversationsClient() {
 
               return (
                 <div
-                  key={r.conversation_id}
+                  key={peerId}
                   className="group rounded-[28px] border border-zinc-200 bg-white p-3 transition hover:-translate-y-0.5 hover:border-emerald-500/30 hover:shadow-xl dark:border-white/10 dark:bg-white/[0.04]"
                 >
                   <div className="flex flex-col gap-3 md:flex-row md:items-center">
@@ -548,7 +552,7 @@ export default function ConversationsClient() {
                       </div>
                     </button>
 
-                    <div className="flex shrink-0 items-center gap-2 md:pl-2">
+                    <div className="flex flex-wrap items-center gap-2 md:pl-2">
                       <ActionButton
                         disabled={!okPeer}
                         active={!!r.pinned}
@@ -575,6 +579,13 @@ export default function ConversationsClient() {
                       </button>
                     </div>
                   </div>
+                  {r.threads.length>1 && <details className="mx-2 mt-2 border-t border-zinc-400/20 text-sm">
+                    <summary className="cursor-pointer py-3 font-semibold text-emerald-800 dark:text-emerald-300">{r.threads.length} konuşma · Geçmiş</summary>
+                    {r.threads.map((t,i)=><button type="button" key={t.conversation_id} onClick={()=>openChat(t)} className="flex w-full items-center gap-3 rounded-xl p-3 text-left hover:bg-emerald-500/10">
+                     <span className="min-w-0 flex-1 truncate"><b>{t.title || (t.listing_id?"İlan sohbeti":"Sohbet")} · {i+1}</b> · <bdi>{previewText(t)}</bdi></span>
+                     {!!t.unread_count && <strong>{t.unread_count} yeni</strong>}
+                     <span>{timeAgoShort(t.last_created_at)}</span></button>)}
+                  </details>}
                 </div>
               );
             })}

@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import ArchivedClient from "./ui/archived-client";
+import ConversationsClient from "../ui/conversations-client";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -17,7 +17,7 @@ function Loading() {
 export default function Page() {
   return (
     <Suspense fallback={<Loading />}>
-      <ArchivedClient />
+      <ConversationsClient initialTab="archived" />
     </Suspense>
   );
 }

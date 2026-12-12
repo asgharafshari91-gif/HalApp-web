@@ -102,7 +102,7 @@ function fileKindFromType(type: string) {
   return "file";
 }
 
-export default function ChatClient({ userId }: { userId: string }) {
+export default function ChatClient({ userId,thread }: { userId: string; thread?:string }) {
   const router = useRouter();
   const { toast } = useToast();
 
@@ -171,6 +171,13 @@ export default function ChatClient({ userId }: { userId: string }) {
   }
 
   async function ensureConversation(uid: string, peerId: string) {
+    if(thread){
+      const {data,error}=await supabase.from("v_conversations").select("conversation_id")
+        .eq("viewer_id",uid).eq("peer_id",peerId).eq("conversation_id",thread).maybeSingle();
+      if(error||!data)throw new Error("Bu konuşmaya erişilemiyor.");
+      setConvId(thread);
+      return thread;
+    }
     const key = dmKey(uid, peerId);
 
     const { data: byKey, error: keyError } = await supabase
@@ -901,6 +908,7 @@ async function uploadAndSend(
         await loadPinned(cid, uid);
         await loadMessagesFirst(cid, uid);
 
+        if(!alive)return;
         subscribeRealtime(cid, uid);
         loadedRef.current = true;
       } catch (e: any) {

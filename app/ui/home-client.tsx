@@ -2,10 +2,16 @@
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useMemo, useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowRight,
-  ArrowUpRight,
+  BadgeCheck,
+  ShieldCheck,
+  Truck,
+  Globe,
+  Sprout,
+  ChevronRight,
+  ChevronLeft,
   MapPin,
   Map,
   Search,
@@ -13,8 +19,6 @@ import {
   Leaf,
   Smartphone,
   Store,
-  MessageCircle,
-  ScrollText,
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { PLAY_STORE } from "@/lib/play-store";
@@ -110,7 +114,7 @@ function ListingCard({ item }: { item: Listing }) {
   );
 }
 
-function MarketFeed() {
+function useMarket() {
   const [items, setItems] = useState<Listing[] | null>(null);
   const [error, setError] = useState(false);
   const generation = useRef(0);
@@ -162,6 +166,9 @@ function MarketFeed() {
       void supabase.removeChannel(ch);
     };
   }, [refresh]);
+  return { items, error, refresh };
+}
+function MarketFeed({ items, error, refresh }: ReturnType<typeof useMarket>) {
   return (
     <section className="mt-9 sm:mt-12" aria-labelledby="latest">
       <div className="mb-5 flex items-center justify-between gap-2">
@@ -212,8 +219,324 @@ function MarketFeed() {
   );
 }
 
+function ExpandCard({
+  icon,
+  title,
+  text,
+  detail,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  text: string;
+  detail: string;
+}) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      onClick={() => setOpen((v) => !v)}
+      className="group relative w-full overflow-hidden rounded-[28px] border border-black/10 bg-white/75 p-5 text-left shadow-[0_24px_90px_rgba(0,0,0,0.065)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:border-emerald-500/30 hover:shadow-[0_34px_120px_rgba(34,197,94,.16)] dark:border-white/10 dark:bg-white/[0.045] sm:rounded-[34px] sm:p-6"
+    >
+      <div className="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+        <div className="absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-500/16 blur-3xl" />
+        <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/60 to-transparent" />
+      </div>
+
+      <div className="relative">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/12 text-2xl ring-1 ring-emerald-500/20 transition-transform duration-300 group-hover:scale-110">
+          {icon}
+        </div>
+
+        <h3 className="mt-5 text-lg font-black text-zinc-950 dark:text-white">
+          {title}
+        </h3>
+
+        <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-white/60">
+          {text}
+        </p>
+
+        <div
+          className={[
+            "grid transition-all duration-300",
+            open
+              ? "mt-5 grid-rows-[1fr] opacity-100"
+              : "grid-rows-[0fr] opacity-0",
+          ].join(" ")}
+        >
+          <div className="overflow-hidden">
+            <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm font-semibold leading-relaxed text-emerald-950 dark:text-emerald-100">
+              {detail}
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-5 inline-flex items-center gap-2 text-xs font-black text-emerald-700 dark:text-emerald-300">
+          {open ? "Detayı kapat" : "Detayı gör"}
+          <span>{open ? "↑" : "→"}</span>
+        </div>
+      </div>
+    </button>
+  );
+}
+
+function AccountCTA() {
+  const me = useMe();
+
+  const displayName = useMemo(() => {
+    const p: any = me.profile ?? null;
+    return (p?.company_name || p?.full_name || "HalApp Kullanıcısı").toString();
+  }, [me.profile]);
+
+  const avatarUrl = useMemo(() => {
+    const p: any = me.profile ?? null;
+    return (p?.avatar_url ?? "") as string;
+  }, [me.profile]);
+
+  if (me.loading) {
+    return (
+      <div className="inline-flex h-14 w-full items-center justify-center rounded-2xl border border-black/10 bg-white/70 px-4 text-sm font-black text-zinc-500 dark:border-white/10 dark:bg-white/[0.055] dark:text-white/50 sm:w-auto">
+        Yükleniyor...
+      </div>
+    );
+  }
+
+  if (!me.authed) {
+    return (
+      <a
+        href="/auth"
+        className="inline-flex h-14 items-center justify-center rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 text-sm font-black text-emerald-800 transition hover:bg-emerald-500/15 dark:text-emerald-200 sm:w-auto"
+      >
+        Giriş Yap
+      </a>
+    );
+  }
+
+  return (
+    <a
+      href="/profile"
+      className="inline-flex h-14 w-full items-center justify-center gap-3 rounded-2xl border border-black/10 bg-white/70 px-4 pr-6 text-sm font-black text-zinc-900 transition hover:bg-white dark:border-white/10 dark:bg-white/[0.055] dark:text-white dark:hover:bg-white/[0.09] sm:w-auto"
+    >
+      <span className="relative h-9 w-9 overflow-hidden rounded-2xl bg-emerald-500/12 ring-1 ring-emerald-500/20">
+        {avatarUrl ? (
+          <img
+            src={avatarUrl}
+            alt="Profil"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center text-xs font-black text-emerald-700 dark:text-emerald-200">
+            HA
+          </span>
+        )}
+      </span>
+
+      <span className="max-w-[150px] truncate">{displayName}</span>
+    </a>
+  );
+}
+
+function PhoneMockup3D({ items }: { items: Listing[] | null }) {
+  const [index, select] = useState(0);
+  const n = items?.length || 0;
+  const active = items?.[index % n];
+  const [paused, pause] = useState(false);
+  useEffect(() => {
+    if (
+      n < 2 ||
+      paused ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    )
+      return;
+    const timer = setInterval(() => {
+      if (!document.hidden) select((i) => (i + 1) % n);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [n, paused]);
+  return (
+    <div
+      className="relative flex h-[500px] items-center justify-center sm:h-[576px] lg:h-[620px]"
+      onMouseEnter={() => pause(true)}
+      onMouseLeave={() => pause(false)}
+      onFocus={() => pause(true)}
+    >
+      <div className="absolute size-[440px] rounded-full border border-emerald-500/20 shadow-[0_0_0_52px_#10b98109,0_0_0_104px_#10b98107]" />
+      <div className="relative shrink-0 scale-[.76] min-[370px]:scale-[.84] sm:scale-95 lg:scale-100 [perspective:1800px]">
+        <div className="relative h-[574px] w-[294px] -rotate-3 overflow-hidden rounded-[46px] border-[7px] border-[#132322] bg-[#f8fbfa] text-zinc-950 shadow-[0_36px_56px_-16px_#00342b66,0_0_0_2px_#91aaa2] motion-safe:transition-transform motion-safe:duration-500 hover:rotate-0">
+          <div className="absolute left-1/2 top-2 z-10 h-5 w-24 -translate-x-1/2 rounded-full bg-black" />
+          <div className="bg-gradient-to-br from-[#064335] to-[#047453] px-4 pt-10 pb-14 text-white">
+            <div className="flex items-center gap-2 text-xl font-bold">
+              <img src="/android-chrome-192x192.png" alt="" width="32" />
+              HalApp
+              <span className="ml-auto flex items-center gap-1.5 text-xs">
+                <span className="size-2 rounded-full bg-lime-300" />
+                Canlı pazar
+              </span>
+            </div>
+          </div>
+          <div className="-mt-10 px-3">
+            {active ? (
+              <Link
+                prefetch={false}
+                href={"/pazar/" + active.id}
+                className="block overflow-hidden rounded-3xl bg-white shadow-lg"
+              >
+                <Cover key={active.id} item={active} />
+                <div className="p-3">
+                  <div className="truncate text-lg font-bold">
+                    {active.product_name || active.title}
+                  </div>
+                  <div className="truncate text-xs text-slate-600">
+                    {[active.city, active.district].filter(Boolean).join(" · ")}
+                  </div>
+                  <div className="mt-3 truncate text-base font-bold text-emerald-800">
+                    {price(active)}
+                  </div>
+                </div>
+              </Link>
+            ) : (
+              <div className="grid h-80 place-items-center rounded-3xl bg-white">
+                <Leaf size={44} className="text-emerald-600" />
+              </div>
+            )}
+            <div className="mt-3 flex h-12 items-center justify-between">
+              {n > 1 && (
+                <>
+                  <button
+                    aria-label="Önceki ilan"
+                    className="p-3"
+                    onClick={() => select((index + n - 1) % n)}
+                  >
+                    <ChevronLeft />
+                  </button>
+                  <span className="text-sm font-semibold">
+                    {(index % n) + 1} / {n}
+                  </span>
+                  <button
+                    className="p-3"
+                    aria-label="Sonraki ilan"
+                    onClick={() => select((index + 1) % n)}
+                  >
+                    <ChevronRight />
+                  </button>
+                </>
+              )}
+            </div>
+            <div className="flex items-center justify-around border-t border-zinc-200 pt-3 text-xs font-semibold">
+              <Link href="/pazar">
+                <Store className="mx-auto mb-1" />
+                Pazar
+              </Link>
+              <Link
+                href="/create-listing"
+                aria-label="İlan ver"
+                className="rounded-full bg-emerald-700 p-3 text-white"
+              >
+                <Plus />
+              </Link>
+              <a href="#live-map">
+                <Map className="mx-auto mb-1" />
+                Harita
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+function Cover({ item }: { item: Listing }) {
+  const [failed, fail] = useState(false);
+  const src =
+    item.listing_media
+      ?.map((m) => m.thumb_url || (m.media_type !== "video" && m.url))
+      .find(Boolean) ||
+    item.media_urls?.find((_, i) => item.media_types?.[i] !== "video");
+  return (
+    <div className="relative grid h-[205px] place-items-center bg-emerald-100 text-emerald-800">
+      {src &&
+      !failed &&
+      src.startsWith("https://") &&
+      !/\.(mp4|mov|webm)(\?|$)/i.test(src) ? (
+        <img
+          src={src}
+          alt=""
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 size-full object-cover"
+          style={{ height: "100%" }}
+          onError={() => fail(true)}
+        />
+      ) : (
+        <Sprout size={48} />
+      )}
+      <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-bold">
+        {item.post_type === "request" ? "Talep" : "Satılık"}
+      </span>
+    </div>
+  );
+}
+function HowItWorksSection() {
+  const steps = [
+    [
+      "1",
+      "İlan Ver",
+      "Ürününü fotoğraf, video, fiyat ve şehir bilgisiyle yayınla.",
+    ],
+    [
+      "2",
+      "Alıcılar Görsün",
+      "Türkiye genelindeki alıcılar ürününe veya talebine ulaşsın.",
+    ],
+    [
+      "3",
+      "Mesajlaş",
+      "Uygulama içinden satıcı veya alıcıyla direkt bağlantı kur.",
+    ],
+    ["4", "Ticaret Yap", "Anlaşmanı tamamla, pazar hareketini canlı takip et."],
+  ];
+
+  return (
+    <section className="mt-16">
+      <div className="mb-7">
+        <div className="inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-black text-emerald-700 dark:text-emerald-200">
+          HALAPP NASIL ÇALIŞIR?
+        </div>
+
+        <h2 className="mt-3 text-3xl font-black tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
+          Ürünü pazara çıkarmak artık çok daha hızlı.
+        </h2>
+      </div>
+
+      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+        {steps.map(([no, title, text]) => (
+          <div
+            key={no}
+            className="group relative overflow-hidden rounded-[32px] border border-black/10 bg-white/75 p-6 shadow-[0_20px_80px_rgba(0,0,0,0.06)] backdrop-blur-xl transition hover:-translate-y-1 hover:shadow-[0_32px_120px_rgba(34,197,94,.15)] dark:border-white/10 dark:bg-white/[0.045]"
+          >
+            <div className="absolute -right-20 -top-20 h-52 w-52 rounded-full bg-emerald-500/12 blur-3xl opacity-0 transition group-hover:opacity-100" />
+
+            <div className="relative">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500 text-xl font-black text-black shadow-lg shadow-emerald-500/25">
+                {no}
+              </div>
+
+              <h3 className="mt-5 text-lg font-black text-zinc-950 dark:text-white">
+                {title}
+              </h3>
+
+              <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-white/60">
+                {text}
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
 export default function HomeClient() {
-  const { userId, authed } = useMe();
+  const { userId } = useMe();
   const [loadMap, setLoadMap] = useState(false);
   const mapSlot = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -246,108 +569,131 @@ export default function HomeClient() {
     const timer = window.setInterval(touch, 60000);
     return () => window.clearInterval(timer);
   }, [userId]);
-  const create = authed ? "/create-listing" : "/auth?next=%2Fcreate-listing";
+  const market = useMarket();
   return (
     <>
-      <section className="relative isolate overflow-hidden rounded-[26px] bg-[#103e33] text-white sm:rounded-[32px]">
-        <img
-          src="/hasat.svg"
-          alt=""
-          fetchPriority="high"
-          className="pointer-events-none absolute -right-10 -top-4 -z-10 w-44 sm:-right-32 sm:top-0 sm:w-[430px] lg:inset-y-0 lg:-right-6 lg:h-full lg:w-[52%] lg:object-contain"
-        />
-        <div className="p-5 pb-7 pt-7 sm:w-[67%] sm:p-10 lg:w-[59%] lg:p-12">
-          <p className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.17em] text-[#daf5a0] sm:text-xs">
-            <Leaf size={16} /> HalApp Pazar
-          </p>
-          <h1 className="mt-7 text-[clamp(29px,7.6vw,54px)] font-bold leading-[1.06] tracking-[-.045em] sm:mt-5">
-            Meyve ve sebze
-            <br />
-            <span className="text-[#dcf7a6]">toptan pazarı</span>
-          </h1>
-          <p className="mt-4 max-w-md text-sm leading-relaxed text-[#e2eee9] sm:text-base">
-            Ürün ve şehir bazında ilanları karşılaştır, üretici ve alıcılarla
-            doğrudan görüş.
-          </p>
-          <form
-            action="/pazar"
-            role="search"
-            className="mt-6 flex items-center gap-2 rounded-2xl bg-white p-1.5 text-[#13382e]"
-          >
-            <Search size={20} className="ml-2 shrink-0" aria-hidden />
-            <input
-              name="q"
-              type="search"
-              aria-label="Ürün veya şehir ara"
-              maxLength={100}
-              placeholder="Ürün veya şehir ara"
-              className="min-w-0 flex-1 bg-transparent py-2 text-base placeholder:text-zinc-500"
-            />
-            <button className="h-11 rounded-xl bg-[#daf59c] px-4 text-sm font-bold hover:bg-[#c7ed75] sm:px-6">
-              Ara
-            </button>
-          </form>
-          <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold">
-            <Link
-              className="flex items-center gap-1.5 hover:underline"
-              href="/pazar"
+      <section className="relative isolate overflow-hidden rounded-[32px] border border-emerald-900/10 bg-gradient-to-br from-white via-[#f8fffc] to-[#c6efde] px-5 pt-8 shadow-[0_22px_65px_-36px_#184f4044] sm:px-10 lg:px-14 lg:py-5 dark:from-[#0b1918] dark:via-[#0e2724] dark:to-[#114439]">
+        <div className="grid items-center gap-3 lg:grid-cols-[1.1fr_1fr]">
+          <div className="z-10 min-w-0">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.17em] text-emerald-800 dark:text-emerald-200">
+              <Leaf size={18} />
+              Türkiye’nin Dijital Hali
+            </div>
+            <h1 className="mt-6 text-[clamp(32px,8.6vw,64px)] font-bold leading-[1.04] tracking-[-.055em] text-[#112d29] dark:text-white">
+              Hal ticaretinde
+              <br />
+              <span className="text-emerald-700 dark:text-emerald-300">
+                yeni dönem
+              </span>
+              <br />
+              başladı.
+            </h1>
+            <p className="mt-5 max-w-md text-base leading-relaxed text-zinc-600 sm:text-lg dark:text-white/75">
+              Üreticiler, tüccarlar ve ihracatçılar aynı pazarda. Güncel
+              fiyatları karşılaştır, ilan ver ve satıcıyla doğrudan görüş.
+            </p>
+            <form
+              action="/pazar"
+              role="search"
+              className="mt-6 flex items-center gap-2 rounded-2xl border border-emerald-950/15 shadow-sm bg-white p-1.5 text-[#13382e]"
             >
-              <Store size={17} /> Pazarı gez
-            </Link>
-            <Link
-              className="flex items-center gap-1.5 hover:underline"
-              href={create}
-            >
-              <Plus size={17} /> İlan ver
-            </Link>
-            <a
-              className="flex items-center gap-1.5 hover:underline"
-              href="#live-map"
-            >
-              <Map size={17} /> Harita
-            </a>
+              <Search size={20} className="ml-2 shrink-0" aria-hidden />
+              <input
+                name="q"
+                type="search"
+                aria-label="Ürün veya şehir ara"
+                maxLength={100}
+                placeholder="Ürün veya şehir ara"
+                className="min-w-0 flex-1 bg-transparent py-2 text-base placeholder:text-zinc-500"
+              />
+              <button className="h-11 rounded-xl bg-emerald-800 text-white px-4 text-sm font-bold hover:bg-emerald-700 sm:px-6">
+                Ara
+              </button>
+            </form>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <Link
+                href="/pazar"
+                className="inline-flex h-14 items-center gap-2 rounded-2xl bg-[#103f32] px-5 text-sm font-bold text-white hover:bg-emerald-800"
+              >
+                Canlı Pazarı Aç <ArrowRight size={18} />
+              </Link>
+              <AccountCTA />
+            </div>
+            <div className="mt-6 flex flex-wrap gap-5 text-sm font-semibold">
+              <a href="#live-map" className="flex items-center gap-2">
+                <Map size={17} />
+                Türkiye haritası
+              </a>
+              <a className="flex items-center gap-2" href={PLAY_STORE}>
+                <Smartphone size={17} />
+                Google Play
+              </a>
+            </div>
           </div>
+          <PhoneMockup3D items={market.items} />
         </div>
       </section>
-      <MarketFeed />
-      <section
-        id="features"
-        className="mt-12 grid gap-4 sm:grid-cols-3"
-        aria-label="Hızlı erişim"
-      >
-        {[
-          {
-            icon: ScrollText,
-            title: "İlan oluştur",
-            href: create,
-            text: "Ürününü veya alım talebini pazara ekle.",
-          },
-          {
-            icon: MessageCircle,
-            title: "Mesajlar",
-            href: "/conversations",
-            text: "Teklifleri ve görüşmelerini takip et.",
-          },
-          {
-            icon: Smartphone,
-            title: "Google Play’den indir",
-            href: PLAY_STORE,
-            text: "HalApp’i Android telefonunda kullan.",
-          },
-        ].map(({ icon: Icon, title, href, text }) => (
-          <a
-            key={title}
-            href={href}
-            className="rounded-2xl border border-emerald-800/10 bg-emerald-50 p-5 text-emerald-950 transition hover:bg-emerald-100 dark:bg-emerald-950 dark:text-white dark:hover:bg-emerald-900"
-          >
-            <div className="flex items-center gap-2 font-bold">
-              <Icon size={20} />
-              {title}
-              <ArrowUpRight className="ml-auto" size={18} />
-            </div>
-            <p className="mt-2 text-sm opacity-80">{text}</p>
-          </a>
-        ))}
+      <MarketFeed {...market} />
+      <section id="trust" className="mt-14">
+        <div className="grid gap-5 md:grid-cols-3">
+          <ExpandCard
+            icon={<BadgeCheck />}
+            title="Onaylı Satıcı"
+            text="Satıcının profilini ve doğrulama durumunu incele."
+            detail="İlan sayfasında satıcının adına dokunarak diğer ilanlarına ve değerlendirmelerine ulaşabilirsin."
+          />
+          <ExpandCard
+            icon={<ShieldCheck />}
+            title="Doğrudan iletişim"
+            text="Miktarı, kaliteyi ve teslim tarihini satıcıya sor."
+            detail="Mesajlar bölümünde aynı kişiyle yaptığın tüm görüşmeleri tek satırdan açabilirsin."
+          />
+          <ExpandCard
+            icon={<MapPin />}
+            title="Gerçek Pazar Akışı"
+            text="Aktif ilan, talep ve şehir sinyalleri tek ekranda takip edilir."
+            detail="Haritadan bir il seç ve bulunduğun bölgedeki ilanlarla karşılaştır."
+          />
+        </div>
+      </section>
+      <section id="features" className="mt-16">
+        <div className="mb-7">
+          <div className="inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-black text-emerald-700 dark:text-emerald-200">
+            KİMLER İÇİN?
+          </div>
+
+          <h2 className="mt-3 max-w-4xl text-3xl font-black tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
+            HalApp, tarım ticaretinin bütün taraflarını aynı canlı pazarda
+            buluşturur.
+          </h2>
+        </div>
+
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+          <ExpandCard
+            icon={<Sprout />}
+            title="Üretici"
+            text="Ürününü daha fazla alıcıya göster, pazar hareketini takip et."
+            detail="İlanına hasat tarihini, ürünün çeşidini, miktarını ve güncel fotoğrafını ekle."
+          />
+          <ExpandCard
+            icon={<Store />}
+            title="Hal & Komisyoncu"
+            text="Güncel ilan akışıyla alıcı ve satıcı bağlantısını hızlandır."
+            detail="Gün içinde tekrar bakacağın ilanları favorilerine ekle."
+          />
+          <ExpandCard
+            icon={<Truck />}
+            title="Tüccar"
+            text="Şehir, ürün ve fiyat bilgileriyle doğru fırsatı daha hızlı bul."
+            detail="Fiyatları karşılaştırırken birimi ve en düşük sipariş miktarını kontrol et."
+          />
+          <ExpandCard
+            icon={<Globe />}
+            title="İhracatçı"
+            text="Kaliteli ürün, doğru satıcı ve güncel piyasa bilgisine ulaş."
+            detail="Teklif vermeden önce kalibre, ambalaj ve sevkiyat koşullarını satıcıyla netleştir."
+          />
+        </div>
       </section>
       <div id="live-map" ref={mapSlot} className="min-h-40">
         {loadMap ? (
@@ -360,6 +706,34 @@ export default function HomeClient() {
           </div>
         )}
       </div>
+      <HowItWorksSection />{" "}
+      <section className="mt-16 overflow-hidden rounded-[34px] border border-emerald-500/15 bg-gradient-to-br from-emerald-950 via-zinc-950 to-slate-950 p-6 text-white shadow-[0_34px_140px_rgba(0,0,0,.22)] sm:rounded-[42px] sm:p-10">
+        <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
+          <div className="lg:col-span-8">
+            <div className="inline-flex rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-black text-emerald-200">
+              HALAPP WEB
+            </div>
+
+            <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
+              Pazar artık sadece halde değil, tüm Türkiye’nin ekranında.
+            </h2>
+
+            <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/60 sm:text-base">
+              HalApp ürünleri, talepleri, satıcı profillerini ve pazar
+              hareketlerini tek yerde toplar.
+            </p>
+          </div>
+
+          <div className="lg:col-span-4">
+            <a
+              href="/pazar"
+              className="inline-flex h-14 w-full items-center justify-center rounded-2xl bg-emerald-400 px-7 text-sm font-black text-black shadow-[0_24px_80px_rgba(52,211,153,.28)] transition hover:scale-[1.02] hover:bg-emerald-300"
+            >
+              HalApp Pazarına Gir →
+            </a>
+          </div>
+        </div>
+      </section>
     </>
   );
 }

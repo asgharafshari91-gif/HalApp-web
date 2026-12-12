@@ -248,38 +248,37 @@ export default function CookieConsent() {
       {/* overlay */}
 
       <div className="pointer-events-auto absolute inset-x-0 bottom-0 mx-auto max-h-[80dvh] w-full max-w-3xl overflow-y-auto overscroll-contain px-2 pb-[max(8px,env(safe-area-inset-bottom))] sm:px-4 sm:pb-5">
-        <div className="rounded-[28px] border border-black/10 bg-white/95 p-5 shadow-[0_-24px_70px_rgba(0,0,0,0.18)] dark:border-white/10 dark:bg-zinc-950/95">
+        <div className={`rounded-2xl border border-black/10 bg-white p-3 shadow-xl dark:border-white/10 dark:bg-zinc-950 ${showPrefs ? "sm:p-5" : "sm:flex sm:items-center sm:gap-5"}`}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <div className="text-lg font-black text-black/95 dark:text-white/95">
+              <div className="text-sm font-bold text-black/95 dark:text-white/95">
                 Çerez tercihleri
               </div>
               <div className="mt-1 text-sm text-black/60 dark:text-white/60">
-                Analitik ve pazarlama çerezlerini yalnızca izninle kullanırız.
-                Detaylar için{" "}
+                Analitik ve pazarlama çerezleri iznine bağlıdır.{" "}
                 <Link
                   href="/privacy"
                   className="font-black text-emerald-700 underline dark:text-emerald-200"
                 >
                   KVKK ve Çerez Politikası
                 </Link>{" "}
-                sayfasını okuyabilirsin.
+
               </div>
             </div>
           </div>
           {!showPrefs && (
-            <div className="mt-4 flex flex-wrap gap-2">
+            <div className="mt-2 flex gap-2 sm:mt-0 sm:shrink-0 sm:w-[306px]">
               <button
                 type="button"
                 disabled={saving}
-                className="min-h-11 flex-1 rounded-xl border border-emerald-700 px-3 text-sm font-bold"
+                className="min-h-11 flex-1 rounded-xl border border-emerald-700 px-1 text-sm font-bold"
                 onClick={rejectAll}
               >
                 Sadece zorunlu
               </button>
               <button
                 type="button"
-                className="min-h-11 flex-1 rounded-xl bg-emerald-800 px-3 text-sm font-bold text-white"
+                className="min-h-11 flex-1 rounded-xl bg-emerald-800 px-1 text-sm font-bold text-white"
                 onClick={() => setShowPrefs(true)}
               >
                 Tercihleri yönet
