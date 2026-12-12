@@ -55,7 +55,7 @@ export default function AdminRevenueCenter() {
         premiumUsers,
         activeOrders,
       ] = await Promise.all([
-        countQuery("payment_orders", (q) => q.eq("status", "pending")),
+        countQuery("payment_orders", (q) => q.in("status", ["pending","reported"])),
         countQuery("payment_orders", (q) => q.eq("status", "approved")),
         countQuery("payment_orders", (q) => q.eq("status", "rejected")),
         countQuery("profiles", (q) => q.eq("is_premium", true)),
@@ -146,7 +146,7 @@ export default function AdminRevenueCenter() {
               Gelir Operasyonu
             </div>
             <div className="mt-1 text-xs font-semibold text-emerald-800/75 dark:text-emerald-200/75">
-              Ödeme onay ekranı ve premium aktivasyon akışı hazırsa burası gerçek gelir merkezine dönüşür.
+              Ödeme bildirimlerini ve yüklenen dekontları inceleyin.
             </div>
           </div>
 

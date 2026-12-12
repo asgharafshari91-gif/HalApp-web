@@ -159,28 +159,25 @@ export default function PaymentClient() {
     setUploadingReceipt(true);
 
     try {
-      const ext = receiptFile.name.split(".").pop() || "jpg";
-      const path = `payment_receipts/${user.id}/${orderCode}.${ext}`;
+      const ext = receiptFile.name.split(".").pop()?.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "bin";
+      const path = `${user.id}/${orderCode}-${crypto.randomUUID()}.${ext}`;
 
       const { error: uploadError } = await supabase.storage
         .from("payment_receipts")
-        .upload(path, receiptFile, { upsert: true });
+        .upload(path, receiptFile, { upsert: false });
 
       if (uploadError) throw uploadError;
 
-      const { data } = supabase.storage.from("payment_receipts").getPublicUrl(path);
-      const receiptUrl = data.publicUrl;
-
       const { error: receiptError } = await supabase.from("payment_receipts").insert({
         payment_order_id: orderId,
-        file_url: receiptUrl,
+        file_url: path,
       });
 
       if (receiptError) {
-        console.warn("payment_receipts insert error:", receiptError.message);
+        throw receiptError;
       }
 
-      return receiptUrl;
+      return path;
     } finally {
       setUploadingReceipt(false);
     }
@@ -239,7 +236,12 @@ export default function PaymentClient() {
       if (error) throw error;
 
       if (receiptFile) {
-        await uploadReceipt(order.id, orderCode);
+        try {
+          await uploadReceipt(order.id, orderCode);
+        } catch {
+          setMessage(`Ödeme bildirimi oluşturuldu (${orderCode}) ancak dekont eklenemedi. Yeni bildirim açmadan bu kodla destek ekibine ulaşın.`);
+          return;
+        }
       }
 
       setMessage(
