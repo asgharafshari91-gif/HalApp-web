@@ -5,6 +5,8 @@ import { supabase } from "@/lib/supabaseClient";
 import { Brief, Rank, change, stamp, insight, number } from "./brief";
 import { Download, RefreshCw, ChartNoAxesCombined } from "lucide-react";
 import "./desk.css";
+import dynamic from "next/dynamic";
+const CityMap = dynamic(() => import("./CityMap"), { ssr: false });
 const MONTHLY_PRICE = 7899;
 type PaymentOrder = {
   id: string;
@@ -42,10 +44,12 @@ function LoginGate() {
             🌿
           </div>
           <h1 className="mt-6 text-4xl font-black tracking-tight">
-            HalApp Market Intelligence
+            HalApp Piyasa Zekası
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm font-semibold leading-relaxed text-zinc-500 dark:text-white/50">
-            Bu sayfaya erişmek için giriş yapmalısın.
+            Ürünlere hangi şehirlerden ilgi geldiğini gör, ilan fiyatlarını
+            karşılaştır ve HalApp raporunu PDF olarak indir. Üyeliğini kontrol
+            etmek için giriş yap.
           </p>
           <a
             href="/auth?next=/signals"
@@ -318,7 +322,14 @@ function Desk({ user }: { user: User }) {
     [pdf, setPdf] = useState(false),
     [pdfError, setPdfError] = useState("");
   const initial = { product: "", city: "", source_filter: "", days: 7 };
-  const [q, setQ] = useState(initial),
+  const [q, setQ] = useState(() => ({
+      ...initial,
+      product:
+        new URLSearchParams(window.location.search)
+          .get("product")
+          ?.trim()
+          .slice(0, 120) || "",
+    })),
     [tick, setTick] = useState(0);
   const [bankAccounts, setBankAccounts] = useState<BankAccount[]>([]);
   const [paymentLoading, setPaymentLoading] = useState(false);
@@ -420,6 +431,20 @@ function Desk({ user }: { user: User }) {
         const { data, error } = await supabase.rpc("halapp_brief", q);
         if (!active) return;
         if (error || !data) throw Error();
+        if (
+          q.product &&
+          data.productOptions &&
+          !data.productOptions.includes(q.product)
+        ) {
+          const found = data.productOptions.find(
+            (p: string) =>
+              p.localeCompare(q.product, "tr", { sensitivity: "base" }) === 0,
+          );
+          if (found) {
+            setQ({ ...q, product: found });
+            return;
+          }
+        }
         setD(data);
         if (data.access === "pay") {
           void checkAccess(user);
@@ -703,7 +728,13 @@ function Desk({ user }: { user: User }) {
                 d.prices.map((p) => (
                   <div className="mi-price" key={p.prod + p.unit}>
                     <b>
-                      {p.prod} / {p.unit}
+                      <a
+                        className="underline underline-offset-4"
+                        href={"/pazar?q=" + encodeURIComponent(p.prod)}
+                      >
+                        {p.prod} ↗
+                      </a>{" "}
+                      / {p.unit}
                       <small>
                         {p.n} ilan {p.n < 3 ? "· Az veri" : ""}
                       </small>
@@ -727,6 +758,10 @@ function Desk({ user }: { user: User }) {
           ) : (
             <section>
               <h2>İlan nereden görüntülendi?</h2>
+              <CityMap
+                rows={d.cities || []}
+                choose={(city) => setQ({ ...q, city })}
+              />
               <p>
                 İlan şehrinden ziyaretçi şehrine göre en yoğun 12 eşleşme. IP
                 konumu yaklaşık olabilir.

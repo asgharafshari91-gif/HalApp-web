@@ -11,6 +11,7 @@ import { useMe } from "@/lib/me";
 import { supabase } from "@/lib/supabaseClient";
 
 const nav = [
+  { href: "/signals", label: "Piyasa Zekası" },
   { href: "/features", label: "Özellikler" },
   { href: "/map", label: "Harita" },
 ];
@@ -528,7 +529,7 @@ export default function Navbar() {
   }
 
   const desktopLinkCls =
-    "px-3 py-2 text-sm font-semibold text-black/65 hover:text-black/90 dark:text-white/70 dark:hover:text-white/95 transition";
+    "whitespace-nowrap px-2 py-2 text-sm font-semibold text-black/65 hover:text-black/90 dark:text-white/70 dark:hover:text-white/95 transition";
 
   return (
     <>
@@ -567,7 +568,7 @@ export default function Navbar() {
             </Link>
 
             {!isAuthPage && (
-              <nav className="hidden items-center gap-1 lg:flex">
+              <nav className="hidden items-center gap-1 xl:flex">
                 {nav.map((x) => (
                   <a key={x.href} href={getNavHref(onHome, x.href)} className={desktopLinkCls}>
                     {x.label}
@@ -598,7 +599,7 @@ export default function Navbar() {
               </nav>
             )}
 
-            <div className="hidden items-center gap-2 lg:flex">
+            <div className="hidden items-center gap-2 xl:flex">
               <ThemeButton onClick={toggleTheme} theme={theme} />
 
               {me.loading ? (
@@ -778,7 +779,7 @@ export default function Navbar() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 lg:hidden">
+            <div className="flex items-center gap-2 xl:hidden">
               <ThemeButton onClick={toggleTheme} theme={theme} className="px-3" />
 
               <button
@@ -797,7 +798,7 @@ export default function Navbar() {
       </header>
 
       {openMobile && (
-        <div className="fixed inset-0 z-[60] lg:hidden">
+        <div className="fixed inset-0 z-[60] xl:hidden">
           <div
             className="absolute inset-0 bg-black/40 backdrop-blur-sm dark:bg-black/70"
             onClick={() => setOpenMobile(false)}
