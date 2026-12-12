@@ -75,7 +75,8 @@ function safeParse(raw: string): ConsentState | null {
 export function readConsent(): ConsentState | null {
   if (!isBrowser()) return null;
 
-  const ls = window.localStorage.getItem(LS_KEY);
+  let ls: string | null = null;
+  try { ls = window.localStorage.getItem(LS_KEY); } catch { /* Storage may be disabled. */ }
   const fromLs = ls ? safeParse(ls) : null;
   if (fromLs) return fromLs;
 
@@ -122,7 +123,8 @@ export function writePendingConsent(v: ConsentState) {
 /** ✅ Pending consent oku */
 export function readPendingConsent(): ConsentState | null {
   if (!isBrowser()) return null;
-  const ls = window.localStorage.getItem(PENDING_LS_KEY);
+  let ls: string | null = null;
+  try { ls = window.localStorage.getItem(PENDING_LS_KEY); } catch { /* Storage may be disabled. */ }
   return ls ? safeParse(ls) : null;
 }
 

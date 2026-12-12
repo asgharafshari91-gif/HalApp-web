@@ -615,7 +615,7 @@ function InfoBox({
     </div>
   );
 }
-export default function PazarClient() {
+export default function PazarClient({ initialQuery = "" }: { initialQuery?: string }) {
   const [me, setMe] = useState<string | null>(null);
   const [favSet, setFavSet] = useState<Set<string>>(new Set());
   const [busyFav, setBusyFav] = useState<string | null>(null);
@@ -630,7 +630,7 @@ export default function PazarClient() {
   const [loadingFeatured, setLoadingFeatured] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(initialQuery);
   const [product, setProduct] = useState("");
   const [city, setCity] = useState("");
   const [district, setDistrict] = useState("");
@@ -1137,6 +1137,7 @@ export default function PazarClient() {
 
   function clearFilters() {
     setQ("");
+    if (initialQuery) window.history.replaceState(window.history.state, "", "/pazar");
     setProduct("");
     setCity("");
     setDistrict("");
@@ -1212,6 +1213,7 @@ export default function PazarClient() {
         <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-12">
           <div className="lg:col-span-4">
             <input
+              aria-label="İlanlarda ara"
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Ara: başlık, ürün, şehir..."

@@ -429,7 +429,7 @@ export default function SellerProfilePage() {
           rating,
           comment,
           created_at,
-          reviewer:profiles!seller_reviews_reviewer_id_fkey (
+          reviewer:profiles_public!seller_reviews_reviewer_id_fkey (
             id,
             full_name,
             company_name,
@@ -490,7 +490,7 @@ export default function SellerProfilePage() {
 
         // Profile
         const { data: p, error: e1 } = await supabase
-          .from("profiles")
+          .from("profiles_public")
           .select(
             `
             id,
@@ -504,9 +504,6 @@ export default function SellerProfilePage() {
             is_premium,
             verified,
             kyc_status,
-            phone,
-            phone_number,
-            email,
             is_online,
             last_seen_at,
             created_at

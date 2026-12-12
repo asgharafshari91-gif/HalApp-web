@@ -579,7 +579,7 @@ export default function ProfileClient() {
         { event: "*", schema: "public", table: "profiles", filter: `id=eq.${targetId}` },
         async () => {
           try {
-            const { data, error } = await supabase.from("profiles").select("*").eq("id", targetId).maybeSingle();
+            const { data, error } = await supabase.from("profiles_public").select("*").eq("id", targetId).maybeSingle();
 
             if (error) return;
 

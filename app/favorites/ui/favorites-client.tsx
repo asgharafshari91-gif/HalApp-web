@@ -119,7 +119,7 @@ async function fetchSellerProfiles(sellerIds: string[]) {
 
   // 1) profiles
   const { data, error } = await supabase
-    .from("profiles")
+    .from("profiles_public")
     .select("id, full_name, avatar_url")
     .in("id", uniq);
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { PLAY_STORE } from "@/lib/play-store";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -11,7 +12,7 @@ import { supabase } from "@/lib/supabaseClient";
 
 const nav = [
   { href: "/features", label: "Özellikler" },
-  { href: "/map", label: "Canlı Türkiye Haritası" },
+  { href: "/map", label: "Harita" },
 ];
 
 function clsx(...a: (string | false | null | undefined)[]) {
@@ -548,7 +549,7 @@ export default function Navbar() {
           <div className="flex h-16 items-center justify-between">
             <Link href="/" className="group flex items-center gap-3">
               <span className="relative h-10 w-10 overflow-hidden rounded-2xl ring-1 ring-black/10 dark:ring-white/10">
-                <Image src="/halapp-logo.png" alt="HalApp" fill className="object-cover" priority />
+                <Image src="/android-chrome-192x192.png" sizes="40px" alt="" fill className="object-cover" priority />
               </span>
 
               <div className="leading-tight">
@@ -560,13 +561,13 @@ export default function Navbar() {
                 </div>
 
                 <div className="text-[12px] text-black/55 dark:text-white/55">
-                  Hızlı • Güvenli • Canlı akış
+                  Dijital Toptancı Hali
                 </div>
               </div>
             </Link>
 
             {!isAuthPage && (
-              <nav className="hidden items-center gap-1 md:flex">
+              <nav className="hidden items-center gap-1 lg:flex">
                 {nav.map((x) => (
                   <a key={x.href} href={getNavHref(onHome, x.href)} className={desktopLinkCls}>
                     {x.label}
@@ -587,7 +588,7 @@ export default function Navbar() {
 
                 {me.authed ? (
                   <Link href="/support" className={desktopLinkCls}>
-                    Ticketlarım
+                    Destek
                   </Link>
                 ) : null}
 
@@ -597,7 +598,7 @@ export default function Navbar() {
               </nav>
             )}
 
-            <div className="hidden items-center gap-2 md:flex">
+            <div className="hidden items-center gap-2 lg:flex">
               <ThemeButton onClick={toggleTheme} theme={theme} />
 
               {me.loading ? (
@@ -710,7 +711,7 @@ export default function Navbar() {
 
                           <MenuItem
                             icon={<Icon name="shield" />}
-                            title="Ticketlarım"
+                            title="Destek"
                             subtitle="Destek taleplerini görüntüle"
                             onClick={() => {
                               setOpenUser(false);
@@ -777,7 +778,7 @@ export default function Navbar() {
               )}
             </div>
 
-            <div className="flex items-center gap-2 md:hidden">
+            <div className="flex items-center gap-2 lg:hidden">
               <ThemeButton onClick={toggleTheme} theme={theme} className="px-3" />
 
               <button
@@ -796,13 +797,13 @@ export default function Navbar() {
       </header>
 
       {openMobile && (
-        <div className="fixed inset-0 z-[60] md:hidden">
+        <div className="fixed inset-0 z-[60] lg:hidden">
           <div
             className="absolute inset-0 bg-black/40 backdrop-blur-sm dark:bg-black/70"
             onClick={() => setOpenMobile(false)}
           />
 
-          <div className="absolute right-0 top-0 h-full w-[90%] max-w-sm border-l border-black/10 bg-white/90 p-5 dark:border-white/10 dark:bg-black/85">
+          <div className="absolute right-0 top-0 h-full overflow-y-auto overscroll-contain w-[90%] max-w-sm border-l border-black/10 bg-white/90 p-5 dark:border-white/10 dark:bg-black/85">
             <div className="flex items-center justify-between">
               <div className="text-sm font-extrabold text-black/90 dark:text-white/90">Menü</div>
 
@@ -855,6 +856,7 @@ export default function Navbar() {
             </div>
 
             <div className="mt-4 space-y-1">
+              <a href={PLAY_STORE} className="block rounded-xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white">Android uygulamasını indir ↗</a>
               {nav.map((x) => (
                 <a
                   key={x.href}
@@ -896,7 +898,7 @@ export default function Navbar() {
                     router.push("/support");
                   }}
                 >
-                  🎫 Ticketlarım
+                  🎫 Destek
                 </button>
               ) : null}
 

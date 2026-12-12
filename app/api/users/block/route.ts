@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
 
   // hedef user var mı?
   const { data: target, error: e0 } = await sb
-    .from("profiles")
+    .from("profiles_public")
     .select("id")
     .eq("id", blocked_id)
     .maybeSingle();

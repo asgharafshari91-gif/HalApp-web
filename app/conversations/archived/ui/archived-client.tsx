@@ -235,7 +235,7 @@ export default function ArchivedClient() {
           data: ps,
           error: pe,
         } = await supabase
-          .from("profiles")
+          .from("profiles_public")
           .select(
             `
             id,

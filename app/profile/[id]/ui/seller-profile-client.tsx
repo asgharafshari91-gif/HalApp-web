@@ -178,7 +178,7 @@ export default function SellerProfileClient({ sellerId }: { sellerId: string }) 
 
         // 1) seller
         const { data: sData, error: sErr } = await supabase
-          .from("profiles")
+          .from("profiles_public")
           .select("id, full_name, company_name, avatar_url, is_premium, kyc_status, is_online, last_seen_at")
           .eq("id", sellerId)
           .limit(1)

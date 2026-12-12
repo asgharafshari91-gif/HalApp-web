@@ -46,7 +46,7 @@ export default function UserPublicClient({ id }: { id: string }) {
     let mounted = true;
     (async () => {
       setLoading(true);
-      const { data: prof } = await supabase.from("profiles").select("id,full_name,company_name,avatar_url,city,district,is_premium").eq("id", id).maybeSingle();
+      const { data: prof } = await supabase.from("profiles_public").select("id,full_name,company_name,avatar_url,city,district,is_premium").eq("id", id).maybeSingle();
       const { data: ls } = await supabase.from("listings").select("id,product_name,title,price,unit,created_at").eq("user_id", id).order("created_at", { ascending: false }).limit(24);
 
       if (!mounted) return;

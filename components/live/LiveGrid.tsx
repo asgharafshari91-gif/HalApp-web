@@ -374,7 +374,7 @@ export default function LiveGrid({ limit = 12, withRealtime = true }: LiveGridPr
           created_at,
           seller_id,
           deleted_at,
-          seller:profiles!listings_seller_id_fkey (
+          seller:profiles_public!listings_seller_id_fkey (
             id,
             full_name,
             company_name,

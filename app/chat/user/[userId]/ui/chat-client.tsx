@@ -161,7 +161,7 @@ export default function ChatClient({ userId }: { userId: string }) {
 
   async function loadPeer(peerId: string) {
     const { data, error } = await supabase
-      .from("profiles")
+      .from("profiles_public")
       .select("id, full_name, company_name, avatar_url, is_online, last_seen_at")
       .eq("id", peerId)
       .maybeSingle();

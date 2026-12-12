@@ -619,26 +619,34 @@ export default function TurkeyHeatMap() {
   }, []);
 
   useEffect(() => {
-    loadDashboard();
-
-    const timer = window.setInterval(loadDashboard, 15000);
+    const refresh = () => { if (!document.hidden) void loadDashboard(); };
+    let queued: number | undefined;
+    const schedule = () => {
+      if (queued !== undefined || document.hidden) return;
+      queued = window.setTimeout(() => { queued = undefined; refresh(); }, 1500);
+    };
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    const timer = window.setInterval(refresh, 60000);
 
     const ch = supabase
       .channel("home-live-dashboard-map")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "listing_view_logs" },
-        () => loadDashboard()
+        schedule
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "listings" },
-        () => loadDashboard()
+        schedule
       )
       .subscribe();
 
     return () => {
       window.clearInterval(timer);
+      window.clearTimeout(queued);
+      document.removeEventListener("visibilitychange", refresh);
       supabase.removeChannel(ch);
     };
   }, []);
@@ -961,7 +969,7 @@ mapLayer
   }
 
   return (
-    <section id="live-map" className="mt-16">
+    <section className="mt-16">
       <div className="mx-auto w-full max-w-7xl overflow-hidden rounded-[34px] border border-white/10 bg-[#020908] p-4 text-white shadow-[0_34px_140px_rgba(0,0,0,.38)] sm:rounded-[42px] sm:p-7">
        <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-start">
   <div>

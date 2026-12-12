@@ -161,7 +161,7 @@ export default function LivePreview() {
 
     const { data, error } = await supabase
       .from(LISTINGS)
-      .select("*, profiles:profiles(id, full_name, company_name, avatar_url, is_premium)")
+      .select("*, profiles:profiles_public(id, full_name, company_name, avatar_url, is_premium)")
       .order("created_at", { ascending: false })
       .limit(LIMIT);
 

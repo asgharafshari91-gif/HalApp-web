@@ -102,7 +102,7 @@ export default function LivePreviewMarquee({
         unit,
         created_at,
         is_boosted,
-        seller:profiles!listings_seller_id_fkey (
+        seller:profiles_public!listings_seller_id_fkey (
           id,
           full_name,
           company_name,

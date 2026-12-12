@@ -222,7 +222,7 @@ export default function RootLayout({
 
     potentialAction: {
       "@type": "SearchAction",
-      target: `${SITE_URL}/listings?search={search_term_string}`,
+      target: `${SITE_URL}/pazar?q={search_term_string}`,
       "query-input": "required name=search_term_string",
     },
   };

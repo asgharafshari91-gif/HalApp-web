@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  (process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY)!,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
   { auth: { persistSession: false } }
 );
 
@@ -23,7 +23,7 @@ function toMediaType(t: any): MediaType {
 async function fetchListingMedia(listingId: string) {
   const { data, error } = await supabase
     .from("listing_media")
-    .select("url,type,poster_url,sort_order")
+    .select("url,type,media_type,thumb_url,sort_order")
     .eq("listing_id", listingId)
     .order("sort_order", { ascending: true });
 
@@ -31,8 +31,8 @@ async function fetchListingMedia(listingId: string) {
 
   const media = (data ?? []).map((m: any) => ({
     url: String(m.url),
-    type: toMediaType(m.type),
-    poster_url: m.poster_url ? String(m.poster_url) : null,
+    type: toMediaType(m.media_type || m.type),
+    poster_url: m.thumb_url ? String(m.thumb_url) : null,
     sort_order: Number(m.sort_order ?? 0) || 0,
   }));
 

@@ -147,7 +147,7 @@ export default function SimilarListings({ currentId, city, productName, productT
           min_price,
           max_price,
           deleted_at,
-          seller:profiles!listings_seller_id_fkey (
+          seller:profiles_public!listings_seller_id_fkey (
             id,
             full_name,
             company_name,

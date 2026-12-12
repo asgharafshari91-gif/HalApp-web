@@ -17,7 +17,7 @@ export default function ConsentSync() {
         const uid = data.session?.user?.id;
         if (!uid) return;
 
-        await supabase.from("user_consents").upsert(
+        const { error } = await supabase.from("user_consents").upsert(
           {
             user_id: uid,
             necessary: true,
@@ -32,7 +32,7 @@ export default function ConsentSync() {
           { onConflict: "user_id" }
         );
 
-        if (alive) clearPendingConsent();
+        if (alive && !error && readPendingConsent()?.acceptedAt === pending.acceptedAt) clearPendingConsent();
       } catch {
         // sessiz geç
       }

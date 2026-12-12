@@ -56,7 +56,7 @@ export default async function ChatListingPage({
       market_name,
       neighborhood,
       seller_id,
-      seller:profiles!listings_seller_id_fkey (
+      seller:profiles_public!listings_seller_id_fkey (
         id,
         full_name,
         company_name,

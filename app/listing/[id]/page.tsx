@@ -225,7 +225,7 @@ async function getListingById(id: string) {
       min_price,
       max_price,
       deleted_at,
-      seller:profiles!listings_seller_id_fkey (
+      seller:profiles_public!listings_seller_id_fkey (
         id,
         full_name,
         company_name,
@@ -233,9 +233,7 @@ async function getListingById(id: string) {
         is_premium,
         kyc_status,
         is_online,
-        last_seen_at,
-        phone,
-        phone_number
+        last_seen_at
       )
     `
     )

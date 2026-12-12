@@ -9,21 +9,19 @@ function json(data: any, status = 200) {
 }
 
 function toInt(v: string | null, def: number) {
-  const n = Number(v ?? "");
+  if (!v?.trim()) return def;
+  const n = Number(v);
   return Number.isFinite(n) ? Math.floor(n) : def;
 }
 
 function toNum(v: string | null, def: number) {
-  const n = Number(v ?? "");
+  if (!v?.trim()) return def;
+  const n = Number(v);
   return Number.isFinite(n) ? n : def;
 }
 
 function todayYYYYMMDD() {
-  const d = new Date();
-  const yyyy = d.getFullYear();
-  const mm = String(d.getMonth() + 1).padStart(2, "0");
-  const dd = String(d.getDate()).padStart(2, "0");
-  return `${yyyy}-${mm}-${dd}`;
+  return new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(new Date());
 }
 
 export async function GET(req: Request) {
@@ -158,7 +156,7 @@ export async function GET(req: Request) {
   // ✅ 2) sellers: profile (name + avatar_url opsiyonel)
   let sellerById: Record<string, { id: string; full_name: string | null; company_name: string | null; avatar_url?: string | null }> = {};
   if (sellerIds.length) {
-    const { data: sellers } = await sb.from("profiles").select("id,full_name,company_name,avatar_url").in("id", sellerIds);
+    const { data: sellers } = await sb.from("profiles_public").select("id,full_name,company_name,avatar_url").in("id", sellerIds);
     if (sellers) {
       for (const s of sellers as any[]) {
         sellerById[s.id] = {
