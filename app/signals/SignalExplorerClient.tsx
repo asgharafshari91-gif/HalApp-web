@@ -2,7 +2,9 @@
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
-import { Brief, Rank, change, stamp, insight, number } from "./brief";
+import ProDesk from "./ProDesk";
+import type { Plus as Brief } from "../api/trader/analysis";
+import { Rank, change, stamp, insight, number } from "./brief";
 import { Download, RefreshCw, ChartNoAxesCombined } from "lucide-react";
 import "./desk.css";
 import dynamic from "next/dynamic";
@@ -428,7 +430,7 @@ function Desk({ user }: { user: User }) {
     setPdfError("");
     async function run() {
       try {
-        const { data, error } = await supabase.rpc("halapp_brief", q);
+        const { data, error } = await supabase.rpc("halapp_pro", q);
         if (!active) return;
         if (error || !data) throw Error();
         if (
@@ -468,10 +470,22 @@ function Desk({ user }: { user: User }) {
   }, [q, tick, user.id]);
   useEffect(() => {
     const id = setInterval(() => {
-      if (!document.hidden) setTick((x) => x + 1);
+      if (tab !== 5 && !document.hidden) setTick((x) => x + 1);
     }, 180000);
     return () => clearInterval(id);
-  }, []);
+  }, [tab]);
+  const item = d?.at ? d.product : null;
+  useEffect(() => {
+    if (item !== null)
+      void supabase
+        .rpc("halapp_usage", {
+          feature_name: ["summary", "price", "city", "trade", "world", "watch"][
+            tab
+          ],
+          item,
+        })
+        .then(() => {});
+  }, [tab, item]);
   async function download() {
     if (!d) return;
     setPdf(true);
@@ -649,7 +663,14 @@ function Desk({ user }: { user: User }) {
       ) : (
         <>
           <div className="mi-tabs">
-            {["Genel bakış", "İlan fiyatları", "Şehir akışı"].map((name, i) => (
+            {[
+              "Genel bakış",
+              "İlan fiyatları",
+              "Şehir akışı",
+              "Ticaret",
+              "Dünya",
+              "Takip",
+            ].map((name, i) => (
               <button
                 key={name}
                 aria-pressed={i === tab}
@@ -659,7 +680,15 @@ function Desk({ user }: { user: User }) {
               </button>
             ))}
           </div>
-          {tab === 0 ? (
+          {tab >= 3 ? (
+            <ProDesk
+              key={[tab, d.product, d.city, d.source, d.days].join("|")}
+              d={d}
+              tab={tab}
+              select={(product) => setQ({ ...q, product })}
+              reload={() => setTick(tick + 1)}
+            />
+          ) : tab === 0 ? (
             <>
               <section className="mi-lead">
                 <h2>{insight(d)}</h2>

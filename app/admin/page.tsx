@@ -61,6 +61,18 @@ export default async function AdminDashboardPage() {
   const { data: summary } = await (
     await supabaseServer()
   ).rpc("halapp_control");
+  const { data: desk } = await (
+    await supabaseServer()
+  ).rpc("halapp_desk_admin");
+  const names: Record<string, string> = {
+    summary: "Özet",
+    price: "Fiyatlar",
+    city: "Şehir akışı",
+    trade: "Ticaret",
+    world: "Dünya",
+    watch: "Takip",
+    pdf: "PDF",
+  };
   const nowIso = new Date().toISOString();
   const todayIso = startOfTodayIso();
   const since30Iso = startOfDaysAgoIso(29);
@@ -338,6 +350,78 @@ export default async function AdminDashboardPage() {
         </div>
       </section>
 
+      <details className="my-5 rounded-2xl border p-5">
+        <summary className="cursor-pointer font-semibold">
+          Piyasa zekâsı · Üyeler ve gelir
+        </summary>
+        {desk ? (
+          <>
+            <div className="my-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+              {Object.entries({
+                Ücretli: desk.paid,
+                Deneme: desk.trial,
+                Premium: desk.premium,
+                "7 günde bitecek": desk.ending,
+                "Bu ay · TL": desk.month,
+                "Bu yıl · TL": desk.year,
+                "Takip kullanan": desk.watchers,
+                "PDF · 30 gün": desk.pdf,
+              }).map(([k, v]) => (
+                <div className="rounded-xl border p-3" key={k}>
+                  {k}
+                  <strong className="block text-lg">
+                    {Number(v).toLocaleString("tr-TR")}
+                  </strong>
+                </div>
+              ))}
+            </div>
+            <p className="text-sm">
+              Yalnızca onaylanmış Piyasa Zekâsı ödemeleri. Takvim ayı ve yılı,
+              İstanbul saati.
+            </p>
+            <div className="my-4 grid gap-3 md:grid-cols-2">
+              <div>
+                <b>Kullanım · 30 gün</b>
+                {desk.features?.map(
+                  (f: { feature: string; n: number; people: number }) => (
+                    <p key={f.feature}>
+                      {names[f.feature]} · {f.n} işlem · {f.people} üye
+                    </p>
+                  ),
+                ) ?? <p>Kayıt yok</p>}
+              </div>
+              <div>
+                <b>En çok incelenenler · 30 gün</b>
+                {desk.top?.map((t: { prod: string; n: number }) => (
+                  <p key={t.prod}>
+                    {t.prod} · {t.n}
+                  </p>
+                )) ?? <p>Kayıt yok</p>}
+              </div>
+            </div>
+            <b>Ücretli ve deneme üyelikleri · bitişe göre ilk 100</b>
+            <div className="max-h-72 overflow-auto">
+              {desk.members?.map(
+                (
+                  m: { label: string; tier: string; ends: string },
+                  i: number,
+                ) => (
+                  <p key={i} className="border-b py-2">
+                    {m.label} · {m.tier === "paid" ? "Ücretli" : "Deneme"} ·{" "}
+                    {m.ends
+                      ? new Date(m.ends).toLocaleDateString("tr-TR", {
+                          timeZone: "Europe/Istanbul",
+                        })
+                      : "Süresiz"}
+                  </p>
+                ),
+              ) ?? "Kayıt yok"}
+            </div>
+          </>
+        ) : (
+          <p>Analiz yüklenemedi.</p>
+        )}
+      </details>
       <DashboardClient
         kpis={kpis}
         recentUsers={(recentUsersRes.data ?? []) as any}

@@ -1,3 +1,4 @@
+import { trade } from "../trader/analysis";
 import { createClient } from "@supabase/supabase-js";
 import { jsPDF } from "jspdf";
 import { font, logo } from "./assets";
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
       auth: { persistSession: false, autoRefreshToken: false },
     },
   );
-  const { data, error } = await sb.rpc("halapp_brief", {
+  const { data, error } = await sb.rpc("halapp_pro", {
     days: body.days,
     product: body.product,
     city: body.city,
@@ -31,7 +32,9 @@ export async function POST(req: Request) {
     snapshot: body.at,
   });
   if (error || !data?.at) return new Response(null, { status: 403 });
-  return new Response(new Uint8Array(report(data)), {
+  const bytes = new Uint8Array(report(data));
+  await sb.rpc("halapp_usage", { feature_name: "pdf", item: data.product });
+  return new Response(bytes, {
     headers: {
       "Content-Type": "application/pdf",
       "Cache-Control": "private, no-store",
@@ -224,5 +227,21 @@ function report(d: Brief) {
     d.series.map((r) => [stamp(r.a), String(r.n)]),
     [310, 220],
   );
+  const titles = [
+    [],
+    ["Ürün", "Aktif ilanlar", "İhracat"],
+    ["Ürün ve şehir", "Bildirilen", "Kapsam ve fiyat"],
+    ["Ürün", "Şehir medyanları", "Brüt fark"],
+    ["İlan", "Fiyat ve diğerleri", "Etkileşim"],
+  ];
+  trade(d).forEach((p, i) => {
+    if (i && p.rows.length)
+      section(
+        p.title + (p.rows.length > 20 ? " · ilk 20" : ""),
+        titles[i] || ["Dönem", "Fiyat", "Karşılaştırma"],
+        p.rows.slice(0, 20),
+        [142, 194, 194],
+      );
+  });
   return doc.output("arraybuffer");
 }
