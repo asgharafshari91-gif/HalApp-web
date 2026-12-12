@@ -35,7 +35,7 @@ export async function GET(_req: Request, ctx: Ctx) {
       target_user_id,
       action,
       summary,
-      ip,
+      ip:request_ip,
       user_agent,
       before,
       after,

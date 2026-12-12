@@ -34,6 +34,7 @@ const TurkeyHeatMap = dynamic(() => import("@/components/map/TurkeyHeatMap"), {
 
 type Listing = {
   id: string;
+  created_at?: string;
   product_name?: string;
   title?: string;
   city?: string;
@@ -118,6 +119,13 @@ function useMarket() {
   const [items, setItems] = useState<Listing[] | null>(null);
   const [error, setError] = useState(false);
   const generation = useRef(0);
+  const firstSeen = useRef<number | null>(null);
+  const [notice, notify] = useState<Listing | null>(null);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => notify(null), 5200);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const refresh = useCallback(async () => {
     if (document.hidden) return;
     const id = ++generation.current;
@@ -127,7 +135,13 @@ function useMarket() {
       });
       if (id !== generation.current) return;
       if (result.error || !Array.isArray(result.data)) throw new Error();
-      setItems(result.data);
+      const next: Listing[] = result.data;
+      const latest = next[0];
+      const created = Date.parse(latest?.created_at || "") || 0;
+      if (firstSeen.current !== null && latest && created > firstSeen.current)
+        notify(latest);
+      firstSeen.current = Math.max(firstSeen.current ?? 0, created);
+      setItems(next);
       setError(false);
     } catch {
       if (id === generation.current) setError(true);
@@ -147,15 +161,12 @@ function useMarket() {
       .channel("home-live-market")
       .on(
         "postgres_changes",
-        { event: "*", schema: "public", table: "listings" },
+        { event: "UPDATE", schema: "public", table: "market_refresh" },
         changed,
       )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "listing_media" },
-        changed,
-      )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === "SUBSCRIBED") changed();
+      });
     const timer = window.setInterval(refresh, 60000);
     document.addEventListener("visibilitychange", refresh);
     return () => {
@@ -166,7 +177,7 @@ function useMarket() {
       void supabase.removeChannel(ch);
     };
   }, [refresh]);
-  return { items, error, refresh };
+  return { items, error, refresh, notice };
 }
 function MarketFeed({ items, error, refresh }: ReturnType<typeof useMarket>) {
   return (
@@ -337,33 +348,60 @@ function AccountCTA() {
   );
 }
 
-function PhoneMockup3D({ items }: { items: Listing[] | null }) {
+function PhoneMockup3D({
+  items,
+  notice,
+}: Pick<ReturnType<typeof useMarket>, "items" | "notice">) {
   const [index, select] = useState(0);
   const n = items?.length || 0;
   const active = items?.[index % n];
+  const [stopped, stop] = useState(false);
+  const [reverse, back] = useState(false);
+  const touch = useRef<number | null>(null);
+  useEffect(() => {
+    back(false);
+    select(0);
+  }, [items?.[0]?.id]);
+  function move(dir: number) {
+    if (n < 2) return;
+    back(dir < 0);
+    select((i) => (i + n + dir) % n);
+  }
+
   const [paused, pause] = useState(false);
   useEffect(() => {
     if (
       n < 2 ||
       paused ||
+      stopped ||
+      !!notice ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     )
       return;
     const timer = setInterval(() => {
-      if (!document.hidden) select((i) => (i + 1) % n);
+      if (!document.hidden) move(1);
     }, 6000);
     return () => clearInterval(timer);
-  }, [n, paused]);
+  }, [n, paused, stopped, notice]);
   return (
     <div
       className="relative flex h-[500px] items-center justify-center sm:h-[576px] lg:h-[620px]"
       onMouseEnter={() => pause(true)}
       onMouseLeave={() => pause(false)}
-      onFocus={() => pause(true)}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) pause(false);
+      }}
+      onFocus={(e) => {
+        if (e.target.matches(":focus-visible")) pause(true);
+      }}
     >
-      <div className="absolute size-[440px] rounded-full border border-emerald-500/20 shadow-[0_0_0_52px_#10b98109,0_0_0_104px_#10b98107]" />
+      <div aria-hidden className="ha-orbit">
+        <i />
+        <i />
+        <i />
+      </div>
       <div className="relative shrink-0 scale-[.76] min-[370px]:scale-[.84] sm:scale-95 lg:scale-100 [perspective:1800px]">
-        <div className="relative h-[574px] w-[294px] -rotate-3 overflow-hidden rounded-[46px] border-[7px] border-[#132322] bg-[#f8fbfa] text-zinc-950 shadow-[0_36px_56px_-16px_#00342b66,0_0_0_2px_#91aaa2] motion-safe:transition-transform motion-safe:duration-500 hover:rotate-0">
+        <div className="ha-device relative h-[574px] w-[294px] -rotate-3 overflow-hidden rounded-[46px] border-[7px] border-[#132322] bg-[#f8fbfa] text-zinc-950 shadow-[0_36px_56px_-16px_#00342b66,0_0_0_2px_#91aaa2] motion-safe:transition-transform motion-safe:duration-500 hover:rotate-0">
           <div className="absolute left-1/2 top-2 z-10 h-5 w-24 -translate-x-1/2 rounded-full bg-black" />
           <div className="bg-gradient-to-br from-[#064335] to-[#047453] px-4 pt-10 pb-14 text-white">
             <div className="flex items-center gap-2 text-xl font-bold">
@@ -375,12 +413,48 @@ function PhoneMockup3D({ items }: { items: Listing[] | null }) {
               </span>
             </div>
           </div>
-          <div className="-mt-10 px-3">
+          <div
+            className="-mt-10 overflow-hidden px-3 [touch-action:pan-y]"
+            onTouchStart={(e) => {
+              touch.current = e.touches[0].clientX;
+            }}
+            onTouchEnd={(e) => {
+              const delta = (touch.current ?? 0) - e.changedTouches[0].clientX;
+              if (touch.current !== null && Math.abs(delta) > 48)
+                move(delta > 0 ? 1 : -1);
+              touch.current = null;
+            }}
+          >
+            <div role="status" aria-live="polite">
+              {notice && (
+                <Link
+                  key={notice.id}
+                  href={"/pazar/" + notice.id}
+                  className="ha-alert absolute inset-x-2 top-8 z-20 flex items-center gap-2 rounded-2xl border border-white/90 bg-white/95 p-3 shadow-xl backdrop-blur-md"
+                >
+                  <img alt="" src="/android-chrome-192x192.png" width="34" />
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center justify-between text-xs font-bold text-emerald-800">
+                      Yeni ilan <span className="text-[10px]">Şimdi</span>
+                    </div>
+                    <div className="truncate text-sm font-semibold">
+                      {[notice.product_name || notice.title, notice.city]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </div>
+                  </div>
+                </Link>
+              )}
+            </div>
             {active ? (
               <Link
                 prefetch={false}
                 href={"/pazar/" + active.id}
-                className="block overflow-hidden rounded-3xl bg-white shadow-lg"
+                key={active.id}
+                className={
+                  "ha-slide block overflow-hidden rounded-3xl bg-white shadow-lg " +
+                  (reverse ? "ha-back" : "")
+                }
               >
                 <Cover key={active.id} item={active} />
                 <div className="p-3">
@@ -406,17 +480,22 @@ function PhoneMockup3D({ items }: { items: Listing[] | null }) {
                   <button
                     aria-label="Önceki ilan"
                     className="p-3"
-                    onClick={() => select((index + n - 1) % n)}
+                    onClick={() => move(-1)}
                   >
                     <ChevronLeft />
                   </button>
-                  <span className="text-sm font-semibold">
-                    {(index % n) + 1} / {n}
-                  </span>
+                  <button
+                    type="button"
+                    aria-label={stopped ? "Akışı başlat" : "Akışı duraklat"}
+                    onClick={() => stop((v) => !v)}
+                    className="flex min-h-11 items-center gap-2 px-2 text-xs font-bold"
+                  >
+                    {stopped ? "▶" : "Ⅱ"} {(index % n) + 1} / {n}
+                  </button>
                   <button
                     className="p-3"
                     aria-label="Sonraki ilan"
-                    onClick={() => select((index + 1) % n)}
+                    onClick={() => move(1)}
                   >
                     <ChevronRight />
                   </button>
@@ -572,7 +651,7 @@ export default function HomeClient() {
   const market = useMarket();
   return (
     <>
-      <section className="relative isolate overflow-hidden rounded-[32px] border border-emerald-900/10 bg-gradient-to-br from-white via-[#f8fffc] to-[#c6efde] px-5 pt-8 shadow-[0_22px_65px_-36px_#184f4044] sm:px-10 lg:px-14 lg:py-5 dark:from-[#0b1918] dark:via-[#0e2724] dark:to-[#114439]">
+      <section className="ha-intro relative isolate overflow-hidden rounded-[32px] border border-emerald-900/10 bg-gradient-to-br from-white via-[#f8fffc] to-[#c6efde] px-5 pt-8 shadow-[0_22px_65px_-36px_#184f4044] sm:px-10 lg:px-14 lg:py-5 dark:from-[#0b1918] dark:via-[#0e2724] dark:to-[#114439]">
         <div className="grid items-center gap-3 lg:grid-cols-[1.1fr_1fr]">
           <div className="z-10 min-w-0">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.17em] text-emerald-800 dark:text-emerald-200">
@@ -630,7 +709,7 @@ export default function HomeClient() {
               </a>
             </div>
           </div>
-          <PhoneMockup3D items={market.items} />
+          <PhoneMockup3D items={market.items} notice={market.notice} />
         </div>
       </section>
       <MarketFeed {...market} />

@@ -457,3 +457,28 @@ body > div {
   max-width: 100%;
   overflow-x: clip;
 }
+/* HalApp market preview */
+.ha-intro:before,.ha-intro:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1}
+.ha-intro:before{background:radial-gradient(ellipse at 76% 42%,#14b89550,transparent 42%),radial-gradient(circle at 89% 80%,#c4f98e65,transparent 28%)}
+.ha-intro:after{background-image:radial-gradient(#148a7244 1px,transparent 1.25px);background-size:17px 17px;mask-image:linear-gradient(105deg,transparent 30%,black)}
+.ha-orbit{position:absolute;width:106%;aspect-ratio:1;pointer-events:none}
+.ha-orbit i{position:absolute;inset:0;border:1px solid #0eac8740;border-radius:50%;box-shadow:0 0 38px #17b68d14}
+.ha-orbit i:nth-child(2){inset:9%;animation-direction:reverse;animation-duration:21s}
+.ha-orbit i:nth-child(3){inset:-10%;animation-delay:-7s}
+.ha-orbit i:after{content:"";position:absolute;left:50%;top:-5px;width:10px;height:10px;border-radius:50%;background:#00a679;border:2px solid white;box-shadow:0 0 14px #08ba88}
+.ha-device{outline:1px solid #dae6dd;outline-offset:1px}
+@media(prefers-reduced-motion:no-preference){
+.ha-orbit i{animation:ha-spin 31s linear infinite}
+.ha-intro:before{animation:ha-glow 9s ease-in-out infinite alternate}
+.ha-slide{animation:ha-enter .52s cubic-bezier(.2,.78,.18,1)}
+.ha-back{--from:-103%}
+.ha-alert{animation:ha-pop .55s cubic-bezier(.2,.95,.35,1.18)}
+@keyframes ha-enter{from{transform:translateX(var(--from,103%));opacity:.25}}
+@keyframes ha-pop{from{transform:translateY(-145%) scale(.87);opacity:0}}
+@keyframes ha-spin{to{transform:rotate(360deg)}}
+@keyframes ha-glow{to{transform:scale(1.14) translateX(-4%);opacity:.72}}
+}
+:where(a,button,input,select,textarea,summary):focus-visible{outline:3px solid #029873;outline-offset:3px}
+:where(button,a,input){-webkit-tap-highlight-color:#05ba831a}
+@media(max-width:767px){input:not([type=checkbox],[type=radio]),select,textarea{font-size:max(16px,1em)}}
+@media(prefers-reduced-motion:reduce){html:focus-within{scroll-behavior:auto}*,*::after,*::before{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}

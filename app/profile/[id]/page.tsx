@@ -759,12 +759,13 @@ export default function SellerProfilePage() {
       toast({
         variant: "warning",
         title: "Aktif değil",
-        message: "Yorum sistemi henüz aktif değil (seller_reviews tablosu yok).",
+        message: "Yorumlar şu anda yüklenemiyor.",
       });
       return;
     }
 
     const c = comment.trim();
+    if(c.length>1000){toast({variant:"warning",title:"Yorum çok uzun",message:"En fazla 1.000 karakter yazabilirsin."});return;}
     if (!rating || rating < 1 || rating > 5) {
       toast({ variant: "warning", title: "Eksik", message: "1-5 arası puan seç." });
       return;
@@ -797,7 +798,7 @@ export default function SellerProfilePage() {
       toast({ variant: "success", title: "Kaydedildi", message: "Yorumun kaydedildi.", durationMs: 1200 });
       await loadReviews(sellerId);
     } catch (e: any) {
-      toast({ variant: "error", title: "Olmadı", message: e?.message ?? "Yorum kaydedilemedi." });
+      toast({ variant: "error", title: "Olmadı", message: e?.code==="42501"?"Yorum için hesap doğrulamanı tamamla.":"Yorum kaydedilemedi." });
     } finally {
       setReviewBusy(false);
     }
@@ -1019,7 +1020,7 @@ export default function SellerProfilePage() {
           <div>
             <div className="text-lg font-black text-black/90 dark:text-white/90">⭐ Yorumlar</div>
             <div className="mt-1 text-sm text-black/55 dark:text-white/55">
-              {reviewsEnabled ? "Satıcıya puan verip yorum yazabilirsin." : "Yorum sistemi henüz aktif değil (seller_reviews tablosu yok)."}
+              {reviewsEnabled ? "Doğrulanmış hesabınla satıcıyı değerlendir. Adın ve yorumun herkese açık görünür." : "Yorumlar şu anda yüklenemiyor."}
             </div>
           </div>
         </div>

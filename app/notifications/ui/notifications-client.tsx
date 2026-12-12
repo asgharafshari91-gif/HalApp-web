@@ -12,7 +12,8 @@ type NotifRow = {
   title: string | null;
   body: string | null;
   type: string | null;
-  link_url: string | null;
+  listing_id: string | null;
+  conversation_id: string | null;
   is_read: boolean | null;
   created_at: string | null;
 };
@@ -105,7 +106,7 @@ export default function NotificationsClient() {
       let q = supabase
         .from("notifications")
         .select(
-          "id,user_id,title,body,type,link_url,is_read,created_at"
+          "id,user_id,title,body,type,listing_id,conversation_id,is_read,created_at"
         )
         .eq("user_id", uid)
         .order("created_at", {
@@ -334,10 +335,9 @@ export default function NotificationsClient() {
               const body =
                 n.body?.trim() || "";
 
-              const href =
-                (
-                  n.link_url ?? ""
-                ).trim();
+              const href = n.listing_id
+                ? "/pazar/" + encodeURIComponent(n.listing_id)
+                : n.conversation_id ? "/conversations" : "";
 
               return (
 

@@ -223,8 +223,7 @@ export default function SellerProfileClient({ sellerId }: { sellerId: string }) 
             is_active,
             is_boosted,
             deleted_at,
-            cover_url,
-            cover_thumb,
+            media_urls,
             quantity,
             min_quantity
           `
@@ -240,7 +239,7 @@ export default function SellerProfileClient({ sellerId }: { sellerId: string }) 
         if (!alive) return;
         if (lErr) throw lErr;
 
-        setItems((Array.isArray(lData) ? lData : []) as any);
+        setItems((Array.isArray(lData) ? lData : []).map((item:any)=>({...item,cover_url:item.media_urls?.[0]??null})));
       } catch (e: any) {
         console.error(e);
         toast({
