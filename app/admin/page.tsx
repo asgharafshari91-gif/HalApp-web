@@ -354,6 +354,9 @@ export default async function AdminDashboardPage() {
         <summary className="cursor-pointer font-semibold">
           Piyasa zekâsı · Üyeler ve gelir
         </summary>
+        <a className="underline" href="/signals#reports">
+          Depo ve piyasa kaydı ekle
+        </a>
         {desk ? (
           <>
             <div className="my-4 grid grid-cols-2 gap-3 md:grid-cols-4">

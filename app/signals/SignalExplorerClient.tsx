@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
+import Studio from "./Studio";
 import ProDesk from "./ProDesk";
 import type { Plus as Brief } from "../api/trader/analysis";
 import { Rank, change, stamp, insight, number } from "./brief";
@@ -320,7 +321,11 @@ function Desk({ user }: { user: User }) {
   const [d, setD] = useState<Brief | null>(null),
     [err, setErr] = useState(""),
     [busy, setBusy] = useState(false),
-    [tab, setTab] = useState(0),
+    [tab, setTab] = useState(() =>
+      typeof window !== "undefined" && window.location.hash === "#reports"
+        ? 8
+        : 0,
+    ),
     [pdf, setPdf] = useState(false),
     [pdfError, setPdfError] = useState("");
   const initial = { product: "", city: "", source_filter: "", days: 7 };
@@ -470,13 +475,13 @@ function Desk({ user }: { user: User }) {
   }, [q, tick, user.id]);
   useEffect(() => {
     const id = setInterval(() => {
-      if (tab !== 5 && !document.hidden) setTick((x) => x + 1);
+      if (tab < 5 && !document.hidden) setTick((x) => x + 1);
     }, 180000);
     return () => clearInterval(id);
   }, [tab]);
   const item = d?.at ? d.product : null;
   useEffect(() => {
-    if (item !== null)
+    if (tab < 6 && item !== null)
       void supabase
         .rpc("halapp_usage", {
           feature_name: ["summary", "price", "city", "trade", "world", "watch"][
@@ -670,6 +675,9 @@ function Desk({ user }: { user: User }) {
               "Ticaret",
               "Dünya",
               "Takip",
+              "Analist",
+              "Depo",
+              "Raporlar",
             ].map((name, i) => (
               <button
                 key={name}
@@ -680,7 +688,13 @@ function Desk({ user }: { user: User }) {
               </button>
             ))}
           </div>
-          {tab >= 3 ? (
+          {tab >= 6 ? (
+            <Studio
+              key={[tab, d.product, d.city, d.source, d.days].join("|")}
+              tab={tab}
+              d={d}
+            />
+          ) : tab >= 3 ? (
             <ProDesk
               key={[tab, d.product, d.city, d.source, d.days].join("|")}
               d={d}
@@ -815,9 +829,10 @@ function Desk({ user }: { user: User }) {
             <p>
               HalApp, seçili süreyi hemen önceki eşit süreyle karşılaştırır.
               Önceki sayı 5 altındaysa yüzde gösterilmez. Farklı üyeler, giriş
-              yapmış tekil izleyicilerdir. Silinmiş ilanlar ve tespit edilebilen
-              ilan sahibi görüntülemeleri hariçtir. Veriler sayfa açıkken üç
-              dakikada bir yenilenir.
+              yapmış tekil izleyicilerdir. Aynı üyenin aynı ilana 30 dakikalık
+              zaman diliminde yaptığı ziyaretler bir kez sayılır. Anonim
+              ziyaretler, silinmiş ilanlar ve ilan sahibi görüntülemeleri
+              hariçtir. Veriler sayfa açıkken üç dakikada bir yenilenir.
             </p>
           </details>
         </>

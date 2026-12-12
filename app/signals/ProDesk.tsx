@@ -113,11 +113,11 @@ function World({ d }: { d: Plus }) {
     </>
   );
 }
-function Panels({ items }: { items: Panel[] }) {
+export function Panels({ items }: { items: Panel[] }) {
   return (
     <>
-      {items.map((p) => (
-        <section key={p.title}>
+      {items.map((p, index) => (
+        <section key={p.title + index}>
           <h2>{p.title}</h2>
           <p>
             {p.note}{" "}

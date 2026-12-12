@@ -308,3 +308,8 @@
 .prodesk option{background:white;color:#13342c}
 .prodesk button{background:#086649;color:white;font-weight:650}
 @media(max-width:650px){.deskrow{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}.prodesk form{align-items:stretch;flex-direction:column}}
+.mi .prodesk .deskfields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));align-items:end;gap:16px;margin:16px 0}
+.mi .deskfields input:not([type=checkbox]),.mi .deskfields select{width:100%;min-height:44px;background:#94bda411}
+.mi .deskfields input[type=checkbox]{width:18px;height:18px}
+.mi .deskfields button{min-height:44px;background:linear-gradient(120deg,#075044,#088266)}
+.mi .prodesk summary{font-weight:650;cursor:pointer}
