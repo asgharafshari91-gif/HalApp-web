@@ -20,3 +20,8 @@ export function HaLocale({children}:{children:ReactNode}){
  {Object.entries(names).map(([id,title])=><option key={id} value={id}>{title}</option>)}
  </select></div>{children}</Lang.Provider>
 }
+
+export function useHaLabel(){
+ const lang=useContext(Lang)
+ return (label:string)=>lang==="tr"?label:((dictionary as Record<string,string>)[label]?.split("|")[{en:0,ar:1,ru:2}[lang]]||label)
+}

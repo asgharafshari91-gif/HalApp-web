@@ -192,7 +192,7 @@ function ThemeButton({
         </svg>
       )}
 
-      <span className="hidden sm:inline">{isDark ? "Gece" : "Gündüz"}</span>
+      <span className="hidden sm:inline"><HaWord label={isDark ? "Gece" : "Gündüz"}/></span>
     </button>
   );
 }
@@ -278,7 +278,7 @@ function MenuItem({
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <div className="truncate text-sm font-extrabold text-black/85 dark:text-white/85">{title}</div>
+            <div className="truncate text-sm font-extrabold text-black/85 dark:text-white/85"><HaWord label={String(title)}/></div>
             {badge ? <div className="shrink-0">{badge}</div> : null}
           </div>
 
@@ -574,12 +574,12 @@ export default function Navbar() {
               <nav className="hidden items-center gap-1 xl:flex">
                 {nav.map((x) => (
                   <a key={x.href} href={getNavHref(onHome, x.href)} className={desktopLinkCls}>
-                    {x.label}
+                    <HaWord label={x.label}/>
                   </a>
                 ))}
 
                 <Link href="/pazar" className={desktopLinkCls}>
-                  Pazar
+                  <HaWord label="Pazar"/>
                 </Link>
 
                 <button
@@ -592,12 +592,12 @@ export default function Navbar() {
 
                 {me.authed ? (
                   <Link href="/support" className={desktopLinkCls}>
-                    Destek
+                    <HaWord label="Destek"/>
                   </Link>
                 ) : null}
 
                 <Link href="/conversations" className={desktopLinkCls}>
-                  Mesajlar <UnreadBadge n={unread} />
+                  <HaWord label="Mesajlar"/> <UnreadBadge n={unread} />
                 </Link>
               </nav>
             )}
@@ -868,7 +868,7 @@ export default function Navbar() {
                   className="block rounded-2xl px-3 py-3 text-sm font-extrabold text-black/80 hover:bg-black/5 dark:text-white/80 dark:hover:bg-white/5"
                   onClick={() => setOpenMobile(false)}
                 >
-                  {x.label}
+                  <HaWord label={x.label}/>
                 </a>
               ))}
             </div>

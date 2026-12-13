@@ -1,5 +1,5 @@
 "use client";;
-import {HaWord} from "@/components/HaLocale";
+import {HaWord,useHaLabel} from "@/components/HaLocale";
 
 
 import React, { useEffect, useMemo, useState } from "react";
@@ -352,6 +352,7 @@ export default function PazarClient({
 }: {
   initialQuery?: string;
 }) {
+  const tr=useHaLabel()
   const [me, setMe] = useState<string | null>(null);
   const [favSet, setFavSet] = useState<Set<string>>(new Set());
   const [busyFav, setBusyFav] = useState<string | null>(null);
@@ -699,7 +700,7 @@ export default function PazarClient({
       <label>
         {title}
         <select value={value} onChange={(e) => change(e.target.value)}>
-          <option value="">Tümü</option>
+          <option value="">{tr("Tümü")}</option>
           {opts.map((x) => (
             <option key={x}>{x}</option>
           ))}
@@ -729,10 +730,10 @@ export default function PazarClient({
         </div>
         <div className="hx-tools">
           <Link href="/map">
-            <MapIcon size={17} /> Harita
+            <MapIcon size={17} /> {tr("Harita")}
           </Link>
           <Link href="/my-listings">
-            İlanlarım <ArrowUpRight size={16} />
+            {tr("İlanlarım")} <ArrowUpRight size={16} />
           </Link>
         </div>
       </div>
@@ -742,8 +743,8 @@ export default function PazarClient({
           <input
             type="search"
             value={q}
-            placeholder="Ürün, il veya ilçe ara"
-            aria-label="İlanlarda ara"
+            placeholder={tr("Ürün, il veya ilçe ara")}
+            aria-label={tr("İlanlarda ara")}
             onChange={(e) => setQ(e.target.value)}
             maxLength={100}
           />
@@ -830,18 +831,18 @@ export default function PazarClient({
               aria-pressed={kind === k}
               onClick={() => kindSet(k)}
             >
-              {t}
+              {tr(t)}
             </button>
           ))}
         </div>
         <select
-          aria-label="Sıralama"
+          aria-label={tr("Sıralama")}
           value={sorting}
           onChange={(e) => sort(e.target.value)}
         >
-          <option value="default">Öne çıkanlar önce</option>
-          <option value="new">En yeni</option>
-          <option value="old">En eski</option>
+          <option value="default">{tr("Öne çıkanlar önce")}</option>
+          <option value="new">{tr("En yeni")}</option>
+          <option value="old">{tr("En eski")}</option>
           {unit && <option value="qty">Miktar azalan</option>}
         </select>
         {(!!n || !!kind || !!q || sorting !== "default") && (
@@ -889,7 +890,7 @@ export default function PazarClient({
                   </Link>
                 )}
                 <span className={demand ? "hx-buy" : ""}>
-                  {demand ? "Alım" : "Satılık"}
+                  {tr(demand ? "Alım" : "Satılık")}
                 </span>
                 <button
                   aria-label={fav ? "Favoriden çıkar" : "Favorilere ekle"}
@@ -959,10 +960,10 @@ export default function PazarClient({
       </div>
       <div className="hx-center" role="status">
         {loading ? (
-          "İlanlar yükleniyor…"
+          tr("İlanlar yükleniyor…")
         ) : !rows.length && !invalid && !err ? (
           <>
-            <Layers /> Eşleşen ilan bulunamadı.{" "}
+            <Layers /> {tr("Eşleşen ilan bulunamadı.")}{" "}
             <button className="hx-btn" onClick={reset}>
               <HaWord label={"Filtreleri temizle"}/>
             </button>
