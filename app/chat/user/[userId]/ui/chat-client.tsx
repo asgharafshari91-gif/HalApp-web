@@ -51,11 +51,13 @@ const MESSAGE_SELECT =
 function initials(name?: string | null) {
   const v = String(name ?? "").trim();
   if (!v) return "HA";
-  return v
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("") || "HA";
+  return (
+    v
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase())
+      .join("") || "HA"
+  );
 }
 
 function dmKey(a: string, b: string) {
@@ -63,12 +65,14 @@ function dmKey(a: string, b: string) {
 }
 
 function pickDisplayName(p?: ProfileMini | null) {
-  return (p?.company_name?.trim() ? p.company_name : p?.full_name) ?? "Kullanıcı";
+  return (
+    (p?.company_name?.trim() ? p.company_name : p?.full_name) ?? "Kullanıcı"
+  );
 }
 
 function isLikelyUuid(v: string) {
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    v
+    v,
   );
 }
 
@@ -102,7 +106,17 @@ function fileKindFromType(type: string) {
   return "file";
 }
 
-export default function ChatClient({ userId,thread }: { userId: string; thread?:string }) {
+export default function ChatClient({
+  userId,
+  thread,
+  embedded = false,
+  onClose,
+}: {
+  userId: string;
+  thread?: string;
+  embedded?: boolean;
+  onClose?: () => void;
+}) {
   const router = useRouter();
   const { toast } = useToast();
 
@@ -111,6 +125,44 @@ export default function ChatClient({ userId,thread }: { userId: string; thread?:
   const [convId, setConvId] = useState<string | null>(null);
 
   const [messages, setMessages] = useState<Msg[]>([]);
+  const [signed, updateSigned] = useState<Record<string, string>>({});
+  const privatePaths = JSON.stringify(
+    Array.from(
+      new Set(
+        messages.flatMap((m) =>
+          m.media_url?.startsWith("private-chat:" + convId + "/") &&
+          !m.deleted_at
+            ? [m.media_url.slice(13)]
+            : [],
+        ),
+      ),
+    ),
+  );
+  useEffect(() => {
+    let current = true;
+    const paths: string[] = JSON.parse(privatePaths);
+    if (!paths.length) return;
+    async function refresh() {
+      const urls: Record<string, string> = {};
+      for (let i = 0; current && i < paths.length; i += 50) {
+        const { data, error } = await supabase.storage
+          .from("halapp-private-chat")
+          .createSignedUrls(paths.slice(i, i + 50), 1800);
+        if (error) return;
+        for (const item of data ?? [])
+          if (item.path && item.signedUrl)
+            urls["private-chat:" + item.path] = item.signedUrl;
+      }
+      if (current) updateSigned(urls);
+    }
+    const run = () => void refresh().catch(() => {});
+    run();
+    const timer = setInterval(run, 20 * 60 * 1000);
+    return () => {
+      current = false;
+      clearInterval(timer);
+    };
+  }, [privatePaths, myId]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -136,6 +188,9 @@ export default function ChatClient({ userId,thread }: { userId: string; thread?:
   const recordChunksRef = useRef<BlobPart[]>([]);
   const recordIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const aliveRef = useRef(true);
+  const log = useRef<HTMLDivElement>(null);
+  const near = useRef(true);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const loadedRef = useRef(false);
 
@@ -151,7 +206,9 @@ export default function ChatClient({ userId,thread }: { userId: string; thread?:
     const uid = data.session?.user?.id ?? null;
 
     if (!uid) {
-      router.replace(`/auth?next=${encodeURIComponent(`/chat/user/${userId}`)}`);
+      router.replace(
+        `/auth?next=${encodeURIComponent(`/chat/user/${userId}`)}`,
+      );
       return null;
     }
 
@@ -162,7 +219,9 @@ export default function ChatClient({ userId,thread }: { userId: string; thread?:
   async function loadPeer(peerId: string) {
     const { data, error } = await supabase
       .from("profiles_public")
-      .select("id, full_name, company_name, avatar_url, is_online, last_seen_at")
+      .select(
+        "id, full_name, company_name, avatar_url, is_online, last_seen_at",
+      )
       .eq("id", peerId)
       .maybeSingle();
 
@@ -171,10 +230,15 @@ export default function ChatClient({ userId,thread }: { userId: string; thread?:
   }
 
   async function ensureConversation(uid: string, peerId: string) {
-    if(thread){
-      const {data,error}=await supabase.from("v_conversations").select("conversation_id")
-        .eq("viewer_id",uid).eq("peer_id",peerId).eq("conversation_id",thread).maybeSingle();
-      if(error||!data)throw new Error("Bu konuşmaya erişilemiyor.");
+    if (thread) {
+      const { data, error } = await supabase
+        .from("v_conversations")
+        .select("conversation_id")
+        .eq("viewer_id", uid)
+        .eq("peer_id", peerId)
+        .eq("conversation_id", thread)
+        .maybeSingle();
+      if (error || !data) throw new Error("Bu konuşmaya erişilemiyor.");
       setConvId(thread);
       return thread;
     }
@@ -197,7 +261,7 @@ export default function ChatClient({ userId,thread }: { userId: string; thread?:
       .from("conversations")
       .select("id")
       .or(
-        `and(buyer_id.eq.${uid},seller_id.eq.${peerId}),and(buyer_id.eq.${peerId},seller_id.eq.${uid})`
+        `and(buyer_id.eq.${uid},seller_id.eq.${peerId}),and(buyer_id.eq.${peerId},seller_id.eq.${uid})`,
       )
       .limit(1)
       .maybeSingle();
@@ -287,12 +351,12 @@ export default function ChatClient({ userId,thread }: { userId: string; thread?:
         ? cur.filter((x) => x.user_id !== uid)
         : [
             ...cur,
-           {
-  message_id: messageId,
-  user_id: uid,
-  emoji,
-  created_at: new Date().toISOString(),
-}
+            {
+              message_id: messageId,
+              user_id: uid,
+              emoji,
+              created_at: new Date().toISOString(),
+            },
           ];
 
       return { ...prev, [messageId]: next };
@@ -379,8 +443,8 @@ export default function ChatClient({ userId,thread }: { userId: string; thread?:
               body: next,
               edited_at: new Date().toISOString(),
             }
-          : m
-      )
+          : m,
+      ),
     );
 
     setEditing(null);
@@ -513,7 +577,7 @@ export default function ChatClient({ userId,thread }: { userId: string; thread?:
         is_typing: isTyping,
         updated_at: new Date().toISOString(),
       },
-      { onConflict: "conversation_id,user_id" }
+      { onConflict: "conversation_id,user_id" },
     );
   }
 
@@ -521,10 +585,10 @@ export default function ChatClient({ userId,thread }: { userId: string; thread?:
     try {
       audioRef.current?.play().catch(() => {});
     } catch {}
-}
-async function uploadAndSend(
+  }
+  async function uploadAndSend(
     file: File,
-    kind: "image" | "video" | "file" | "audio"
+    kind: "image" | "video" | "file" | "audio",
   ) {
     const uid = myId;
     const cid = convId;
@@ -539,10 +603,10 @@ async function uploadAndSend(
       kind === "image"
         ? "📷 Fotoğraf"
         : kind === "video"
-        ? "🎬 Video"
-        : kind === "audio"
-        ? "🎤 Ses"
-        : "📎 Dosya";
+          ? "🎬 Video"
+          : kind === "audio"
+            ? "🎤 Ses"
+            : "📎 Dosya";
 
     const optimisticMsg: Msg = {
       client_temp_id: tempId,
@@ -574,27 +638,22 @@ async function uploadAndSend(
         kind === "image"
           ? "foto"
           : kind === "video"
-          ? "video"
-          : kind === "audio"
-          ? "ses"
-          : "dosya";
+            ? "video"
+            : kind === "audio"
+              ? "ses"
+              : "dosya";
 
-      const path = `${folder}/${cid}/${uid}/${Date.now()}.${ext}`;
+      const path = `${cid}/${uid}/${folder}-${crypto.randomUUID()}.${/^[a-z0-9]{1,10}$/.test(ext) ? ext : "bin"}`;
 
       const { error: upErr } = await supabase.storage
-        .from("chat_media")
+        .from("halapp-private-chat")
         .upload(path, file, {
           contentType: file.type,
         });
 
       if (upErr) throw upErr;
 
-      const { data: pub } = supabase.storage
-        .from("chat_media")
-        .getPublicUrl(path);
-
-      const url = pub.publicUrl;
-
+      const url = "private-chat:" + path;
       const { data, error } = await supabase
         .from("messages")
         .insert({
@@ -617,8 +676,8 @@ async function uploadAndSend(
 
       setMessages((prev) =>
         prev.map((m) =>
-          m.client_temp_id === tempId ? ({ ...(data as Msg) } as Msg) : m
-        )
+          m.client_temp_id === tempId ? ({ ...(data as Msg) } as Msg) : m,
+        ),
       );
     } catch (e: any) {
       setMessages((prev) => prev.filter((m) => m.client_temp_id !== tempId));
@@ -692,8 +751,8 @@ async function uploadAndSend(
 
       setMessages((prev) =>
         prev.map((m) =>
-          m.client_temp_id === tempId ? ({ ...(data as Msg) } as Msg) : m
-        )
+          m.client_temp_id === tempId ? ({ ...(data as Msg) } as Msg) : m,
+        ),
       );
     } catch (e: any) {
       setMessages((prev) => prev.filter((m) => m.client_temp_id !== tempId));
@@ -713,7 +772,17 @@ async function uploadAndSend(
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const rec = new MediaRecorder(stream);
+      if (!aliveRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      let rec: MediaRecorder;
+      try {
+        rec = new MediaRecorder(stream);
+      } catch (error) {
+        stream.getTracks().forEach((t) => t.stop());
+        throw error;
+      }
 
       recorderRef.current = rec;
       recordChunksRef.current = [];
@@ -800,7 +869,7 @@ async function uploadAndSend(
         await reloadLatest(conversationId, uid);
         await markDelivered(conversationId, uid);
         await markRead(conversationId, uid);
-      }
+      },
     );
 
     ch.on(
@@ -812,7 +881,7 @@ async function uploadAndSend(
       },
       async () => {
         await loadReactions();
-      }
+      },
     );
 
     ch.on(
@@ -847,7 +916,7 @@ async function uploadAndSend(
         typingTimerRef.current = setTimeout(() => {
           setPeerTyping(false);
         }, 5200);
-      }
+      },
     );
 
     ch.on(
@@ -860,7 +929,7 @@ async function uploadAndSend(
       },
       async () => {
         await loadPeer(userId);
-      }
+      },
     );
 
     ch.on(
@@ -873,7 +942,7 @@ async function uploadAndSend(
       },
       async () => {
         await loadPinned(conversationId, uid);
-      }
+      },
     );
 
     ch.subscribe();
@@ -886,12 +955,14 @@ async function uploadAndSend(
 
   useEffect(() => {
     if (!userId || !isLikelyUuid(userId)) {
-      router.replace("/conversations");
+      if (onClose) onClose();
+      else router.replace("/conversations");
     }
   }, [userId, router]);
 
   useEffect(() => {
     let alive = true;
+    aliveRef.current = true;
 
     (async () => {
       setLoading(true);
@@ -908,17 +979,19 @@ async function uploadAndSend(
         await loadPinned(cid, uid);
         await loadMessagesFirst(cid, uid);
 
-        if(!alive)return;
+        if (!alive) return;
         subscribeRealtime(cid, uid);
         loadedRef.current = true;
       } catch (e: any) {
+        if (!alive) return;
         toast({
           variant: "error",
           title: "Sohbet açılamadı",
           message: e?.message ?? "Hata",
         });
 
-        router.replace("/conversations");
+        if (onClose) onClose();
+        else router.replace("/conversations");
       } finally {
         if (alive) setLoading(false);
       }
@@ -926,6 +999,13 @@ async function uploadAndSend(
 
     return () => {
       alive = false;
+      aliveRef.current = false;
+      const rec = recorderRef.current;
+      if (rec) {
+        rec.onstop = null;
+        if (rec.state !== "inactive") rec.stop();
+        rec.stream.getTracks().forEach((t) => t.stop());
+      }
 
       if (typingTimerRef.current) {
         clearTimeout(typingTimerRef.current);
@@ -958,10 +1038,11 @@ async function uploadAndSend(
   }, [convId, myId]);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({
-      behavior: loadedRef.current ? "smooth" : "auto",
-    });
-  }, [messages]);
+    const el = log.current;
+    if (!el) return;
+    if (near.current || messages.at(-1)?.sender_id === myId)
+      el.scrollTop = el.scrollHeight;
+  }, [messages.at(-1)?.id, loading, myId]);
 
   const headerStatus = useMemo(() => {
     if (peerTyping) return "yazıyor...";
@@ -971,15 +1052,21 @@ async function uploadAndSend(
   }, [peerTyping, peer?.is_online, peer?.last_seen_at]);
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4">
+    <div className={"hx-chat " + (embedded ? "hx-embedded" : "")}>
       <div className="flex items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <Link
-            href="/conversations"
-            className="rounded-2xl border border-black/10 bg-black/5 px-4 py-2 text-sm font-extrabold transition hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
-          >
-            ← Geri
-          </Link>
+          {embedded ? (
+            <button type="button" onClick={onClose} aria-label="Sohbeti kapat">
+              ←
+            </button>
+          ) : (
+            <Link
+              href="/conversations"
+              className="rounded-2xl border border-black/10 bg-black/5 px-4 py-2 text-sm font-extrabold transition hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+            >
+              ← Geri
+            </Link>
+          )}
 
           <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl bg-white/60 ring-1 ring-black/10 dark:bg-black/30 dark:ring-white/10">
@@ -1024,12 +1111,14 @@ async function uploadAndSend(
           </div>
         </div>
 
-        <Link
-          href="/"
-          className="rounded-2xl border border-black/10 bg-white/70 px-4 py-2 text-sm font-extrabold text-black/80 transition hover:bg-white dark:border-white/10 dark:bg-black/30 dark:text-white/80"
-        >
-          Ana sayfa
-        </Link>
+        {!embedded && (
+          <Link
+            href="/"
+            className="rounded-2xl border border-black/10 bg-white/70 px-4 py-2 text-sm font-extrabold text-black/80 transition hover:bg-white dark:border-white/10 dark:bg-black/30 dark:text-white/80"
+          >
+            Ana sayfa
+          </Link>
+        )}
       </div>
 
       {pinnedMsg ? (
@@ -1054,260 +1143,278 @@ async function uploadAndSend(
           </div>
         </div>
       ) : null}
-<div className="rounded-[28px] border border-black/10 bg-white/80 p-4 dark:border-white/10 dark:bg-white/[0.04]">
+      <div className="hx-chatbox">
         {loading ? (
           <div className="p-6 text-sm text-black/60 dark:text-white/60">
             Yükleniyor…
           </div>
         ) : (
-          <div className="space-y-3">
-            <div className="flex items-center justify-center">
-              {hasMore ? (
-                <button
-                  type="button"
-                  onClick={loadMoreOlder}
-                  disabled={loadingMore}
-                  className="rounded-2xl border border-black/10 bg-white/70 px-4 py-2 text-xs font-black hover:bg-white disabled:opacity-60 dark:border-white/10 dark:bg-black/30"
-                >
-                  {loadingMore ? "Yükleniyor…" : "⬆️ Daha eski mesajlar"}
-                </button>
-              ) : (
-                <div className="text-[11px] text-black/40 dark:text-white/40">
-                  Başlangıç
-                </div>
-              )}
-            </div>
-
-            {messages.length === 0 ? (
-              <div className="rounded-2xl border border-black/10 bg-black/5 p-6 text-sm text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60">
-                Henüz mesaj yok. İlk mesajı sen gönder 🙂
+          <div className="hx-stream">
+            <div
+              ref={log}
+              onScroll={(e) => {
+                const a = e.currentTarget;
+                near.current =
+                  a.scrollHeight - a.scrollTop - a.clientHeight < 90;
+              }}
+              className="hx-log"
+            >
+              <div className="flex items-center justify-center">
+                {hasMore ? (
+                  <button
+                    type="button"
+                    onClick={loadMoreOlder}
+                    disabled={loadingMore}
+                    className="rounded-2xl border border-black/10 bg-white/70 px-4 py-2 text-xs font-black hover:bg-white disabled:opacity-60 dark:border-white/10 dark:bg-black/30"
+                  >
+                    {loadingMore ? "Yükleniyor…" : "⬆️ Daha eski mesajlar"}
+                  </button>
+                ) : (
+                  <div className="text-[11px] text-black/40 dark:text-white/40">
+                    Başlangıç
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="space-y-2">
-                {messages.map((m) => {
-                  const mine = m.sender_id === myId;
-                  const txt = msgText(m);
-                  const isMedia = !!m.media_url;
-                  const reacts = reactions[m.id] ?? [];
 
-                  const reactSummary = reacts.reduce<Record<string, number>>(
-                    (acc, r) => {
-                      acc[r.emoji] = (acc[r.emoji] ?? 0) + 1;
-                      return acc;
-                    },
-                    {}
-                  );
+              {messages.length === 0 ? (
+                <div className="rounded-2xl border border-black/10 bg-black/5 p-6 text-sm text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60">
+                  Henüz mesaj yok. İlk mesajı sen gönder 🙂
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  {messages.map((raw) => {
+                    const ref = raw.media_url;
+                    const m = ref?.startsWith("private-chat:")
+                      ? { ...raw, media_url: signed[ref] ?? null }
+                      : raw;
+                    const mine = m.sender_id === myId;
+                    const txt = msgText(m);
+                    const isMedia = !!m.media_url;
+                    const reacts = reactions[m.id] ?? [];
 
-                  return (
-                    <div
-                      key={`${m.id}-${m.client_temp_id ?? ""}`}
-                      className={`flex ${mine ? "justify-end" : "justify-start"}`}
-                    >
-                      <div className="max-w-[78%] space-y-1">
-                        <div
-                          className={`rounded-2xl px-4 py-2 text-sm transition-all ${
-                            isMedia
-                              ? "border-0 bg-transparent p-0"
-                              : mine
-                                ? "border border-emerald-500/20 bg-white text-black shadow-sm dark:bg-zinc-900 dark:text-white"
-                                : "border border-black/10 bg-white/70 text-black/90 dark:border-white/10 dark:bg-black/30 dark:text-white"
-                          }`}
-                          style={
-                            mine && !isMedia
-                              ? {
-                                  boxShadow: "inset 4px 0 0 #22c55e",
-                                }
-                              : undefined
-                          }
-                        >
-                          {isMedia ? (
-                            <div className="space-y-2">
-                              {m.media_type === "image" ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setViewer(m)}
-                                  className="block w-full overflow-hidden rounded-2xl"
-                                >
-                                  <img
-                                    src={m.media_url!}
-                                    className="max-h-[360px] w-full rounded-2xl object-cover transition hover:scale-[1.02]"
-                                    alt="Fotoğraf"
-                                  />
-                                </button>
-                              ) : m.media_type === "video" ? (
-                                <button
-                                  type="button"
-                                  onClick={() => setViewer(m)}
-                                  className="relative block w-full overflow-hidden rounded-2xl bg-black"
-                                >
-                                  <video
-                                    muted
-                                    playsInline
-                                    preload="metadata"
-                                    src={m.media_url!}
-                                    className="max-h-[360px] w-full rounded-2xl bg-black object-cover"
-                                  />
+                    const reactSummary = reacts.reduce<Record<string, number>>(
+                      (acc, r) => {
+                        acc[r.emoji] = (acc[r.emoji] ?? 0) + 1;
+                        return acc;
+                      },
+                      {},
+                    );
 
-                                  <span className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-2xl text-white">
-                                    ▶️
-                                  </span>
-                                </button>
-                              ) : m.media_type === "audio" ? (
-                                <div className="rounded-2xl border border-black/10 bg-white/80 p-3 dark:border-white/10 dark:bg-black/30">
-                                  <audio controls src={m.media_url!} className="w-full" />
-                                </div>
-                              ) : (
-                                <a
-                                  className="font-bold underline"
-                                  href={m.media_url!}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                >
-                                  📎 Dosyayı aç
-                                </a>
-                              )}
-
-                              <div className="text-xs opacity-80">
-                                {txt || "—"}
-                              </div>
-                            </div>
-                          ) : editing?.id === m.id ? (
-                            <div className="space-y-2">
-                              <input
-                                value={editText}
-                                onChange={(e) => setEditText(e.target.value)}
-                                className="w-full rounded-xl border border-black/10 bg-white/80 px-3 py-2 text-sm font-semibold outline-none focus:border-emerald-500 dark:border-white/10 dark:bg-black/30 dark:text-white"
-                                autoFocus
-                                onKeyDown={(e) => {
-                                  if (e.key === "Enter") saveEdit();
-                                  if (e.key === "Escape") {
-                                    setEditing(null);
-                                    setEditText("");
-                                  }
-                                }}
-                              />
-
-                              <div className="flex gap-2">
-                                <button
-                                  type="button"
-                                  onClick={saveEdit}
-                                  className="rounded-xl bg-emerald-500 px-3 py-1 text-xs font-black text-white"
-                                >
-                                  Kaydet
-                                </button>
-
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    setEditing(null);
-                                    setEditText("");
-                                  }}
-                                  className="rounded-xl border border-black/10 bg-white px-3 py-1 text-xs font-black dark:border-white/10 dark:bg-black/30"
-                                >
-                                  İptal
-                                </button>
-                              </div>
-                            </div>
-                          ) : (
-                            <div className="whitespace-pre-line">{txt}</div>
-                          )}
-
-                          {!isMedia && m.edited_at ? (
-                            <div className="mt-1 text-[10px] opacity-50">
-                              düzenlendi
-                            </div>
-                          ) : null}
-
-                          {!isMedia ? (
-                            <div className="mt-1 text-[10px] opacity-50">
-                              {timeText(m.created_at)}
-                            </div>
-                          ) : null}
-                        </div>
-
-                        <div
-                          className={`flex items-center gap-2 ${
-                            mine ? "justify-end" : "justify-start"
-                          }`}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => toggleReaction(m.id, "❤️")}
-                            className="rounded-xl border border-black/10 bg-white/70 px-2 py-1 text-[11px] font-black hover:bg-white dark:border-white/10 dark:bg-black/30"
-                          >
-                            ❤️
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => toggleReaction(m.id, "🔥")}
-                            className="rounded-xl border border-black/10 bg-white/70 px-2 py-1 text-[11px] font-black hover:bg-white dark:border-white/10 dark:bg-black/30"
-                          >
-                            🔥
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => setPinnedMessage(m.id)}
-                            className="rounded-xl border border-black/10 bg-white/70 px-2 py-1 text-[11px] font-black hover:bg-white dark:border-white/10 dark:bg-black/30"
-                          >
-                            📌
-                          </button>
-
-                          {mine && !m.media_url ? (
-                            <button
-                              type="button"
-                              onClick={() => beginEdit(m)}
-                              className="rounded-xl border border-black/10 bg-white/70 px-2 py-1 text-[11px] font-black hover:bg-white dark:border-white/10 dark:bg-black/30"
-                            >
-                              ✏️
-                            </button>
-                          ) : null}
-
-                          <button
-                            type="button"
-                            onClick={() => deleteMessage(m.id)}
-                            className="rounded-xl border border-red-500/20 bg-red-500/10 px-2 py-1 text-[11px] font-black text-red-700 hover:bg-red-500/20"
-                          >
-                            🗑️
-                          </button>
-
-                          {mine ? (
-                            <span className="text-[11px] font-black opacity-70">
-                              {tickLabel(m)}
-                            </span>
-                          ) : null}
-                        </div>
-
-                        {reacts.length > 0 ? (
+                    return (
+                      <div
+                        key={`${m.id}-${m.client_temp_id ?? ""}`}
+                        data-me={mine}
+                        className={`flex ${mine ? "justify-end" : "justify-start"}`}
+                      >
+                        <div className="max-w-[78%] space-y-1">
                           <div
-                            className={`flex flex-wrap gap-2 text-[11px] font-black ${
+                            className={`rounded-2xl px-4 py-2 text-sm transition-all ${
+                              isMedia
+                                ? "border-0 bg-transparent p-0"
+                                : mine
+                                  ? "border border-emerald-500/20 bg-white text-black shadow-sm dark:bg-zinc-900 dark:text-white"
+                                  : "border border-black/10 bg-white/70 text-black/90 dark:border-white/10 dark:bg-black/30 dark:text-white"
+                            }`}
+                            style={
+                              mine && !isMedia
+                                ? {
+                                    boxShadow: "inset 4px 0 0 #22c55e",
+                                  }
+                                : undefined
+                            }
+                          >
+                            {isMedia ? (
+                              <div className="space-y-2">
+                                {m.media_type === "image" ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewer(m)}
+                                    className="block w-full overflow-hidden rounded-2xl"
+                                  >
+                                    <img
+                                      src={m.media_url!}
+                                      className="max-h-[360px] w-full rounded-2xl object-cover transition hover:scale-[1.02]"
+                                      alt="Fotoğraf"
+                                    />
+                                  </button>
+                                ) : m.media_type === "video" ? (
+                                  <button
+                                    type="button"
+                                    onClick={() => setViewer(m)}
+                                    className="relative block w-full overflow-hidden rounded-2xl bg-black"
+                                  >
+                                    <video
+                                      muted
+                                      playsInline
+                                      preload="metadata"
+                                      src={m.media_url!}
+                                      className="max-h-[360px] w-full rounded-2xl bg-black object-cover"
+                                    />
+
+                                    <span className="absolute left-1/2 top-1/2 flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-2xl text-white">
+                                      ▶️
+                                    </span>
+                                  </button>
+                                ) : m.media_type === "audio" ? (
+                                  <div className="rounded-2xl border border-black/10 bg-white/80 p-3 dark:border-white/10 dark:bg-black/30">
+                                    <audio
+                                      controls
+                                      src={m.media_url!}
+                                      className="w-full"
+                                    />
+                                  </div>
+                                ) : (
+                                  <a
+                                    className="font-bold underline"
+                                    href={m.media_url!}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                  >
+                                    📎 Dosyayı aç
+                                  </a>
+                                )}
+
+                                <div className="text-xs opacity-80">
+                                  {txt || "—"}
+                                </div>
+                              </div>
+                            ) : editing?.id === m.id ? (
+                              <div className="space-y-2">
+                                <input
+                                  value={editText}
+                                  onChange={(e) => setEditText(e.target.value)}
+                                  className="w-full rounded-xl border border-black/10 bg-white/80 px-3 py-2 text-sm font-semibold outline-none focus:border-emerald-500 dark:border-white/10 dark:bg-black/30 dark:text-white"
+                                  autoFocus
+                                  onKeyDown={(e) => {
+                                    if (e.key === "Enter") saveEdit();
+                                    if (e.key === "Escape") {
+                                      setEditing(null);
+                                      setEditText("");
+                                    }
+                                  }}
+                                />
+
+                                <div className="flex gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={saveEdit}
+                                    className="rounded-xl bg-emerald-500 px-3 py-1 text-xs font-black text-white"
+                                  >
+                                    Kaydet
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditing(null);
+                                      setEditText("");
+                                    }}
+                                    className="rounded-xl border border-black/10 bg-white px-3 py-1 text-xs font-black dark:border-white/10 dark:bg-black/30"
+                                  >
+                                    İptal
+                                  </button>
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="whitespace-pre-line">{txt}</div>
+                            )}
+
+                            {!isMedia && m.edited_at ? (
+                              <div className="mt-1 text-[10px] opacity-50">
+                                düzenlendi
+                              </div>
+                            ) : null}
+
+                            {!isMedia ? (
+                              <div className="mt-1 text-[10px] opacity-50">
+                                {timeText(m.created_at)}
+                              </div>
+                            ) : null}
+                          </div>
+
+                          <div
+                            className={`flex items-center gap-2 ${
                               mine ? "justify-end" : "justify-start"
                             }`}
                           >
-                            {reactSummary["❤️"] ? (
-                              <span className="rounded-full border border-black/10 bg-white/70 px-2 py-1 dark:border-white/10 dark:bg-black/30">
-                                ❤️ {reactSummary["❤️"]}
-                              </span>
+                            <button
+                              type="button"
+                              onClick={() => toggleReaction(m.id, "❤️")}
+                              className="rounded-xl border border-black/10 bg-white/70 px-2 py-1 text-[11px] font-black hover:bg-white dark:border-white/10 dark:bg-black/30"
+                            >
+                              ❤️
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => toggleReaction(m.id, "🔥")}
+                              className="rounded-xl border border-black/10 bg-white/70 px-2 py-1 text-[11px] font-black hover:bg-white dark:border-white/10 dark:bg-black/30"
+                            >
+                              🔥
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => setPinnedMessage(m.id)}
+                              className="rounded-xl border border-black/10 bg-white/70 px-2 py-1 text-[11px] font-black hover:bg-white dark:border-white/10 dark:bg-black/30"
+                            >
+                              📌
+                            </button>
+
+                            {mine && !m.media_url ? (
+                              <button
+                                type="button"
+                                onClick={() => beginEdit(m)}
+                                className="rounded-xl border border-black/10 bg-white/70 px-2 py-1 text-[11px] font-black hover:bg-white dark:border-white/10 dark:bg-black/30"
+                              >
+                                ✏️
+                              </button>
                             ) : null}
 
-                            {reactSummary["🔥"] ? (
-                              <span className="rounded-full border border-black/10 bg-white/70 px-2 py-1 dark:border-white/10 dark:bg-black/30">
-                                🔥 {reactSummary["🔥"]}
+                            <button
+                              type="button"
+                              onClick={() => deleteMessage(m.id)}
+                              className="rounded-xl border border-red-500/20 bg-red-500/10 px-2 py-1 text-[11px] font-black text-red-700 hover:bg-red-500/20"
+                            >
+                              🗑️
+                            </button>
+
+                            {mine ? (
+                              <span className="text-[11px] font-black opacity-70">
+                                {tickLabel(m)}
                               </span>
                             ) : null}
                           </div>
-                        ) : null}
+
+                          {reacts.length > 0 ? (
+                            <div
+                              className={`flex flex-wrap gap-2 text-[11px] font-black ${
+                                mine ? "justify-end" : "justify-start"
+                              }`}
+                            >
+                              {reactSummary["❤️"] ? (
+                                <span className="rounded-full border border-black/10 bg-white/70 px-2 py-1 dark:border-white/10 dark:bg-black/30">
+                                  ❤️ {reactSummary["❤️"]}
+                                </span>
+                              ) : null}
+
+                              {reactSummary["🔥"] ? (
+                                <span className="rounded-full border border-black/10 bg-white/70 px-2 py-1 dark:border-white/10 dark:bg-black/30">
+                                  🔥 {reactSummary["🔥"]}
+                                </span>
+                              ) : null}
+                            </div>
+                          ) : null}
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
 
-                <div ref={bottomRef} />
-              </div>
-            )}
-
-            <div className="pt-2">
+                  <div ref={bottomRef} />
+                </div>
+              )}
+            </div>
+            <div className="hx-compose">
               <div className="flex flex-wrap gap-2">
                 <label className="cursor-pointer rounded-2xl border border-black/10 bg-white/70 px-3 py-2 text-xs font-black dark:border-white/10 dark:bg-black/30">
                   📷 Foto
@@ -1352,7 +1459,9 @@ async function uploadAndSend(
 
                 <button
                   type="button"
-                  onClick={() => (recording ? stopRecording() : startRecording())}
+                  onClick={() =>
+                    recording ? stopRecording() : startRecording()
+                  }
                   className={`rounded-2xl border border-black/10 px-3 py-2 text-xs font-black transition dark:border-white/10 ${
                     recording
                       ? "bg-red-500 text-white"
@@ -1402,7 +1511,11 @@ async function uploadAndSend(
                   placeholder="Mesaj yaz…"
                   className="h-12 flex-1 rounded-2xl border border-black/10 bg-white/70 px-4 text-sm font-semibold outline-none focus:border-emerald-500/40 dark:border-white/10 dark:bg-black/30 dark:text-white"
                   onKeyDown={(e) => {
-                    if (e.key === "Enter") {
+                    if (
+                      e.key === "Enter" &&
+                      !e.nativeEvent.isComposing &&
+                      !sending
+                    ) {
                       sendText();
                     }
                   }}

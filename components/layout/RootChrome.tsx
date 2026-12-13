@@ -19,7 +19,7 @@ export default function RootChrome({ children }: { children: React.ReactNode }) 
       {pathname === "/" && <MobileWebNotice />}
       <Navbar />
 
-      <main className="relative mx-auto w-full min-w-0 max-w-6xl overflow-x-clip px-4 pb-12 pt-4 sm:pt-6">
+      <main className="ha-frame relative mx-auto w-full min-w-0 max-w-6xl overflow-x-clip px-4 pb-12 pt-4 sm:pt-6">
         {children}
       </main>
 

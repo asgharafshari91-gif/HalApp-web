@@ -1,5 +1,21 @@
 "use client";
 
+import dynamic from "next/dynamic";
+import {
+  Archive,
+  Search,
+  Pin,
+  BellOff,
+  MessageCircle,
+  MoreHorizontal,
+  Store,
+  RefreshCw,
+  ArrowUpRight,
+} from "lucide-react";
+const ChatClient = dynamic(
+  () => import("@/app/chat/user/[userId]/ui/chat-client"),
+  { ssr: false, loading: () => <p>Sohbet açılıyor…</p> },
+);
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -7,7 +23,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
 import { useToast } from "@/components/ui/toast";
 
-import {groupThreads} from "@/lib/group-threads";
+import { groupThreads } from "@/lib/group-threads";
 
 type VConv = {
   conversation_id: string;
@@ -42,7 +58,7 @@ type ProfileAccess = {
 function isUuid(v?: string | null) {
   if (!v) return false;
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    String(v).trim()
+    String(v).trim(),
   );
 }
 
@@ -93,7 +109,8 @@ function previewText(row: VConv) {
 
   if (t === "image") return "📷 Fotoğraf";
   if (t === "video") return "🎬 Video";
-  if (t === "audio" || t==="voice" || row.last_body==="[voice]") return "🎤 Ses";
+  if (t === "audio" || t === "voice" || row.last_body === "[voice]")
+    return "🎤 Ses";
   if (t === "file") return "📎 Dosya";
 
   return safeStr(row.last_body) || "Henüz mesaj yok";
@@ -108,14 +125,21 @@ function peerName(row: VConv) {
   );
 }
 
-export default function ConversationsClient({initialTab="active"}:{initialTab?:"active"|"archived"}) {
+export default function ConversationsClient({
+  initialTab = "active",
+}: {
+  initialTab?: "active" | "archived";
+}) {
   const router = useRouter();
   const { toast } = useToast();
 
   const [loading, setLoading] = useState(true);
   const [myId, setMyId] = useState<string | null>(null);
-  const [rows, setRows] = useState<(VConv & {threads:VConv[]})[]>([]);
+  const [rows, setRows] = useState<(VConv & { threads: VConv[] })[]>([]);
   const [tab, setTab] = useState<"active" | "archived">(initialTab);
+  const [selected, select] = useState<VConv | null>(null);
+  const [menu, setMenu] = useState("");
+  const [mode, filter] = useState("Tümü");
   const [q, setQ] = useState("");
 
   const chRef = useRef<RealtimeChannel | null>(null);
@@ -165,7 +189,7 @@ export default function ConversationsClient({initialTab="active"}:{initialTab?:"
       });
 
       router.replace(
-        `/profile?kyc=required&next=${encodeURIComponent("/conversations")}`
+        `/profile?kyc=required&next=${encodeURIComponent("/conversations")}`,
       );
 
       return null;
@@ -177,20 +201,24 @@ export default function ConversationsClient({initialTab="active"}:{initialTab?:"
 
   const generation = useRef(0);
   async function load() {
-    const token=++generation.current;
+    const token = ++generation.current;
     try {
       const uid = await ensureSession();
-      if (!uid || token!==generation.current) return;
-      const data: VConv[]=[];
-      for(let start=0;;start+=500){
-        const {data:batch,error}=await supabase.from("v_conversations").select("*")
-         .eq("viewer_id",uid)
-         .order("last_created_at",{ascending:false,nullsFirst:false})
-         .order("conversation_id").order("peer_id").range(start,start+499);
-        if(error)throw error;
-        if(token!==generation.current||!mountedRef.current)return;
-        data.push(...(batch??[]));
-        if(!batch||batch.length<500)break;
+      if (!uid || token !== generation.current) return;
+      const data: VConv[] = [];
+      for (let start = 0; ; start += 500) {
+        const { data: batch, error } = await supabase
+          .from("v_conversations")
+          .select("*")
+          .eq("viewer_id", uid)
+          .order("last_created_at", { ascending: false, nullsFirst: false })
+          .order("conversation_id")
+          .order("peer_id")
+          .range(start, start + 499);
+        if (error) throw error;
+        if (token !== generation.current || !mountedRef.current) return;
+        data.push(...(batch ?? []));
+        if (!batch || batch.length < 500) break;
       }
       const cleaned = (data ?? [])
         .map((r: any) => ({
@@ -213,13 +241,13 @@ export default function ConversationsClient({initialTab="active"}:{initialTab?:"
         message: e?.message ?? "Bir hata oluştu.",
       });
     } finally {
-      if (mountedRef.current && token===generation.current) setLoading(false);
+      if (mountedRef.current && token === generation.current) setLoading(false);
     }
   }
 
   async function upsertSetting(
     peerId: string,
-    patch: Partial<Pick<VConv, "archived" | "pinned" | "muted">>
+    patch: Partial<Pick<VConv, "archived" | "pinned" | "muted">>,
   ) {
     const uid = myId;
     const pid = safeStr(peerId);
@@ -243,8 +271,8 @@ export default function ConversationsClient({initialTab="active"}:{initialTab?:"
               pinned: next.pinned,
               muted: next.muted,
             }
-          : r
-      )
+          : r,
+      ),
     );
 
     const { error } = await supabase.from("conversation_settings").upsert(
@@ -258,7 +286,7 @@ export default function ConversationsClient({initialTab="active"}:{initialTab?:"
       },
       {
         onConflict: "user_id,peer_id",
-      }
+      },
     );
 
     if (error) {
@@ -284,7 +312,14 @@ export default function ConversationsClient({initialTab="active"}:{initialTab?:"
       return;
     }
 
-    router.push(`/chat/user/${encodeURIComponent(peerId)}?thread=${encodeURIComponent(row.conversation_id)}`);
+    setMenu("");
+    if (window.matchMedia("(min-width: 900px)").matches) {
+      select(row);
+      return;
+    }
+    router.push(
+      `/chat/user/${encodeURIComponent(peerId)}?thread=${encodeURIComponent(row.conversation_id)}`,
+    );
   }
 
   useEffect(() => {
@@ -307,7 +342,7 @@ export default function ConversationsClient({initialTab="active"}:{initialTab?:"
           schema: "public",
           table: "messages",
         },
-        () => scheduleReload()
+        () => scheduleReload(),
       );
 
       ch.on(
@@ -318,7 +353,7 @@ export default function ConversationsClient({initialTab="active"}:{initialTab?:"
           table: "conversation_settings",
           filter: `user_id=eq.${uid}`,
         },
-        () => scheduleReload()
+        () => scheduleReload(),
       );
 
       ch.subscribe();
@@ -352,15 +387,29 @@ export default function ConversationsClient({initialTab="active"}:{initialTab?:"
     const needle = q.trim().toLocaleLowerCase("tr-TR");
 
     const base = rows.filter((r) =>
-      tab === "archived" ? !!r.archived : !r.archived
+      tab === "archived" ? !!r.archived : !r.archived,
     );
 
+    const visible = base.filter(
+      (x) =>
+        mode === "Tümü" ||
+        (mode === "Okunmamış" ? Number(x.unread_count) > 0 : x.pinned),
+    );
     const searched = !needle
-      ? base
-      : base.filter((r) => {
+      ? visible
+      : visible.filter((r) => {
           const name = peerName(r).toLocaleLowerCase("tr-TR");
-          const body = r.threads.map(previewText).join(" ").toLocaleLowerCase("tr-TR");
-          return name.includes(needle) || body.includes(needle);
+          const body = r.threads
+            .map(previewText)
+            .join(" ")
+            .toLocaleLowerCase("tr-TR");
+          return (
+            name.includes(needle) ||
+            safeStr(r.peer_full_name)
+              .toLocaleLowerCase("tr-TR")
+              .includes(needle) ||
+            body.includes(needle)
+          );
         });
 
     return searched.sort((a, b) => {
@@ -376,311 +425,216 @@ export default function ConversationsClient({initialTab="active"}:{initialTab?:"
 
       return bTime - aTime;
     });
-  }, [rows, tab, q]);
+  }, [rows, tab, q, mode]);
 
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 900px)");
+    const move = () => {
+      if (!mq.matches) select(null);
+    };
+    mq.addEventListener("change", move);
+    const listener = supabase.auth.onAuthStateChange((_, session) => {
+      if (myId && session?.user.id !== myId) {
+        generation.current++;
+        setRows([]);
+        select(null);
+        setMyId(null);
+        router.replace("/auth?next=/conversations");
+      }
+    });
+    return () => {
+      mq.removeEventListener("change", move);
+      listener.data.subscription.unsubscribe();
+    };
+  }, [myId, router]);
   const activeCount = rows.filter((r) => !r.archived).length;
   const archivedCount = rows.filter((r) => !!r.archived).length;
   const unreadTotal = rows.reduce(
-    (sum, r) => sum + Number(r.unread_count ?? 0),
-    0
+    (sum, r) => sum + (r.archived ? 0 : Number(r.unread_count ?? 0)),
+    0,
   );
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6">
-      <section className="relative overflow-hidden rounded-[36px] border border-emerald-500/20 bg-gradient-to-br from-emerald-500/12 via-white to-teal-500/10 p-6 shadow-sm dark:via-zinc-950 dark:from-emerald-500/10 dark:to-teal-950/20">
-        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-500/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-72 w-72 rounded-full bg-teal-500/10 blur-3xl" />
-
-        <div className="relative z-10 flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-          <div>
-            <div className="inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-xs font-black uppercase tracking-[0.22em] text-emerald-700 dark:text-emerald-300">
-              HalApp Mesaj Merkezi
-            </div>
-
-            <h1 className="mt-4 text-4xl font-black tracking-tight text-zinc-950 dark:text-white">
-              Mesajlar
-            </h1>
-
-            <p className="mt-2 max-w-2xl text-sm font-semibold leading-relaxed text-zinc-600 dark:text-white/60">
-              Alıcı ve satıcı görüşmelerini tek yerden yönet. Mesajlaşma için
-              KYC onayı gereklidir.
-            </p>
+    <section className="hx hx-inbox">
+      <aside>
+        <div className="hx-head">
+          <div className="hx-row">
+            <h1>Mesajlar</h1>
+            <button aria-label="Sohbetleri yenile" onClick={() => load()}>
+              <RefreshCw size={17} />
+            </button>
           </div>
-
-          <Link
-            href="/"
-            className="inline-flex h-12 items-center justify-center rounded-2xl border border-black/10 bg-white/80 px-5 text-sm font-black text-zinc-800 transition hover:-translate-y-0.5 hover:bg-white hover:shadow-lg dark:border-white/10 dark:bg-white/[0.06] dark:text-white"
-          >
-            ← Ana sayfa
-          </Link>
-        </div>
-
-        <div className="relative z-10 mt-6 grid gap-3 md:grid-cols-3">
-          <MiniStat label="Aktif Sohbet" value={String(activeCount)} icon="💬" />
-          <MiniStat label="Okunmamış" value={String(unreadTotal)} icon="🔔" />
-          <MiniStat label="Arşiv" value={String(archivedCount)} icon="🗂️" />
-        </div>
-      </section>
-
-      <section className="rounded-[32px] border border-zinc-200 bg-white/85 p-4 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/70">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center">
-          <div className="relative flex-1">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg">
-              🔎
-            </span>
-
+          <div className="hx-find">
+            <Search size={19} />
             <input
+              type="search"
+              placeholder="Kişi veya son mesaj ara"
+              aria-label="Sohbet ara"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="Sohbet ara, kişi veya son mesaj..."
-              className="h-13 w-full rounded-2xl border border-zinc-200 bg-white px-12 text-sm font-bold outline-none transition focus:border-emerald-500 dark:border-white/10 dark:bg-black/30 dark:text-white"
             />
           </div>
-
-          <div className="flex shrink-0 rounded-2xl border border-zinc-200 bg-zinc-100 p-1 dark:border-white/10 dark:bg-white/[0.05]">
-            <button
-              type="button"
-              onClick={() => setTab("active")}
-              className={[
-                "h-11 rounded-xl px-5 text-sm font-black transition",
-                tab === "active"
-                  ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/25"
-                  : "text-zinc-600 hover:bg-white dark:text-white/60 dark:hover:bg-white/10",
-              ].join(" ")}
-            >
-              Sohbetler
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setTab("archived")}
-              className={[
-                "h-11 rounded-xl px-5 text-sm font-black transition",
-                tab === "archived"
-                  ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/25"
-                  : "text-zinc-600 hover:bg-white dark:text-white/60 dark:hover:bg-white/10",
-              ].join(" ")}
-            >
-              Arşiv
-            </button>
+          <div className="hx-tabs">
+            {["Tümü", "Okunmamış", "Sabit"].map((x) => (
+              <button
+                key={x}
+                onClick={() => {
+                  filter(x);
+                  setMenu("");
+                  setTab("active");
+                }}
+                aria-pressed={tab === "active" && x === mode}
+              >
+                {x}
+                {x === "Okunmamış" && unreadTotal ? " " + unreadTotal : ""}
+              </button>
+            ))}
           </div>
+          <button
+            className="hx-archive"
+            onClick={() => {
+              filter("Tümü");
+              setMenu("");
+              setTab(tab === "active" ? "archived" : "active");
+            }}
+          >
+            <Archive size={16} />
+            {tab === "active"
+              ? "Arşiv (" + archivedCount + ")"
+              : "Sohbetlere dön (" + activeCount + ")"}
+          </button>
         </div>
-      </section>
-
-      <section className="rounded-[34px] border border-zinc-200 bg-white/85 p-4 shadow-sm backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/70">
-        {loading ? (
-          <LoadingList />
-        ) : filtered.length === 0 ? (
-          <EmptyState tab={tab} />
-        ) : (
-          <div className="space-y-3">
-            {filtered.map((r) => {
-              const peerId = safeStr(r.peer_id);
-              const okPeer = isUuid(peerId);
-              const name = peerName(r);
-              const unread = Number(r.unread_count ?? 0);
-              const lastTime = timeAgoShort(r.last_created_at);
-              const avatar = r.peer_avatar_url || r.avatar_url;
-
+        <div className="hx-list">
+          {loading ? (
+            <p role="status">Sohbetler yükleniyor…</p>
+          ) : filtered.length === 0 ? (
+            <div className="hx-center">
+              {q
+                ? "Sonuç bulunamadı"
+                : tab === "archived"
+                  ? "Arşiv boş"
+                  : mode === "Okunmamış"
+                    ? "Tüm mesajlarını okudun"
+                    : mode === "Sabit"
+                      ? "Sabitlenmiş sohbet yok"
+                      : "Henüz sohbet yok"}
+              <Link className="hx-btn" href="/pazar">
+                <Store size={16} />
+                Pazara git
+              </Link>
+            </div>
+          ) : (
+            filtered.map((r) => {
+              const id = r.peer_id!,
+                name = peerName(r),
+                avatar = r.peer_avatar_url || r.avatar_url,
+                unread = Number(r.unread_count || 0);
               return (
                 <div
-                  key={peerId}
-                  className="group rounded-[28px] border border-zinc-200 bg-white p-3 transition hover:-translate-y-0.5 hover:border-emerald-500/30 hover:shadow-xl dark:border-white/10 dark:bg-white/[0.04]"
+                  key={id}
+                  className="hx-thread"
+                  data-open={selected?.peer_id === id}
                 >
-                  <div className="flex flex-col gap-3 md:flex-row md:items-center">
-                    <button
-                      type="button"
-                      disabled={!okPeer}
-                      onClick={() => openChat(r)}
-                      className={[
-                        "flex min-w-0 flex-1 items-center gap-4 rounded-2xl p-2 text-left transition",
-                        okPeer
-                          ? "cursor-pointer hover:bg-emerald-500/5"
-                          : "cursor-not-allowed opacity-60",
-                      ].join(" ")}
-                    >
-                      <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 ring-1 ring-black/10 dark:ring-white/10">
+                  <div className="hx-peer">
+                    <button onClick={() => openChat(r)}>
+                      <span className="hx-avatar">
                         {avatar ? (
-                          <img
-                            src={avatar}
-                            alt={name}
-                            className="h-full w-full object-cover"
-                          />
+                          <img loading="lazy" src={avatar} alt="" />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center text-sm font-black text-white">
-                            {initials(name)}
-                          </div>
+                          initials(name)
                         )}
-
-                        {r.peer_is_online ? (
-                          <span className="absolute bottom-1 right-1 h-3.5 w-3.5 rounded-full border-2 border-white bg-emerald-400 shadow-[0_0_14px_rgba(16,185,129,.8)] dark:border-zinc-950" />
-                        ) : null}
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="min-w-0">
-                            <div className="truncate text-base font-black text-zinc-950 dark:text-white">
-                              {name}
-                            </div>
-
-                            <div className="mt-1 flex flex-wrap items-center gap-2">
-                              {r.pinned ? <Badge text="Sabit" icon="📌" /> : null}
-                              {r.muted ? <Badge text="Sessiz" icon="🔕" /> : null}
-                              {r.peer_is_online ? (
-                                <Badge text="Online" icon="🟢" />
-                              ) : null}
-                            </div>
-                          </div>
-
-                          <div className="shrink-0 text-xs font-black text-zinc-400">
-                            {lastTime}
-                          </div>
-                        </div>
-
-                        <div className="mt-2 flex items-center justify-between gap-3">
-                          <div className="min-w-0 truncate text-sm font-semibold text-zinc-500 dark:text-white/50">
-                            {previewText(r)}
-                          </div>
-
-                          {unread > 0 ? (
-                            <span className="shrink-0 rounded-full bg-emerald-500 px-2.5 py-1 text-xs font-black text-white">
-                              {unread}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
+                        {r.peer_is_online && <i aria-label="Çevrimiçi" />}
+                      </span>
+                      <span className="hx-summary">
+                        <b dir="auto">{name}</b>
+                        <span dir="auto">{previewText(r)}</span>
+                        {r.threads.length > 1 && (
+                          <small>{r.threads.length} görüşme</small>
+                        )}
+                      </span>
+                      <span className="hx-time">
+                        {timeAgoShort(r.last_created_at)}
+                        <span>
+                          {r.pinned && <Pin size={13} />}
+                          {r.muted && <BellOff size={13} />}
+                          {unread > 0 && <b>{unread}</b>}
+                        </span>
+                      </span>
                     </button>
-
-                    <div className="flex flex-wrap items-center gap-2 md:pl-2">
-                      <ActionButton
-                        disabled={!okPeer}
-                        active={!!r.pinned}
-                        label={r.pinned ? "Sabit ✓" : "Sabit"}
-                        onClick={() => upsertSetting(peerId, { pinned: !r.pinned })}
-                      />
-
-                      <ActionButton
-                        disabled={!okPeer}
-                        active={!!r.muted}
-                        label={r.muted ? "Sessiz ✓" : "Sessiz"}
-                        onClick={() => upsertSetting(peerId, { muted: !r.muted })}
-                      />
-
-                      <button
-                        type="button"
-                        disabled={!okPeer}
-                        onClick={() =>
-                          upsertSetting(peerId, { archived: !r.archived })
-                        }
-                        className="rounded-2xl bg-emerald-500 px-4 py-3 text-xs font-black text-white transition hover:bg-emerald-600 disabled:opacity-50"
-                      >
-                        {r.archived ? "Çıkar" : "Arşivle"}
-                      </button>
-                    </div>
+                    <button
+                      aria-label={name + " seçenekleri"}
+                      aria-expanded={menu === id}
+                      onClick={() => setMenu(menu === id ? "" : id)}
+                    >
+                      <MoreHorizontal size={19} />
+                    </button>
                   </div>
-                  {r.threads.length>1 && <details className="mx-2 mt-2 border-t border-zinc-400/20 text-sm">
-                    <summary className="cursor-pointer py-3 font-semibold text-emerald-800 dark:text-emerald-300">{r.threads.length} konuşma · Geçmiş</summary>
-                    {r.threads.map((t,i)=><button type="button" key={t.conversation_id} onClick={()=>openChat(t)} className="flex w-full items-center gap-3 rounded-xl p-3 text-left hover:bg-emerald-500/10">
-                     <span className="min-w-0 flex-1 truncate"><b>{t.title || (t.listing_id?"İlan sohbeti":"Sohbet")} · {i+1}</b> · <bdi>{previewText(t)}</bdi></span>
-                     {!!t.unread_count && <strong>{t.unread_count} yeni</strong>}
-                     <span>{timeAgoShort(t.last_created_at)}</span></button>)}
-                  </details>}
+                  {menu === id && (
+                    <div className="hx-options">
+                      <div className="hx-tabs">
+                        <button
+                          onClick={() =>
+                            upsertSetting(id, { pinned: !r.pinned })
+                          }
+                        >
+                          {r.pinned ? "Sabiti kaldır" : "Sabitle"}
+                        </button>
+                        <button
+                          onClick={() => upsertSetting(id, { muted: !r.muted })}
+                        >
+                          {r.muted ? "Sesi aç" : "Sessize al"}
+                        </button>
+                        <button
+                          onClick={() => {
+                            setMenu("");
+                            if (selected?.peer_id === id) select(null);
+                            upsertSetting(id, { archived: !r.archived });
+                          }}
+                        >
+                          {r.archived ? "Arşivden çıkar" : "Arşivle"}
+                        </button>
+                      </div>
+                      {r.threads.length > 1 &&
+                        r.threads.map((t) => (
+                          <button
+                            key={t.conversation_id}
+                            onClick={() => openChat(t)}
+                          >
+                            <ArrowUpRight size={15} />
+                            <span dir="auto">{previewText(t)}</span> ·{" "}
+                            {timeAgoShort(t.last_created_at)}
+                            {Number(t.unread_count) > 0 ? " •" : ""}
+                          </button>
+                        ))}
+                    </div>
+                  )}
                 </div>
               );
-            })}
+            })
+          )}
+        </div>
+      </aside>
+      <div className="hx-reader">
+        {selected ? (
+          <ChatClient
+            key={selected.conversation_id}
+            userId={selected.peer_id!}
+            thread={selected.conversation_id}
+            embedded
+            onClose={() => select(null)}
+          />
+        ) : (
+          <div className="hx-welcome">
+            <MessageCircle size={48} />
+            <h2>Görüşmelerin</h2>
+            <p>Bir sohbet seç veya pazarda bir ilandan mesaj gönder.</p>
+            <Link className="hx-btn" href="/pazar">
+              Pazarı keşfet
+              <ArrowUpRight size={16} />
+            </Link>
           </div>
         )}
-      </section>
-    </div>
-  );
-}
-
-function MiniStat({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: string;
-  icon: string;
-}) {
-  return (
-    <div className="rounded-3xl border border-white/20 bg-white/75 p-4 backdrop-blur-xl dark:bg-white/[0.05]">
-      <div className="text-xs font-black uppercase tracking-wide text-zinc-500 dark:text-white/40">
-        {icon} {label}
       </div>
-
-      <div className="mt-2 text-3xl font-black text-zinc-950 dark:text-white">
-        {value}
-      </div>
-    </div>
-  );
-}
-
-function Badge({ icon, text }: { icon: string; text: string }) {
-  return (
-    <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-[11px] font-black text-emerald-700 dark:text-emerald-300">
-      {icon} {text}
-    </span>
-  );
-}
-
-function ActionButton({
-  label,
-  active,
-  disabled,
-  onClick,
-}: {
-  label: string;
-  active?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className={[
-        "rounded-2xl border px-4 py-3 text-xs font-black transition disabled:opacity-50",
-        active
-          ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-          : "border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 dark:border-white/10 dark:bg-black/20 dark:text-white/70 dark:hover:bg-white/10",
-      ].join(" ")}
-    >
-      {label}
-    </button>
-  );
-}
-
-function LoadingList() {
-  return (
-    <div className="space-y-3">
-      {[1, 2, 3, 4].map((i) => (
-        <div
-          key={i}
-          className="h-24 animate-pulse rounded-[28px] bg-zinc-100 dark:bg-white/[0.06]"
-        />
-      ))}
-    </div>
-  );
-}
-
-function EmptyState({ tab }: { tab: "active" | "archived" }) {
-  return (
-    <div className="rounded-[28px] border border-dashed border-zinc-300 bg-zinc-50 p-10 text-center dark:border-white/10 dark:bg-white/[0.03]">
-      <div className="text-6xl">{tab === "archived" ? "🗂️" : "💬"}</div>
-
-      <h3 className="mt-4 text-2xl font-black text-zinc-950 dark:text-white">
-        {tab === "archived" ? "Arşivde sohbet yok" : "Henüz sohbet yok"}
-      </h3>
-
-      <p className="mt-2 text-sm font-semibold text-zinc-500 dark:text-white/50">
-        {tab === "archived"
-          ? "Arşivlediğin görüşmeler burada görünür."
-          : "Alıcı veya satıcıyla mesajlaştığında sohbetler burada listelenir."}
-      </p>
-    </div>
+    </section>
   );
 }
