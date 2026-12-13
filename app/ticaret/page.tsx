@@ -1,4 +1,5 @@
 "use client";
+import { Trust, Lot } from "../signals/Pulse";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import "./hub.css";
@@ -225,6 +226,8 @@ export default function Exchange() {
                 )}
                 {r.tag && <b>{r.tag}</b>}
                 <h2>{r.title}</h2>
+                {tab === "items" &&
+                  (r.tag === t.mine ? <Lot id={r.id} /> : <Trust id={r.id} />)}
                 <div className="lines">
                   {r.lines.map((v: string, j: number) => (
                     <div key={j}>{v}</div>

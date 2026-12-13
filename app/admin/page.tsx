@@ -1,3 +1,4 @@
+import { Operations } from "../signals/Pulse";
 // app/admin/page.tsx
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -57,6 +58,9 @@ export default async function AdminDashboardPage() {
   }
 
   const sb = await adminServerClient();
+  const { data: pulse } = await (
+    await supabaseServer()
+  ).rpc("halapp_pulse", { mode_key: "ops" });
 
   const { data: summary } = await (
     await supabaseServer()
@@ -425,8 +429,13 @@ export default async function AdminDashboardPage() {
           <p>Analiz yüklenemedi.</p>
         )}
       </details>
-      <a className="my-4 inline-block rounded-xl bg-emerald-800 p-3 text-white" href="/ticaret?tab=control">Ticaret, depo ve itiraz yönetimi</a>
-<DashboardClient
+      <a
+        className="my-4 inline-block rounded-xl bg-emerald-800 p-3 text-white"
+        href="/ticaret?tab=control"
+      >
+        Ticaret, depo ve itiraz yönetimi
+      </a>
+      <DashboardClient
         kpis={kpis}
         recentUsers={(recentUsersRes.data ?? []) as any}
         recentSupport={(recentSupportRes.data ?? []) as any}
@@ -441,6 +450,7 @@ export default async function AdminDashboardPage() {
         }}
       />
 
+      {pulse && <Operations d={pulse} />}
       <div className="grid gap-5 xl:grid-cols-[1fr_420px]">
         <AdminLiveActivity />
 
