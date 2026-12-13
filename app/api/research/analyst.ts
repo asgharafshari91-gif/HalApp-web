@@ -1,6 +1,11 @@
 import type { Plus, Panel } from "../trader/analysis";
 // Only aggregate numbers and a fixed topic leave the server. No free text or member fields.
-export async function comment(d: Plus, question: string): Promise<Panel[]> {
+export async function comment(
+  d: Plus,
+  question: string,
+  reserve: () => Promise<boolean>,
+  sellers: number,
+): Promise<Panel[]> {
   const key = process.env.OPENAI_API_KEY,
     model = process.env.HALAPP_ANALYST_MODEL;
   if (
@@ -9,6 +14,7 @@ export async function comment(d: Plus, question: string): Promise<Panel[]> {
     process.env.HALAPP_ANALYST_ENABLED !== "1" ||
     !question.trim() ||
     !d.product ||
+    !Number.isFinite(d.accounts) ||
     d.accounts < 5
   )
     return [];
@@ -19,16 +25,20 @@ export async function comment(d: Plus, question: string): Promise<Panel[]> {
       : /ihrac|ülke/i.test(question)
         ? "ihracat"
         : "genel";
-  const p = d.prices?.find((x) => x.n >= 5 && x.unit === "kg");
+  const p = d.prices?.find(
+    (x) => x.prod === d.product && sellers >= 5 && x.n >= 5 && x.unit === "kg",
+  );
+  const supply = d.supply?.find((x) => x.prod === d.product);
+  if (!(await reserve().catch(() => false))) return [];
   const facts = {
     topic,
     days: d.days,
     views: d.total,
-    previous: d.previous,
+    previous: d.previous >= 5 ? d.previous : null,
     accounts: d.accounts,
     pricePerKgTRY: p ? { low: p.lo, median: p.med, high: p.hi } : null,
-    offers: d.supply?.[0]?.offers,
-    requests: d.supply?.[0]?.requests,
+    offers: supply && supply.offers >= 5 ? supply.offers : null,
+    requests: supply && supply.requests >= 5 ? supply.requests : null,
   };
   try {
     const r = await fetch("https://api.openai.com/v1/responses", {

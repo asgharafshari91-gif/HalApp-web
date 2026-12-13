@@ -181,6 +181,35 @@ export function panels(d: Plus, a: Research, question: string): Panel[] {
           " kg"
         : "Karşılaştırılabilir stok serisi yok. Depo sekmesinde kendi maliyetini hesaplayabilirsin.",
     ]);
+  if (
+    d.product &&
+    d.accounts >= 5 &&
+    (!focus || /talep|ilgi|alım|fiyat|satış/.test(focus))
+  ) {
+    const scope = [d.city, d.source].filter(Boolean).join(" · ");
+    const diff = d.total - d.previous;
+    const delta =
+      d.previous >= 5
+        ? diff === 0
+          ? "Görüntüleme değişmedi."
+          : "Görüntüleme %" +
+            number(Math.round((Math.abs(diff) * 1000) / d.previous) / 10) +
+            (diff > 0 ? " arttı." : " azaldı.")
+        : "Önceki dönem karşılaştırma için yetersiz.";
+    findings.unshift([
+      "Üye ilgisi" + (scope ? " · " + scope : ""),
+      d.product +
+        " · Son " +
+        d.days +
+        " günde " +
+        number(d.accounts) +
+        " hesap, " +
+        number(d.total) +
+        " görüntüleme. " +
+        delta +
+        " İlgi, satış hacmini göstermez.",
+    ]);
+  }
   const h = a.health;
   return [
     {

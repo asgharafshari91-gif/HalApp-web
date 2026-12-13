@@ -1,3 +1,4 @@
+import type { Research } from "./desk";
 import { comment } from "./analyst";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -81,7 +82,20 @@ async function handle(req: Request) {
   if (format === "json")
     return Response.json(
       {
-        panels: [...panels(d, a, question), ...(await comment(d, question))],
+        panels: [
+          ...panels(d, a, question),
+          ...(await comment(
+            d,
+            question,
+            async () => {
+              const slot = await sb.rpc("halapp_analyst_slot");
+              return !slot.error && slot.data === true;
+            },
+            (a as Research).quality?.find(
+              (x) => x.prod === d.product && x.unit === "kg",
+            )?.sellers ?? 0,
+          )),
+        ],
         fields: calcLabels,
         forms: a.admin ? forms : undefined,
         mail,
