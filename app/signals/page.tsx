@@ -1,3 +1,4 @@
+import Storage from "./Storage";
 import Regions from "./Regions";
 import Fiyat from "./Fiyat";
 import SignalExplorerClient from "./SignalExplorerClient";
@@ -9,6 +10,7 @@ export default function SignalsPage() {
     <>
       <Fiyat />
       <Regions />
+      <Storage />
       <SignalExplorerClient />
     </>
   );
