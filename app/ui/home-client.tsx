@@ -1,5 +1,5 @@
 "use client";;
-import {HaWord} from "@/components/HaLocale";
+import {HaWord,useHaLabel} from "@/components/HaLocale";
 
 
 import Link from "next/link";
@@ -194,8 +194,7 @@ function MarketFeed({ items, error, refresh }: ReturnType<typeof useMarket>) {
         <Link
           className="flex items-center gap-1 py-2 text-sm font-bold text-emerald-800 dark:text-emerald-300"
           href="/pazar"
-        >
-          Tümünü gör <ArrowRight size={17} />
+        > <HaWord label={"Tümünü gör"}/> <ArrowRight size={17} />
         </Link>
       </div>
       {error && (
@@ -209,9 +208,7 @@ function MarketFeed({ items, error, refresh }: ReturnType<typeof useMarket>) {
       {items?.length === 0 && (
         <p>
           <HaWord label={"Şu anda aktif ilan yok."}/>{" "}
-          <Link className="underline" href="/create-listing">
-            İlan ver
-          </Link>
+          <Link className="underline" href="/create-listing"> <HaWord label={"İlan ver"}/> </Link>
         </p>
       )}
       <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
@@ -407,9 +404,7 @@ function PhoneMockup3D({
           <div className="absolute left-1/2 top-2 z-10 h-5 w-24 -translate-x-1/2 rounded-full bg-black" />
           <div className="bg-gradient-to-br from-[#064335] to-[#047453] px-4 pt-10 pb-14 text-white">
             <div className="flex items-center gap-2 text-xl font-bold">
-              <img src="/android-chrome-192x192.png" alt="" width="32" />
-              HalApp
-              <span className="ml-auto flex items-center gap-1.5 text-xs">
+              <img src="/android-chrome-192x192.png" alt="" width="32" /> <HaWord label={"HalApp"}/> <span className="ml-auto flex items-center gap-1.5 text-xs">
                 <span className="size-2 rounded-full bg-lime-300" />
                 <HaWord label={"Canlı pazar"}/>
               </span>
@@ -506,9 +501,7 @@ function PhoneMockup3D({
             </div>
             <div className="flex items-center justify-around border-t border-zinc-200 pt-3 text-xs font-semibold">
               <Link href="/pazar">
-                <Store className="mx-auto mb-1" />
-                Pazar
-              </Link>
+                <Store className="mx-auto mb-1" /> <HaWord label={"Pazar"}/> </Link>
               <Link
                 href="/create-listing"
                 aria-label="İlan ver"
@@ -617,6 +610,7 @@ function HowItWorksSection() {
   );
 }
 export default function HomeClient() {
+  const haLabel=useHaLabel();
   const { userId } = useMe();
   const [loadMap, setLoadMap] = useState(false);
   const mapSlot = useRef<HTMLDivElement>(null);
@@ -684,7 +678,7 @@ export default function HomeClient() {
                 type="search"
                 aria-label="Ürün veya şehir ara"
                 maxLength={100}
-                placeholder="Ürün veya şehir ara"
+                placeholder={haLabel("Ürün veya şehir ara")}
                 className="min-w-0 flex-1 bg-transparent py-2 text-base placeholder:text-zinc-500"
               />
               <button className="h-11 rounded-xl bg-emerald-800 text-white px-4 text-sm font-bold hover:bg-emerald-700 sm:px-6">
@@ -695,8 +689,7 @@ export default function HomeClient() {
               <Link
                 href="/pazar"
                 className="inline-flex h-14 items-center gap-2 rounded-2xl bg-[#103f32] px-5 text-sm font-bold text-white hover:bg-emerald-800"
-              >
-                Canlı Pazarı Aç <ArrowRight size={18} />
+              > <HaWord label={"Canlı Pazarı Aç"}/> <ArrowRight size={18} />
               </Link>
               <AccountCTA />
             </div>
@@ -781,9 +774,7 @@ export default function HomeClient() {
           <TurkeyHeatMap />
         ) : (
           <div>
-            <Link className="mt-8 inline-block font-bold" href="/map">
-              Türkiye pazar haritasını aç →
-            </Link>
+            <Link className="mt-8 inline-block font-bold" href="/map"> <HaWord label={"Türkiye pazar haritasını aç →"}/> </Link>
           </div>
         )}
       </div>

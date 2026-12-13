@@ -1,5 +1,5 @@
 "use client";;
-import {HaWord} from "@/components/HaLocale";
+import {HaWord,useHaLabel} from "@/components/HaLocale";
 
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -127,7 +127,7 @@ function Field({
 }) {
   return (
     <div className="rounded-2xl border border-black/10 bg-black/5 p-4 dark:border-white/10 dark:bg-white/5">
-      <div className="text-xs font-extrabold text-black/55 dark:text-white/55">{label}</div>
+      <div className="text-xs font-extrabold text-black/55 dark:text-white/55"><HaWord label={String(label)} /></div>
       <div className="mt-2">{children}</div>
       {hint ? <div className="mt-2 text-[11px] text-black/50 dark:text-white/50">{hint}</div> : null}
     </div>
@@ -284,6 +284,7 @@ async function uploadToKyc(bucketPath: string, file: File) {
 }
 
 export default function ProfileClient() {
+  const tr=useHaLabel();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -1138,6 +1139,9 @@ export default function ProfileClient() {
               </div>
             ) : null}
 
+            {isMyProfile && !editMode && <nav className="flex flex-wrap gap-2">
+              {([["/settings","Ayarlar"],["/settings/notifications","Bildirimler"],["/support","Destek"]] as const).map(([href,key])=><button key={href} type="button" className="min-h-11 rounded-2xl bg-emerald-600/10 px-3 text-sm font-bold text-emerald-800 dark:text-emerald-200" onClick={()=>router.push(href)}>{tr(key)}</button>)}
+            </nav>}
             {isMyProfile ? (
               !editMode ? (
                 <button
@@ -1203,7 +1207,7 @@ export default function ProfileClient() {
       </div>
 
       <div className="rounded-[28px] border border-black/10 bg-white/80 p-6 dark:border-white/10 dark:bg-white/[0.04]">
-        <div className="text-lg font-black">Kimlik & İletişim</div>
+        <div className="text-lg font-black"> <HaWord label={"Kimlik & İletişim"}/> </div>
         <div className="mt-1 text-sm text-black/60 dark:text-white/60"><HaWord label={"Profilin güveni için temel bilgiler."}/></div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -1212,7 +1216,7 @@ export default function ProfileClient() {
           </Field>
 
           <Field label="Şirket Ünvanı" hint="Kurumsal hesaplarda zorunlu.">
-            <Input value={companyName} onChange={setCompanyName} placeholder="Örn: HalApp Gıda Pazarlama A.Ş." disabled={inputsDisabled || accountType !== "corporate"} />
+            <Input value={companyName} onChange={setCompanyName} placeholder={tr("Örn: HalApp Gıda Pazarlama A.Ş.")} disabled={inputsDisabled || accountType !== "corporate"} />
           </Field>
 
           <Field label="Telefon">
@@ -1279,15 +1283,15 @@ export default function ProfileClient() {
           ) : (
             <>
               <Field label="İl">
-                <Input value={city} onChange={setCity} placeholder="Örn: Antalya" disabled={inputsDisabled} />
+                <Input value={city} onChange={setCity} placeholder={tr("Örn: Antalya")} disabled={inputsDisabled} />
               </Field>
 
               <Field label="İlçe">
-                <Input value={district} onChange={setDistrict} placeholder="Örn: Muratpaşa" disabled={inputsDisabled} />
+                <Input value={district} onChange={setDistrict} placeholder={tr("Örn: Muratpaşa")} disabled={inputsDisabled} />
               </Field>
 
               <Field label="Mahalle / Semt">
-                <Input value={neighborhood} onChange={setNeighborhood} placeholder="Örn: Lara" disabled={inputsDisabled} />
+                <Input value={neighborhood} onChange={setNeighborhood} placeholder={tr("Örn: Lara")} disabled={inputsDisabled} />
               </Field>
             </>
           )}
@@ -1298,7 +1302,7 @@ export default function ProfileClient() {
                 value={addressLine}
                 onChange={(e) => setAddressLine(e.target.value)}
                 disabled={inputsDisabled}
-                placeholder="Örn: ... sokak no: ... kat: ... daire: ..."
+                placeholder={tr("Örn: ... sokak no: ... kat: ... daire: ...")}
                 className={clsx(
                   "min-h-[110px] w-full rounded-2xl border border-black/10 bg-white/80 px-4 py-3 text-sm font-extrabold text-black/80 outline-none",
                   "focus:ring-2 focus:ring-emerald-500/40",
@@ -1318,7 +1322,7 @@ export default function ProfileClient() {
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Field label="Vergi Dairesi">
-              <Input value={taxOffice} onChange={setTaxOffice} placeholder="Örn: Kepez VD" disabled={inputsDisabled} />
+              <Input value={taxOffice} onChange={setTaxOffice} placeholder={tr("Örn: Kepez VD")} disabled={inputsDisabled} />
             </Field>
 
             <Field label="Vergi No">

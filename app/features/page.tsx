@@ -1,5 +1,5 @@
 "use client";;
-import {HaWord} from "@/components/HaLocale";
+import {HaWord,useHaLabel} from "@/components/HaLocale";
 
 import Link from "next/link";
 import { useState } from "react";
@@ -80,6 +80,7 @@ const cards = [
   },
 ];
 export default function Features() {
+  const haLabel=useHaLabel();
   const [role, setRole] = useState("Tümü");
   const [v, setV] = useState(["", "", ""]);
   const [price, cost, loss] = v.map((x) => Number(x.replace(",", ".")));
@@ -106,7 +107,7 @@ export default function Features() {
             name="q"
             aria-label="Pazarda ara"
             maxLength={100}
-            placeholder="Ürün veya şehir"
+            placeholder={haLabel("Ürün veya şehir")}
           />
           <button className="hx-btn"><HaWord label={"Ara"}/></button>
         </form>
@@ -119,7 +120,7 @@ export default function Features() {
               aria-pressed={role === x}
               onClick={() => setRole(x)}
             >
-              {x}
+              <HaWord label={String(x)} />
             </button>
           ))}
         </div>
@@ -133,8 +134,8 @@ export default function Features() {
                 <c.icon />
                 <ArrowUpRight size={18} />
               </span>
-              <h2>{c.name}</h2>
-              <p>{c.desc}</p>
+              <h2><HaWord label={String(c.name)} /></h2>
+              <p><HaWord label={String(c.desc)} /></p>
               {c.note && <small>{c.note}</small>}
             </Link>
           ))}
@@ -154,7 +155,7 @@ export default function Features() {
             "Beklenen fire (%)",
           ].map((title, i) => (
             <label key={i}>
-              {title}
+              <HaWord label={String(title)} />
               <input
                 inputMode="decimal"
                 maxLength={12}

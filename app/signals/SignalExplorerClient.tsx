@@ -686,7 +686,7 @@ function Desk({ user }: { user: User }) {
                 aria-pressed={i === tab}
                 onClick={() => setTab(i)}
               >
-                {name}
+                <HaWord label={String(name)} />
               </button>
             ))}
           </div>

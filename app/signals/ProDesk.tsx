@@ -1,3 +1,4 @@
+import {HaWord} from "@/components/HaLocale";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { trade, type Plus, type Panel } from "../api/trader/analysis";
@@ -57,7 +58,7 @@ function World({ d }: { d: Plus }) {
   return (
     <>
       <section>
-        <h2>İlginin geldiği ülkeler</h2>
+        <h2> <HaWord label={"İlginin geldiği ülkeler"}/> </h2>
         <svg
           viewBox="0 0 720 360"
           role="img"
@@ -85,16 +86,15 @@ function World({ d }: { d: Plus }) {
             );
           })}
         </svg>
-        <small>Yeşil alanlarda görüntüleme var · Natural Earth</small>
+        <small> <HaWord label={"Yeşil alanlarda görüntüleme var · Natural Earth"}/> </small>
       </section>
       {failed ? (
-        <p role="alert">Kaynaklara ulaşılamadı. Yenile ile tekrar dene.</p>
+        <p role="alert"> <HaWord label={"Kaynaklara ulaşılamadı. Yenile ile tekrar dene."}/> </p>
       ) : !res ? (
-        <p role="status">Piyasa verileri alınıyor…</p>
+        <p role="status"> <HaWord label={"Piyasa verileri alınıyor…"}/> </p>
       ) : (
         <>
-          <label>
-            Hava tahmini ili{" "}
+          <label> <HaWord label={"Hava tahmini ili"}/> {" "}
             <select
               value={res.site}
               onChange={(e) => {
@@ -118,13 +118,11 @@ export function Panels({ items }: { items: Panel[] }) {
     <>
       {items.map((p, index) => (
         <section key={p.title + index}>
-          <h2>{p.title}</h2>
+          <h2><HaWord label={p.title}/></h2>
           <p>
-            {p.note}{" "}
+            <HaWord label={p.note}/>{" "}
             {p.url && (
-              <a target="_blank" rel="noopener noreferrer" href={p.url}>
-                Kaynak ↗
-              </a>
+              <a target="_blank" rel="noopener noreferrer" href={p.url}> <HaWord label={"Kaynak ↗"}/> </a>
             )}
           </p>
           {p.rows.length ? (
@@ -137,7 +135,7 @@ export function Panels({ items }: { items: Panel[] }) {
               </div>
             ))
           ) : (
-            <small>Gösterilecek kayıt yok.</small>
+            <small> <HaWord label={"Gösterilecek kayıt yok."}/> </small>
           )}
         </section>
       ))}
@@ -192,14 +190,14 @@ function Watch({ d, select, reload }: Props) {
   }
   return (
     <section>
-      <h2>Ürün takibi · {d.watching?.length || 0}/30</h2>
+      <h2> <HaWord label={"Ürün takibi ·"}/> {d.watching?.length || 0}/30</h2>
       <p>
         Türkiye genelinde en düşük ilan fiyatı hedefe iner veya son 24 saatin
         görüntülemesi eşiğe ulaşırsa uygulama içi bildirim al. 15 dakikada bir
         kontrol edilir. Eşikleri boş bırakarak yalnızca takip edebilirsin.
       </p>
       {!d.product ? (
-        <strong>Başlamak için yukarıdan bir ürün seç.</strong>
+        <strong> <HaWord label={"Başlamak için yukarıdan bir ürün seç."}/> </strong>
       ) : (
         <form
           onSubmit={(e) => {
@@ -210,17 +208,13 @@ function Watch({ d, select, reload }: Props) {
           <strong>{d.product}</strong>
           {(units.length > 0 || price) && (
             <>
-              <label>
-                En yüksek alış fiyatım (TL)
-                <input
+              <label> <HaWord label={"En yüksek alış fiyatım (TL)"}/> <input
                   inputMode="decimal"
                   value={price}
                   onChange={(e) => sp(e.target.value)}
                 />
               </label>
-              <label>
-                Birim
-                <select value={unit} onChange={(e) => su(e.target.value)}>
+              <label> <HaWord label={"Birim"}/> <select value={unit} onChange={(e) => su(e.target.value)}>
                   {!units.includes(unit) && (
                     <option value={unit}>Birim seç</option>
                   )}
@@ -231,15 +225,13 @@ function Watch({ d, select, reload }: Props) {
               </label>
             </>
           )}
-          <label>
-            24 saatte görüntüleme
-            <input
+          <label> <HaWord label={"24 saatte görüntüleme"}/> <input
               inputMode="numeric"
               value={views}
               onChange={(e) => sv(e.target.value)}
             />
           </label>
-          <button disabled={busy}>Takibi kaydet</button>
+          <button disabled={busy}> <HaWord label={"Takibi kaydet"}/> </button>
         </form>
       )}
       <p role="status">{msg}</p>
@@ -250,9 +242,7 @@ function Watch({ d, select, reload }: Props) {
             {x.ceiling ? x.ceiling + " TL/" + x.unit : ""}{" "}
             {x.interest ? x.interest + " görüntüleme" : ""}
           </span>
-          <button disabled={busy} onClick={() => save(x.prod)}>
-            Takibi bırak
-          </button>
+          <button disabled={busy} onClick={() => save(x.prod)}> <HaWord label={"Takibi bırak"}/> </button>
         </div>
       ))}
     </section>

@@ -1,5 +1,5 @@
 "use client";;
-import {HaWord} from "@/components/HaLocale";
+import {HaWord,useHaLabel} from "@/components/HaLocale";
 
 
 import dynamic from "next/dynamic";
@@ -132,6 +132,7 @@ export default function ConversationsClient({
 }: {
   initialTab?: "active" | "archived";
 }) {
+  const haLabel=useHaLabel();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -470,7 +471,7 @@ export default function ConversationsClient({
             <Search size={19} />
             <input
               type="search"
-              placeholder="Kişi veya son mesaj ara"
+              placeholder={haLabel("Kişi veya son mesaj ara")}
               aria-label="Sohbet ara"
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -487,7 +488,7 @@ export default function ConversationsClient({
                 }}
                 aria-pressed={tab === "active" && x === mode}
               >
-                {x}
+                <HaWord label={String(x)} />
                 {x === "Okunmamış" && unreadTotal ? " " + unreadTotal : ""}
               </button>
             ))}
@@ -521,9 +522,7 @@ export default function ConversationsClient({
                       ? "Sabitlenmiş sohbet yok"
                       : "Henüz sohbet yok"}
               <Link className="hx-btn" href="/pazar">
-                <Store size={16} />
-                Pazara git
-              </Link>
+                <Store size={16} /> <HaWord label={"Pazara git"}/> </Link>
             </div>
           ) : (
             filtered.map((r) => {
@@ -630,9 +629,7 @@ export default function ConversationsClient({
             <MessageCircle size={48} />
             <h2><HaWord label={"Görüşmelerin"}/></h2>
             <p><HaWord label={"Bir sohbet seç veya pazarda bir ilandan mesaj gönder."}/></p>
-            <Link className="hx-btn" href="/pazar">
-              Pazarı keşfet
-              <ArrowUpRight size={16} />
+            <Link className="hx-btn" href="/pazar"> <HaWord label={"Pazarı keşfet"}/> <ArrowUpRight size={16} />
             </Link>
           </div>
         )}

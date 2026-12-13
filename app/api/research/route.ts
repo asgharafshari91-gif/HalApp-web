@@ -132,14 +132,20 @@ async function handle(req: Request) {
       const {data: quotes,error: quoteError} = await sb.rpc("halapp_municipal_brief",{item:product});
       if (Array.isArray(quotes) && quotes.length) {
         municipal = /fiyat|bülten|belediye|hal fiyat|price|цена|цены|سعر|أسعار/i.test(question);
-        const bulletin = await municipalPanel(quotes, municipal, reserve);
+        const comparable = quotes.filter((q:MunicipalQuote)=>q.unit!=="belirsiz");
+        const reference = quotes.filter((q:MunicipalQuote)=>q.unit==="belirsiz");
+        const bulletin = comparable.length ? await municipalPanel(comparable, municipal, reserve) : null;
+        if(reference.length) cards.push({
+          title:"Birim belirtilmeyen bültenler",
+          note:"Kilo fiyatı olarak kullanmayın. Bu satırlar yapay zekâ karşılaştırmasına alınmaz. Denizli için asgari ve ekstra değerler gösterilir.",
+          rows:reference.map((q:MunicipalQuote)=>[q.region.split(" ")[0]+" · "+q.prod,q.day+" · "+q.lo+"–"+q.hi+" TL"])
+        });
         // Keep the storage cards at indices 2–4 for existing mobile clients.
         const index = municipal ? 0 : 1;
-        cards.push(cards[index]);
-        cards[index] = bulletin;
+        if(bulletin){cards.push(cards[index]); cards[index] = bulletin;}
         for(const ref of new Set<string>(quotes.map((q:MunicipalQuote)=>q.ref))) {
           const source = quotes.find((q:MunicipalQuote)=>q.ref===ref);
-          cards.push({title:source.region,note:"Belediye bülteni · " + source.day,rows:[],url:ref});
+          cards.push({title:source.region,note:"Belediye bülteni · " + source.day,rows:[["Kaynak",source.region]],url:ref});
         }
       } else {
         cards[0].note += quoteError ? " Belediye verisine erişilemedi." : " Bu ürün için son 7 günde eşleşen belediye bülteni yok.";
@@ -261,3 +267,4 @@ export async function POST(req: Request) {
       console.warn(JSON.stringify({ service: "market-research", status, ms }));
   }
 }
+

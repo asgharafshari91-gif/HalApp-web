@@ -1,5 +1,5 @@
 "use client";;
-import {HaWord} from "@/components/HaLocale";
+import {HaWord,useHaLabel} from "@/components/HaLocale";
 
 
 import Link from "next/link";
@@ -246,6 +246,7 @@ function categoryLabel(v?: string | null) {
 }
 
 export default function SupportCenterClient() {
+  const tr=useHaLabel();
   const [loading, setLoading] = useState(true);
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [authed, setAuthed] = useState(false);
@@ -323,8 +324,8 @@ export default function SupportCenterClient() {
   function applySmartTopic(topic: SmartTopic) {
     setSelectedTopicId(topic.id);
     setCategory(topic.category);
-    setSubject(topic.subject);
-    setMessage(topic.messageTemplate);
+    setSubject(tr(topic.subject));
+    setMessage(tr(topic.messageTemplate));
 
     const el = document.getElementById("ticket-form");
     el?.scrollIntoView({
@@ -440,9 +441,7 @@ export default function SupportCenterClient() {
           <Link
             href={`/auth?next=${encodeURIComponent("/support")}`}
             className="mt-5 inline-flex rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-black text-black"
-          >
-            Giriş Yap
-          </Link>
+          > <HaWord label={"Giriş Yap"}/> </Link>
         </section>
       ) : (
         <>
@@ -470,11 +469,11 @@ export default function SupportCenterClient() {
                     </div>
 
                     <h3 className="mt-4 text-lg font-black text-zinc-950 dark:text-white">
-                      {topic.title}
+                      <HaWord label={String(topic.title)} />
                     </h3>
 
                     <p className="mt-2 text-sm font-semibold leading-relaxed text-zinc-500 dark:text-white/55">
-                      {topic.summary}
+                      <HaWord label={String(topic.summary)} />
                     </p>
 
                     <div className="mt-4 text-xs font-black text-emerald-700 dark:text-emerald-300">
@@ -502,13 +501,13 @@ export default function SupportCenterClient() {
                     </div>
 
                     <h2 className="mt-1 text-2xl font-black text-zinc-950 dark:text-white">
-                      {selectedTopic.title}
+                      <HaWord label={String(selectedTopic.title)} />
                     </h2>
                   </div>
                 </div>
 
                 <p className="mt-4 text-sm font-semibold leading-relaxed text-zinc-600 dark:text-white/60">
-                  {selectedTopic.summary}
+                  <HaWord label={String(selectedTopic.summary)} />
                 </p>
 
                 <div className="mt-5 space-y-3">
@@ -522,7 +521,7 @@ export default function SupportCenterClient() {
                       </div>
 
                       <div className="text-sm font-semibold leading-6 text-zinc-700 dark:text-white/70">
-                        {step}
+                        <HaWord label={String(step)} />
                       </div>
                     </div>
                   ))}
@@ -533,7 +532,7 @@ export default function SupportCenterClient() {
                   onClick={() => applySmartTopic(selectedTopic)}
                   className="mt-5 h-13 w-full rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-black text-black shadow-[0_20px_60px_rgba(34,197,94,.22)] transition hover:bg-emerald-400"
                 >
-                  <HaWord label={"Çözülmedi,"}/> {selectedTopic.cta}
+                  <HaWord label={"Çözülmedi,"}/> <HaWord label={String(selectedTopic.cta)} />
                 </button>
               </div>
             </div>
@@ -566,9 +565,9 @@ export default function SupportCenterClient() {
                   </label>
 
                   <input
-                    value={subject}
+                    maxLength={150} required value={subject}
                     onChange={(e) => setSubject(e.target.value)}
-                    placeholder="Örn: Premium paketim aktif olmadı"
+                    placeholder={tr("Örn: Premium paketim aktif olmadı")}
                     className="h-12 w-full rounded-2xl border border-black/10 bg-white px-4 text-sm font-semibold outline-none transition focus:border-emerald-500/40 dark:border-white/10 dark:bg-black/20"
                   />
                 </div>
@@ -600,16 +599,16 @@ export default function SupportCenterClient() {
                   </label>
 
                   <textarea
-                    value={message}
+                    maxLength={4000} required value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     rows={7}
-                    placeholder="Sorunu detaylı yaz..."
+                    placeholder={tr("Sorunu detaylı yaz...")}
                     className="w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm font-semibold outline-none transition focus:border-emerald-500/40 dark:border-white/10 dark:bg-black/20"
                   />
                 </div>
 
                 <button
-                  disabled={sending}
+                  disabled={sending || !subject.trim() || !message.trim()}
                   className="mt-5 h-14 w-full rounded-2xl bg-emerald-500 text-sm font-black text-black shadow-[0_20px_60px_rgba(34,197,94,.22)] transition hover:bg-emerald-400 disabled:opacity-60"
                 >
                   {sending ? "Gönderiliyor..." : "Destek Talebi Oluştur"}
@@ -723,9 +722,7 @@ function HalAppAcademy() {
         <Link
           href="/academy"
           className="inline-flex rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-black text-black shadow-[0_20px_60px_rgba(34,197,94,.20)] transition hover:bg-emerald-400"
-        >
-          Tüm Akademi →
-        </Link>
+        > <HaWord label={"Tüm Akademi →"}/> </Link>
       </div>
 
       <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -749,11 +746,11 @@ function HalAppAcademy() {
               </div>
 
               <h3 className="mt-4 text-lg font-black text-zinc-950 dark:text-white">
-                {v.title}
+                <HaWord label={String(v.title)} />
               </h3>
 
               <p className="mt-2 text-sm font-semibold leading-relaxed text-zinc-500 dark:text-white/55">
-                {v.desc}
+                <HaWord label={String(v.desc)} />
               </p>
 
               <div className="mt-4 text-xs font-black text-emerald-700 dark:text-emerald-300">
@@ -774,7 +771,7 @@ function MiniStat({ label, value }: { label: string; value: number }) {
         {value}
       </div>
 
-      <div className="mt-1 text-xs font-black text-zinc-500">{label}</div>
+      <div className="mt-1 text-xs font-black text-zinc-500"><HaWord label={String(label)} /></div>
     </div>
   );
 }

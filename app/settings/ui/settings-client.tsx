@@ -1,4 +1,5 @@
 "use client";
+import {HaWord} from "@/components/HaLocale";
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -44,12 +45,12 @@ function Card({
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0">
             <div className="text-lg font-black tracking-tight text-zinc-900 dark:text-zinc-100">
-              {title}
+              <HaWord label={String(title)} />
             </div>
 
             {subtitle ? (
               <div className="mt-1 text-sm leading-6 text-black/60 dark:text-white/60">
-                {subtitle}
+                <HaWord label={String(subtitle)} />
               </div>
             ) : null}
           </div>
@@ -81,13 +82,13 @@ function RowLink({
       )}
     >
       <div className="min-w-0">
-        <div className="truncate text-sm font-extrabold text-black/85 dark:text-white/85">
-          {title}
+        <div className="break-words text-sm font-extrabold text-black/85 dark:text-white/85">
+          <HaWord label={String(title)} />
         </div>
 
         {desc ? (
-          <div className="mt-0.5 truncate text-xs text-black/55 dark:text-white/55">
-            {desc}
+          <div className="mt-0.5 break-words text-xs text-black/55 dark:text-white/55">
+            <HaWord label={String(desc)} />
           </div>
         ) : null}
       </div>
@@ -128,7 +129,7 @@ function Switch({
         <div className="flex flex-wrap items-center gap-2">
           <div className="text-sm font-extrabold text-zinc-900 dark:text-zinc-100">
             {icon ? <span className="mr-1">{icon}</span> : null}
-            {label}
+            <HaWord label={String(label)} />
           </div>
 
           {badge ? (
@@ -140,7 +141,7 @@ function Switch({
 
         {desc ? (
           <div className="mt-1 text-xs leading-5 text-black/55 dark:text-white/55">
-            {desc}
+            <HaWord label={String(desc)} />
           </div>
         ) : null}
       </div>
@@ -369,7 +370,7 @@ export default function SettingsClient() {
         .upsert(
           {
             user_id: userId,
-            push_enabled: next.push_enabled,
+
             email_enabled: next.email_enabled,
             sms_enabled: next.sms_enabled,
             updated_at: new Date().toISOString(),
@@ -387,16 +388,6 @@ export default function SettingsClient() {
     } finally {
       setSaving(false);
     }
-  }
-
-  function setPush(v: boolean) {
-    setPushEnabled(v);
-
-    scheduleSave({
-      push_enabled: v,
-      email_enabled: emailEnabled,
-      sms_enabled: smsEnabled,
-    });
   }
 
   function setEmail(v: boolean) {
@@ -457,16 +448,11 @@ export default function SettingsClient() {
 
           <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0">
-              <div className="inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300">
-                HalApp Güvenlik Merkezi
-              </div>
+              <div className="inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-[11px] font-black uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300"> <HaWord label={"HalApp Güvenlik Merkezi"}/> </div>
 
-              <div className="mt-3 text-3xl font-black tracking-tight text-zinc-900 dark:text-zinc-100">
-                Ayarlar
-              </div>
+              <div className="mt-3 text-3xl font-black tracking-tight text-zinc-900 dark:text-zinc-100"> <HaWord label={"Ayarlar"}/> </div>
 
-              <div className="mt-2 text-sm leading-6 text-black/60 dark:text-white/60">
-                Bildirim, hesap ve güvenlik tercihlerini buradan yönet.{" "}
+              <div className="mt-2 text-sm leading-6 text-black/60 dark:text-white/60"> <HaWord label={"Bildirim, hesap ve güvenlik tercihlerini buradan yönet."}/> {" "}
                 <span className="opacity-80">({today})</span>
               </div>
 
@@ -543,9 +529,7 @@ export default function SettingsClient() {
                   "transition hover:-translate-y-0.5 hover:shadow-[0_22px_65px_rgba(244,63,94,0.38)]",
                   "disabled:cursor-not-allowed disabled:opacity-60"
                 )}
-              >
-                Tüm Cihazlardan Çıkış Yap
-              </button>
+              > <HaWord label={"Tüm Cihazlardan Çıkış Yap"}/> </button>
 
               <button
                 type="button"
@@ -568,24 +552,13 @@ export default function SettingsClient() {
 
         <Card
           title="Bildirim Tercihleri"
-          subtitle="Push, e-posta ve SMS bildirimlerini buradan yönet."
+          subtitle="Bildirim tercihlerin web ve mobilde ortaktır."
         >
           {loading ? (
-            <div className="rounded-2xl border border-black/10 bg-black/5 px-4 py-3 text-sm text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60">
-              Ayarlar yükleniyor...
-            </div>
+            <div className="rounded-2xl border border-black/10 bg-black/5 px-4 py-3 text-sm text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60"> <HaWord label={"Ayarlar yükleniyor..."}/> </div>
           ) : (
             <div className="grid gap-3">
-              <Switch
-                icon="🔔"
-                label="Push bildirimleri"
-                desc="Mesajlar, ilan güncellemeleri ve önemli duyurular."
-                badge={saving ? "Kaydediliyor…" : "Otomatik kaydedilir"}
-                checked={!!pushEnabled}
-                onChange={setPush}
-                disabled={saving}
-              />
-
+              <RowLink href="/settings/notifications" title="Bildirim Ayarları" desc="Bildirim tercihlerin web ve mobilde ortaktır."/>
               <Switch
                 icon="📩"
                 label="E-posta bildirimleri"
@@ -628,7 +601,7 @@ export default function SettingsClient() {
               desc="Gizlediğin ilan/kullanıcı"
             />
             <RowLink
-              href="/settings/help"
+              href="/support"
               title="Yardım"
               desc="SSS / destek kanalı"
             />
@@ -660,10 +633,8 @@ export default function SettingsClient() {
           </div>
         </Card>
 
-        <div className="rounded-2xl border border-black/10 bg-black/5 px-4 py-3 text-xs leading-5 text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60">
-          Not: Her kullanıcı için <b>user_settings</b> tablosunda tek satır
-          olmalı. <b>user_id</b> unique değilse upsert çakışır.
-        </div>
+        <div className="rounded-2xl border border-black/10 bg-black/5 px-4 py-3 text-xs leading-5 text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60"> <HaWord label={"Not: Her kullanıcı için"}/> <b>user_settings</b> tablosunda tek satır
+          olmalı. <b>user_id</b> <HaWord label={"unique değilse upsert çakışır."}/> </div>
       </div>
 
       {showLogoutModal ? (
@@ -694,9 +665,7 @@ export default function SettingsClient() {
                 </div>
 
                 <div className="min-w-0">
-                  <h3 className="text-2xl font-black tracking-tight text-zinc-900 dark:text-white">
-                    Tüm Oturumları Kapat
-                  </h3>
+                  <h3 className="text-2xl font-black tracking-tight text-zinc-900 dark:text-white"> <HaWord label={"Tüm Oturumları Kapat"}/> </h3>
 
                   <p className="mt-2 text-sm leading-6 text-black/65 dark:text-white/65">
                     Bu işlem hesabınızın açık olduğu tüm telefon, tablet ve
@@ -727,9 +696,7 @@ export default function SettingsClient() {
                     "dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10",
                     "disabled:cursor-not-allowed disabled:opacity-60"
                   )}
-                >
-                  Vazgeç
-                </button>
+                > <HaWord label={"Vazgeç"}/> </button>
 
                 <button
                   type="button"

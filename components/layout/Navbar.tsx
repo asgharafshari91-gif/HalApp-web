@@ -199,9 +199,7 @@ function ThemeButton({
 
 function PremiumPill() {
   return (
-    <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-black text-emerald-800 dark:text-emerald-200">
-      Premium
-    </span>
+    <span className="hidden sm:inline-flex items-center gap-1 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-black text-emerald-800 dark:text-emerald-200"> <HaWord label={"Premium"}/> </span>
   );
 }
 
@@ -552,15 +550,15 @@ export default function Navbar() {
         >
           <div className="flex h-16 items-center justify-between">
             <Link href="/" className="group flex items-center gap-3">
-              <span className="relative h-10 w-10 overflow-hidden rounded-2xl ring-1 ring-black/10 dark:ring-white/10">
-                <Image src="/android-chrome-192x192.png" sizes="40px" alt="" fill className="object-cover" priority />
+              <span className="relative isolate grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-[17px] bg-amber-300 shadow-[0_2px_12px_#d69b3144]">
+                <span aria-hidden className="absolute -inset-4 motion-safe:animate-[spin_7s_linear_infinite]" style={{background:"conic-gradient(#97651b,#ffdc82,#fffbe6,#dca230,#84531b,#ffe799,#97651b)"}}/>
+                <span className="relative h-10 w-10 overflow-hidden rounded-[15px] bg-emerald-900">
+                <Image src="/android-chrome-192x192.png" sizes="40px" alt="" fill className="object-cover" priority /></span>
               </span>
 
               <div className="leading-tight">
                 <div className="flex items-center gap-2">
-                  <span className="text-[15px] font-semibold tracking-tight text-black/90 dark:text-white/95">
-                    HalApp
-                  </span>
+                  <span className="text-[15px] font-semibold tracking-tight text-black/90 dark:text-white/95"> <HaWord label={"HalApp"}/> </span>
                   <PremiumPill />
                 </div>
 

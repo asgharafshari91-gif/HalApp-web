@@ -4,6 +4,7 @@ import dictionary from "./haWords.json"
 const names={tr:"Türkçe",en:"English",ar:"العربية",ru:"Русский"}
 type Locale=keyof typeof names
 const Lang=createContext<Locale>("tr")
+export function useAppLanguage(){return useContext(Lang)}
 export function HaWord({label}:{label:string}){
  const lang=useContext(Lang)
  if(lang==="tr")return <>{label}</>
@@ -12,7 +13,11 @@ export function HaWord({label}:{label:string}){
 }
 export function HaLocale({children}:{children:ReactNode}){
  const [lang,set]=useState<Locale>("tr")
- useEffect(()=>{try{const l=localStorage.getItem("halapp.lang");if(l&&Object.hasOwn(names,l))set(l as Locale)}catch{}},[])
+ useEffect(()=>{
+ const read=()=>{try{const l=localStorage.getItem("halapp.lang");set(l&&Object.hasOwn(names,l)?l as Locale:"tr")}catch{}}
+ read();window.addEventListener("storage",read);window.addEventListener("pageshow",read)
+ return ()=>{window.removeEventListener("storage",read);window.removeEventListener("pageshow",read)}
+ },[])
  useEffect(()=>{const root=document.documentElement;root.lang=lang;root.dir=lang==="ar"?"rtl":"ltr"},[lang])
  return <Lang.Provider value={lang}>
  <div className="mx-auto flex max-w-6xl justify-end px-4 py-1">

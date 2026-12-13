@@ -1,3 +1,4 @@
+import {HaWord,useAppLanguage} from "@/components/HaLocale";
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { Panels } from "./ProDesk";
@@ -12,14 +13,16 @@ type Result = {
   pref?: { period: number; lang: string };
 };
 export default function Studio({ d, tab }: { d: Plus; tab: number }) {
+  const locale=useAppLanguage();
   const [res, set] = useState<Result>(),
     [busy, wait] = useState(false),
     [msg, say] = useState(""),
     [result, show] = useState<Panel>(),
-    [lang, language] = useState("tr"),
+    [lang, language] = useState<string>(locale),
     [company, name] = useState(""),
     [brand, logo] = useState(""),
     [period, periodSet] = useState("0");
+  useEffect(()=>language(locale),[locale]);
   const seq = useRef(0);
   async function run(format = "json", values: Fields = {}) {
     const id = ++seq.current;
@@ -116,7 +119,7 @@ export default function Studio({ d, tab }: { d: Plus; tab: number }) {
       >
         {Object.entries(fields).map(([key, label]) => (
           <label key={key}>
-            {label}
+            <HaWord label={String(label)} />
             <input
               name={key}
               required={kind !== "json"}
@@ -128,21 +131,19 @@ export default function Studio({ d, tab }: { d: Plus; tab: number }) {
         ))}
         {admin && (
           <label>
-            <input type="checkbox" required name="verified" value="true" />{" "}
-            Veriyi kaynağından doğruladım.
-          </label>
+            <input type="checkbox" required name="verified" value="true" />{" "} <HaWord label={"Veriyi kaynağından doğruladım."}/> </label>
         )}
-        <button disabled={busy}>{title}</button>
+        <button disabled={busy}><HaWord label={String(title)} /></button>
       </form>
     );
   }
   return (
     <div className="prodesk" id="reports">
-      {busy && <p role="status">Hazırlanıyor…</p>}
+      {busy && <p role="status"> <HaWord label={"Hazırlanıyor…"}/> </p>}
       {res && tab === 6 && (
         <>
           <section>
-            <h2>Hangi konuya bakalım?</h2>
+            <h2> <HaWord label={"Hangi konuya bakalım?"}/> </h2>
             {form(
               "json",
               { question: "Örn. Fiyat farkı hangi şehirlerde?" },
@@ -155,7 +156,7 @@ export default function Studio({ d, tab }: { d: Plus; tab: number }) {
       {res && tab === 7 && (
         <>
           <section>
-            <h2>Bugün satarsam, bekletirsem</h2>
+            <h2> <HaWord label={"Bugün satarsam, bekletirsem"}/> </h2>
             <p>
               Partine ait değerleri gir. Olmayan giderler için 0 yaz. Rakamlar
               kaydedilmez.
@@ -169,16 +170,14 @@ export default function Studio({ d, tab }: { d: Plus; tab: number }) {
       {res && tab === 8 && (
         <>
           <section>
-            <h2>Rapor merkezi</h2>
+            <h2> <HaWord label={"Rapor merkezi"}/> </h2>
             <p>
               Üstteki 1, 7 veya 30 günlük seçiminle sabah bülteni, haftalık
               değerlendirme veya sektör raporu oluştur. Ürün isimleri kayıt
               dilinde kalır.
             </p>
             <div className="deskfields">
-              <label>
-                Rapor dili
-                <select value={lang} onChange={(e) => language(e.target.value)}>
+              <label> <HaWord label={"Rapor dili"}/> <select value={lang} onChange={(e) => language(e.target.value)}>
                   {["tr", "en", "ar", "ru"].map((v, i) => (
                     <option key={v} value={v}>
                       {["Türkçe", "English", "العربية", "Русский"][i]}
@@ -186,9 +185,7 @@ export default function Studio({ d, tab }: { d: Plus; tab: number }) {
                   ))}
                 </select>
               </label>
-              <label>
-                Firma adı
-                <input
+              <label> <HaWord label={"Firma adı"}/> <input
                   maxLength={42}
                   value={company}
                   onChange={(e) => name(e.target.value)}
@@ -227,16 +224,12 @@ export default function Studio({ d, tab }: { d: Plus; tab: number }) {
                 />
               </label>
               {brand && <img src={brand} width={64} alt="Firma logosu" />}
-              <button disabled={busy} onClick={() => run("pdf")}>
-                Markalı PDF
-              </button>
-              <button disabled={busy} onClick={() => run("xlsx")}>
-                Excel indir
-              </button>
+              <button disabled={busy} onClick={() => run("pdf")}> <HaWord label={"Markalı PDF"}/> </button>
+              <button disabled={busy} onClick={() => run("xlsx")}> <HaWord label={"Excel indir"}/> </button>
             </div>
           </section>
           <section>
-            <h2>Otomatik e-posta</h2>
+            <h2> <HaWord label={"Otomatik e-posta"}/> </h2>
             <p>
               {res.mail
                 ? "Hesabının doğrulanmış adresine genel fiyat özeti gönderilir. Saat 07.00 TSİ. Haftalık pazartesi, aylık ayın ilk günü."
@@ -255,9 +248,7 @@ export default function Studio({ d, tab }: { d: Plus; tab: number }) {
                     </option>
                   ))}
                 </select>
-                <button disabled={busy} onClick={() => run("mail", { period })}>
-                  Tercihi kaydet
-                </button>
+                <button disabled={busy} onClick={() => run("mail", { period })}> <HaWord label={"Tercihi kaydet"}/> </button>
               </>
             )}
           </section>
