@@ -72,7 +72,14 @@ export async function GET(req: Request) {
             " → https://halapp.app/signals#reports",
         ].join("\n");
 
-        return { from: REPORT_FROM, to: [m.email], subject: title, text };
+        const replyTo = process.env.REPORT_REPLY_TO?.trim();
+        return {
+          from: REPORT_FROM,
+          to: [m.email],
+          ...(replyTo && !/[\r\n]/.test(replyTo) ? { reply_to: replyTo } : {}),
+          subject: title,
+          text,
+        };
       },
     );
     const body = JSON.stringify(messages);
