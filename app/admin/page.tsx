@@ -425,7 +425,8 @@ export default async function AdminDashboardPage() {
           <p>Analiz yüklenemedi.</p>
         )}
       </details>
-      <DashboardClient
+      <a className="my-4 inline-block rounded-xl bg-emerald-800 p-3 text-white" href="/ticaret?tab=control">Ticaret, depo ve itiraz yönetimi</a>
+<DashboardClient
         kpis={kpis}
         recentUsers={(recentUsersRes.data ?? []) as any}
         recentSupport={(recentSupportRes.data ?? []) as any}

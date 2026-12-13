@@ -954,6 +954,7 @@ export default function PazarDetailClient({ id }: { id: string }) {
               >
                 💬 Satıcıya Mesaj
               </Link>
+              <Link href={`/ticaret?id=${row.id}`} className="rounded-2xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white">Teklif ve işlemler</Link>
 
               {mapHref ? (
                 <a

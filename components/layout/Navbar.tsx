@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabaseClient";
 
 const nav = [
   { href: "/signals", label: "Piyasa Zekası" },
+  { href: "/ticaret", label: "Ticaret" },
   { href: "/features", label: "Özellikler" },
   { href: "/map", label: "Harita" },
 ];

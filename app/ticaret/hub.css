@@ -1,0 +1,152 @@
+.ex {
+  --edge: #839e9440;
+  max-width: 1170px;
+  margin: auto;
+  padding: 28px 16px 110px;
+  overflow-wrap: anywhere;
+}
+.ex header,
+.ex .tools,
+.ex nav,
+.ex .acts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.ex header {
+  justify-content: space-between;
+  border-radius: 24px;
+  color: white;
+  padding: clamp(20px, 4vw, 42px);
+  background:
+    radial-gradient(ellipse at 85% 105%, #549875, transparent 48%),
+    linear-gradient(118deg, #072d29, #0f5e49);
+}
+.ex small {
+  letter-spacing: 2px;
+  font-weight: 750;
+  color: #b3ec97;
+}
+.ex h1 {
+  font-size: clamp(26px, 4vw, 42px);
+  font-weight: 750;
+  letter-spacing: -1px;
+}
+.ex nav,
+.ex .tools {
+  margin: 18px 0;
+}
+.ex button,
+.ex a,
+.ex select,
+.ex input {
+  border: 1px solid var(--edge);
+  padding: 11px 15px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 650;
+  max-width: 100%;
+  min-width: 0;
+  background: transparent;
+  color: inherit;
+}
+.ex select option {
+  color: #12342b;
+  background: white;
+}
+.ex input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+}
+.ex button:hover,
+.ex nav [aria-pressed="true"],
+.ex .acts button:last-child,
+.ex .tools button {
+  background: #07644d;
+  color: white;
+}
+.ex p {
+  font-size: 14px;
+  margin: 16px 0;
+  opacity: 0.82;
+}
+.ex p[role="alert"] {
+  color: #d54a32;
+}
+.ex .cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+}
+.ex article {
+  min-width: 0;
+  border: 1px solid var(--edge);
+  padding: 20px;
+  border-radius: 22px;
+  background: #77ac9609;
+  box-shadow: 0 7px 25px #153d2607;
+}
+.ex b {
+  display: inline-block;
+  background: #cefae9;
+  color: #094c39;
+  font-size: 12px;
+  border-radius: 9px;
+  padding: 4px 8px;
+}
+.ex h2 {
+  font-size: 21px;
+  font-weight: 710;
+  margin: 10px 0;
+}
+.ex .lines {
+  display: grid;
+  gap: 8px;
+  max-height: 290px;
+  overflow: auto;
+  font-size: 15px;
+}
+.ex .lines > div {
+  border-bottom: 1px solid var(--edge);
+  padding: 5px 0;
+}
+.ex summary,
+.ex .acts {
+  margin-top: 14px;
+}
+.ex .shade {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  z-index: 10000;
+  background: #061c1ad4;
+  padding: 14px;
+}
+.ex .shade form {
+  width: min(100%, 460px);
+  max-height: 87dvh;
+  overflow: auto;
+  background: white;
+  color: #173b34;
+  padding: 24px;
+  border-radius: 21px;
+  min-width: 0;
+}
+.ex .shade small {
+  color: #067351;
+}
+.ex .shade label {
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+}
+.ex .tools label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+  min-width: 0;
+}

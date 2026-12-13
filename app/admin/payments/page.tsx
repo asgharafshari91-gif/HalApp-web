@@ -41,6 +41,22 @@ export default function Payments() {
       active = false;
     };
   }, [page, revision]);
+const [saving,lock]=useState(false)
+ async function confirmWire(row:Order){
+ if(saving)return
+ const bank_ref=window.prompt("Lister Makina resmî hesabına gelen EFT/havale için bankanın benzersiz işlem referansını gir. Dekont tek başına yeterli değildir.")
+ if(!bank_ref)return
+ const amount=window.prompt("Hesaba geçen tutar (TL)")
+ if(!amount)return
+ const paid=Number(amount.trim().replace(',','.'))
+ if(!Number.isFinite(paid)||paid!==Number(row.amount_due)){setError('Tutar uyuşmuyor.');return}
+ if(!window.confirm(row.code+' · '+paid+' TL tahsilatını banka hareketlerinde doğruladım. 30 günlük Piyasa Zekâsı erişimini onayla.'))return
+ lock(true)
+ try{const {error}=await supabase.rpc("halapp_confirm_wire",{order_key:row.order_id,paid,bank_ref})
+ if(error)throw error
+ reload(v=>v+1)
+ }catch{setError('Onaylanamadı. Sipariş türünü, banka referansını, tutarı ve yetkini kontrol et.')}finally{lock(false)}
+ }
   async function download(path: string) {
     setError("");
     try {
@@ -115,7 +131,7 @@ export default function Payments() {
           ) : (
             <span className="text-sm">Dekont yok</span>
           )}
-        </article>
+        {["pending","reported"].includes(row.state)&&/market intelligence|piyasa zek/i.test(row.title)&&<button disabled={saving} onClick={()=>confirmWire(row)} className="rounded-xl border px-4 py-3 font-semibold">Havaleyi doğrula</button>}</article>
       ))}
       <div className="flex justify-between">
         <button
