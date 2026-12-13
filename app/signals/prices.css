@@ -1,0 +1,123 @@
+.hf {
+  max-width: 1140px;
+  margin: 20px auto;
+  padding: 0 14px;
+  overflow-wrap: anywhere;
+}
+.hf * {
+  box-sizing: border-box;
+}
+.hf .hft {
+  background: linear-gradient(115deg, #103d33, #11644e);
+  border: none;
+  color: #f7fff8;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-align: left;
+  padding: 20px;
+  border-radius: 20px;
+  gap: 16px;
+}
+.hf strong {
+  display: block;
+  font-size: clamp(18px, 3vw, 26px);
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  margin-top: 6px;
+}
+.hf .hft small {
+  color: #cae69d;
+  letter-spacing: 0.12em;
+  font-size: 11px;
+}
+.hf .hft span:last-child {
+  white-space: nowrap;
+}
+.hfb {
+  border: 1px solid #65918055;
+  border-radius: 20px;
+  padding: clamp(14px, 3vw, 30px);
+  margin-top: 8px;
+}
+.hfr {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 14px 0;
+}
+.hf button,
+.hf input,
+.hf select {
+  min-height: 43px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #65918088;
+  background: transparent;
+  color: inherit;
+  border-radius: 12px;
+}
+.hf input {
+  width: 108px;
+}
+.hf option {
+  background: white;
+  color: #173e36;
+}
+.hf button,
+.hf summary {
+  cursor: pointer;
+  font-weight: 650;
+}
+.hf button[aria-pressed="true"],
+.hf form button:first-of-type {
+  color: white;
+  background: #09624c;
+}
+.hf p {
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 10px 0;
+}
+.hf a {
+  text-decoration: underline;
+}
+.hf form {
+  margin: 18px 0;
+  border-top: 1px solid #65918055;
+  padding-top: 16px;
+}
+.hf h3 {
+  font-weight: bold;
+}
+.hf summary {
+  padding-block: 10px;
+}
+.hf svg {
+  background: repeating-linear-gradient(
+    0deg,
+    #75968612 0 1px,
+    transparent 1px 35px
+  );
+}
+@media (max-width: 500px) {
+  .hf select:first-child {
+    width: 100%;
+  }
+  .hf .hfr {
+    gap: 6px;
+  }
+  .hf .hfr button {
+    padding: 6px 8px;
+    font-size: 13px;
+  }
+  .hf .hft {
+    padding: 14px;
+  }
+  .hf .hft small {
+    letter-spacing: 0.05em;
+  }
+}

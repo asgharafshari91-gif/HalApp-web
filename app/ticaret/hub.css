@@ -150,3 +150,35 @@
   flex-wrap: wrap;
   min-width: 0;
 }
+.trade-id {
+  display: none;
+}
+@media print {
+  body:has(.trade-print) * {
+    visibility: hidden;
+  }
+  body:has(.trade-print) .ex .cards article.trade-print,
+  body:has(.trade-print) .trade-print * {
+    visibility: visible;
+    color: #112d26 !important;
+    background: white !important;
+    box-shadow: none;
+  }
+  body:has(.trade-print) .trade-print {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    padding: 24px;
+    overflow-wrap: anywhere;
+  }
+  body:has(.trade-print) .trade-print .trade-id {
+    display: block;
+    font-weight: bold;
+    margin-bottom: 22px;
+  }
+  body:has(.trade-print) .trade-print button,
+  body:has(.trade-print) .ex .cards article:not(.trade-print) {
+    display: none;
+  }
+}

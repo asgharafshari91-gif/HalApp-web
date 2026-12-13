@@ -19,7 +19,8 @@ export default function Exchange() {
     if (url.get("id")) {
       T("items");
       P({ id: url.get("id") });
-    } else if (url.get("tab") === "rooms") T("rooms"); else if (url.get("tab")==="control") T("control");
+    } else if (url.get("tab") === "rooms") T("rooms");
+    else if (url.get("tab") === "control") T("control");
     L(localStorage.getItem("ha-language") || "tr");
     const { data } = supabase.auth.onAuthStateChange((ev, s) => {
       if (ev === "SIGNED_OUT") {
@@ -217,6 +218,11 @@ export default function Exchange() {
           <div className="cards">
             {view.cards.map((r: Obj, i: number) => (
               <article key={r.id || i}>
+                {tab === "deals" && (
+                  <div className="trade-id">
+                    HalApp · {r.id} · {new Date().toLocaleDateString("tr-TR")}
+                  </div>
+                )}
                 {r.tag && <b>{r.tag}</b>}
                 <h2>{r.title}</h2>
                 <div className="lines">
@@ -239,6 +245,30 @@ export default function Exchange() {
                     </a>
                   )}
                   {buttons(r)}
+                  {tab === "deals" && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        const card = e.currentTarget.closest("article");
+                        if (!card) return;
+                        card.classList.add("trade-print");
+                        const detail = card.querySelector("details"),
+                          was = detail?.open;
+                        if (detail) detail.open = true;
+                        window.addEventListener(
+                          "afterprint",
+                          () => {
+                            card.classList.remove("trade-print");
+                            if (detail && !was) detail.open = false;
+                          },
+                          { once: true },
+                        );
+                        window.print();
+                      }}
+                    >
+                      {t.print}
+                    </button>
+                  )}
                 </div>
               </article>
             ))}

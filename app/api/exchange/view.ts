@@ -1,5 +1,12 @@
 type R = Record<string, any>;
 const lex: Record<string, string> = {
+  deadline:
+    "Son yanıt (İstanbul)|Respond by (Istanbul)|Срок ответа (Стамбул)|آخر موعد (إسطنبول)",
+  expired: "Süre doldu|Expired|Срок истёк|انتهت المهلة",
+  energy:
+    "Dönem tüketimi (kWh)|Period energy (kWh)|Энергия (кВт·ч)|الطاقة (kWh)",
+  cost: "Dönem gideri (TL)|Period cost (TRY)|Расходы (TRY)|التكلفة (ليرة)",
+  print: "İşlem özeti · PDF|Summary · PDF|Сводка · PDF|ملخص · PDF",
   hub: "Ticaret merkezi|Trade desk|Центр торговли|مركز التجارة",
   items: "İlanlar|Listings|Объявления|الإعلانات",
   rooms: "Depolar|Storage|Склады|المخازن",
@@ -180,7 +187,16 @@ export function render(x: R, admin: R | null, tab: string, lang: string) {
             v.stock + " t",
             v.temp + " °C",
             v.rh + "%",
-          ].join(" · "),
+            v.co2 != null ? "CO₂ " + fmt(v.co2) + "%" : "",
+            v.o2 != null ? "O₂ " + fmt(v.o2) + "%" : "",
+            v.kwh != null ? fmt(v.kwh) + " kWh" : "",
+            v.cost != null ? fmt(v.cost) + " TRY" : "",
+            v.cost != null && v.stock > 0
+              ? fmt(v.cost / v.stock) + " TRY/t"
+              : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
         ),
         actions: !can
           ? []
@@ -191,6 +207,10 @@ export function render(x: R, admin: R | null, tab: string, lang: string) {
                   field("qty", t("qty") + " · t", "number"),
                   field("temp", "temp", "number"),
                   field("rh", "rh", "number"),
+                  field("co2", "CO₂ %", "optional"),
+                  field("o2", "O₂ %", "optional"),
+                  field("kwh", "energy", "optional"),
+                  field("cost", "cost", "optional"),
                 ]),
                 act("toggle"),
               ]
@@ -207,7 +227,13 @@ export function render(x: R, admin: R | null, tab: string, lang: string) {
       });
   }
   if (tab === "deals")
-    for (const r of items) {
+    for (let r of items) {
+      if (
+        r.state === "pending" &&
+        r.deadline &&
+        Date.parse(r.deadline) <= Date.now()
+      )
+        r = { ...r, state: "expired" };
       const actions: R[] = [];
       if (r.state === "pending")
         actions.push(
@@ -258,6 +284,9 @@ export function render(x: R, admin: R | null, tab: string, lang: string) {
             (r.room ? " · " + t("daily") : ""),
           t("total") + " · " + fmt(r.total) + " " + r.currency,
           r.note,
+          r.state === "pending" && r.deadline
+            ? t("deadline") + " · " + date(r.deadline)
+            : "",
           r.state === "pending" && !r.mine ? t("yourTurn") : "",
           r.score ? t("score") + " ★ " + r.score : "",
           r.stars ? t("mine") + " ★ " + r.stars : "",
