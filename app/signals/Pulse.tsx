@@ -147,6 +147,7 @@ function Panel() {
         );
         return;
       }
+      if (pair?.[0] !== r.data.product || pair?.[1] !== r.data.unit) R("");
       D(r.data);
       T(span);
       C("");
@@ -166,7 +167,9 @@ function Panel() {
     lo = Math.min(...vals),
     hi = Math.max(...vals),
     pred = d?.forecast;
-  const cost = Number(fee.replace(",", ".")) * Number(hold);
+  const cost = /^\d+([,.]\d{1,4})?$/.test(fee.trim())
+    ? Number(fee.replace(",", ".")) * Number(hold)
+    : NaN;
   return (
     <section className="hp">
       <details
@@ -437,6 +440,26 @@ function Panel() {
                   Ticaret merkezinde kendi ilanına hasat bilgisi ekle →
                 </a>
               </p>
+              <h3>Katılımcı stokları · {d.stockItem || d.product}</h3>
+              <p>
+                {d.stockWeek} haftası · Ürün grubu bazında gönüllü beyanlar. İl
+                toplamı veya çeşit bazında stok değildir.
+              </p>
+              {d.stocks?.map((x: Row) => (
+                <p key={x.city}>
+                  <b>{x.city}</b>　{num(x.lo)}–{num(x.hi)} ton ·{" "}
+                  {x.trend > 0
+                    ? "Artış ağırlıklı"
+                    : x.trend < 0
+                      ? "Azalış ağırlıklı"
+                      : "Belirgin yön yok"}
+                </p>
+              )) || (
+                <p>
+                  Gösterilebilir stok verisi yok. Doğrulanmış hesap ve bölge
+                  başına en az beş uygun katılımcı gerekir.
+                </p>
+              )}
               <h3>Bekletme maliyeti</h3>
               <div className="hp-flex">
                 <label>
