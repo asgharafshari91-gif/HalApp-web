@@ -45,8 +45,8 @@ async function handle(req: Request) {
     },
   );
   const mail = !!(
-    process.env.RESEND_API_KEY &&
-    process.env.REPORT_FROM &&
+    process.env.RESEND_API_KEY?.trim() &&
+    process.env.REPORT_FROM?.trim() &&
     process.env.CRON_SECRET &&
     process.env.SUPABASE_SERVICE_ROLE_KEY
   );
@@ -84,6 +84,48 @@ async function handle(req: Request) {
       {
         panels: [
           ...panels(d, a, question),
+          ...(a.admin === true
+            ? [
+                {
+                  title: "Yönetici · Servis bağlantıları",
+                  note: "Yalnızca yapılandırma kontrol edilir. Gönderim ve API erişimi ayrıca doğrulanmalıdır.",
+                  rows: [
+                    [
+                      "Analist anahtarı",
+                      process.env.OPENAI_API_KEY?.trim() ? "Tanımlı" : "Eksik",
+                    ],
+                    [
+                      "Analist modeli",
+                      process.env.HALAPP_ANALYST_MODEL?.trim()
+                        ? "Tanımlı"
+                        : "Eksik",
+                    ],
+                    [
+                      "Analist ayarı",
+                      process.env.HALAPP_ANALYST_ENABLED === "1"
+                        ? "Açık"
+                        : "Kapalı",
+                    ],
+                    [
+                      "E-posta anahtarı",
+                      process.env.RESEND_API_KEY?.trim() ? "Tanımlı" : "Eksik",
+                    ],
+                    [
+                      "Gönderici adresi",
+                      process.env.REPORT_FROM?.trim() ? "Tanımlı" : "Eksik",
+                    ],
+                    [
+                      "Zamanlanmış görev anahtarı",
+                      process.env.CRON_SECRET?.trim() ? "Tanımlı" : "Eksik",
+                    ],
+                    [
+                      "E-posta raporları",
+                      mail ? "Yapılandırıldı" : "Kurulum bekliyor",
+                    ],
+                  ],
+                },
+              ]
+            : []),
           ...(await comment(
             d,
             question,

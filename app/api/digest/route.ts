@@ -12,10 +12,12 @@ export async function GET(req: Request) {
   if (!CRON_SECRET) return new Response(null, { status: 204 });
   if (req.headers.get("authorization") !== "Bearer " + CRON_SECRET)
     return new Response(null, { status: 401 });
+  if (!RESEND_API_KEY?.trim() && !REPORT_FROM?.trim())
+    return new Response(null, { status: 204 });
   if (
     !NEXT_PUBLIC_SUPABASE_URL ||
-    !RESEND_API_KEY ||
-    !REPORT_FROM ||
+    !RESEND_API_KEY?.trim() ||
+    !REPORT_FROM?.trim() ||
     !SUPABASE_SERVICE_ROLE_KEY
   )
     return new Response(null, { status: 503 });
