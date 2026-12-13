@@ -248,6 +248,11 @@ async function getListingById(id: string) {
   return data as ListingRow | null;
 }
 
+export async function generateMetadata({params}:{params:Promise<{id:string}>}){
+  const {id}=await params;
+  return {alternates:{canonical:"/pazar/"+encodeURIComponent(id)}};
+}
+
 export default async function ListingDetailPage({
   params,
 }: {

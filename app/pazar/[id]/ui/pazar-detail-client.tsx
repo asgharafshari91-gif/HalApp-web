@@ -504,7 +504,7 @@ async function fetchMyFavoriteIds(userId: string) {
   return new Set((data ?? []).map((r: any) => String(r.listing_id)));
 }
 
-export default function PazarDetailClient({ id }: { id: string }) {
+export default function PazarDetailClient({ id, preview }: { id: string; preview?: {title:string; description:string} | null }) {
   const router = useRouter();
 
   const [row, setRow] = useState<ListingRow | null>(null);
@@ -779,6 +779,7 @@ export default function PazarDetailClient({ id }: { id: string }) {
     return null;
   }, [row, left]);
 
+  if (loading && preview) return <article className="mx-auto max-w-6xl px-4 py-8"><h1 className="text-2xl font-bold">{preview.title}</h1><p className="mt-3">{preview.description}</p></article>;
   if (loading) {
     return (
       <div className="mx-auto w-full max-w-6xl px-4 py-7 md:py-10">

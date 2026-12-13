@@ -1,3 +1,4 @@
+import { marketProduct } from "@/lib/public-market-links";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
@@ -157,18 +158,7 @@ function priceText(item: Listing) {
   return "Fiyat sorunuz";
 }
 
-function productSlug(name?: string | null) {
-  return String(name || "urun")
-    .toLocaleLowerCase("tr-TR")
-    .replaceAll("ı", "i")
-    .replaceAll("ğ", "g")
-    .replaceAll("ü", "u")
-    .replaceAll("ş", "s")
-    .replaceAll("ö", "o")
-    .replaceAll("ç", "c")
-    .replaceAll(" ", "-")
-    .trim();
-}
+function productSlug(name: string) {return marketProduct(name)}
 
 async function getCityListings(cityName: string) {
   const { data, error } = await supabase
@@ -201,6 +191,8 @@ async function getCityListings(cityName: string) {
       ].join(",")
     )
     .eq("is_active", true)
+    .eq("status", "active")
+    .or("expires_at.is.null,expires_at.gt."+new Date().toISOString())
     .is("deleted_at", null)
     .ilike("city", `%${cityName}%`)
     .order("is_featured", { ascending: false })
@@ -269,7 +261,7 @@ export default async function CitySeoPage({ params }: PageProps) {
     <main className="min-h-screen bg-gradient-to-b from-white via-emerald-50/30 to-white text-zinc-950 dark:from-black dark:via-emerald-950/10 dark:to-black dark:text-white">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
       <section className="relative overflow-hidden rounded-[40px] border border-emerald-500/20 bg-white/80 p-8 shadow-sm dark:bg-zinc-950/80">
@@ -298,7 +290,7 @@ export default async function CitySeoPage({ params }: PageProps) {
 
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
-              href={`/create-listing?city=${encodeURIComponent(cityName)}`}
+              prefetch={false} rel="nofollow" href={`/create-listing?city=${encodeURIComponent(cityName)}`}
               className="rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-black text-white transition hover:bg-emerald-600"
             >
               {cityName} İlanı Ver →
@@ -342,7 +334,7 @@ export default async function CitySeoPage({ params }: PageProps) {
                 products.map((product) => (
                   <Link
                     key={product}
-                    href={`/urun/${productSlug(product)}/${citySlug}`}
+                    href={productSlug(product) ? `/urun/${productSlug(product)}/${citySlug}` : `/pazar?q=${encodeURIComponent(product)}`}
                     className="rounded-full bg-emerald-500/10 px-3 py-2 text-xs font-black text-emerald-700 dark:text-emerald-300"
                   >
                     {product}
@@ -422,7 +414,7 @@ function EmptyCity({ cityName }: { cityName: string }) {
       </h3>
 
       <Link
-        href={`/create-listing?city=${encodeURIComponent(cityName)}`}
+        prefetch={false} rel="nofollow" href={`/create-listing?city=${encodeURIComponent(cityName)}`}
         className="mt-6 inline-flex rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-black text-white"
       >
         {cityName} İlanı Oluştur →

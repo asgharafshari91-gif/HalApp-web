@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 const SITE_URL = "https://halapp.app";
 
 export const metadata: Metadata = {
+  alternates: { canonical: "/meyve-sebze-ilanlari" },
   title: "Meyve Sebze İlanları | Toptan Meyve Sebze Pazarı | HalApp",
   description:
     "Türkiye'nin dijital toptancı hali. Güncel meyve sebze ilanları, üreticiler, tüccarlar ve ihracatçılar HalApp'te.",

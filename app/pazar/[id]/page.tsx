@@ -1,25 +1,29 @@
-// app/pazar/[id]/page.tsx
-import { notFound } from "next/navigation";
+import { cache } from "react";
+import { supabase } from "@/lib/supabaseClient";
 import PazarDetailClient from "./ui/pazar-detail-client";
-
+import { notFound } from "next/navigation";
 export const dynamic = "force-dynamic";
-
-function safeId(v: any) {
-  return String(v ?? "").trim();
+type Props={params:Promise<{id:string}>};
+const previewFor=cache(async(id:string)=>{
+  if(!/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id))notFound();
+  const {data,error}=await supabase.from("listings").select("title,product_name,district,city,description")
+    .eq("id",id).eq("is_active",true).eq("status","active").is("deleted_at",null)
+    .or("expires_at.is.null,expires_at.gt."+new Date().toISOString()).maybeSingle();
+  if(error)throw new Error("İlan bilgileri alınamadı");
+  if(!data)return null;
+  const place=[data.district,data.city].filter(Boolean).join(", ");
+  const title=[data.title||data.product_name||"Toptan ilan",place].filter(Boolean).join(" · ").slice(0,100);
+  const description=[title,data.description||"İlanın miktar ve fiyat bilgilerini inceleyin, ilan sahibiyle görüşün."].join(" — ").replace(/\s+/g," ").slice(0,160);
+  return {title,description};
+});
+export async function generateMetadata({params}:Props){
+  const {id}=await params;
+  const preview=await previewFor(id);
+  if(!preview)return {title:"İlan",robots:{index:false,follow:true}};
+  const url="/pazar/"+id;
+  return {...preview,alternates:{canonical:url},openGraph:{...preview,url,images:["/og-image.png"]},twitter:{...preview,card:"summary_large_image" as const,images:["/og-image.png"]}};
 }
-
-export default async function PazarDetailPage({
-  params,
-}: {
-  // Next bazı sürümlerde params'ı Promise olarak geçirebiliyor
-  params: { id?: string } | Promise<{ id?: string }>;
-}) {
-  const resolvedParams = await Promise.resolve(params);
-  const id = safeId(resolvedParams?.id);
-
-  // ✅ id yoksa Pazar'a redirect yerine 404 (notFound) daha doğru
-  // çünkü redirect bazen "detaya tıkla -> pazar" loop'u gibi görünüyor
-  if (!id) notFound();
-
-  return <PazarDetailClient id={id} />;
+export default async function PazarDetailPage({params}:Props){
+  const {id}=await params;
+  return <PazarDetailClient id={id} preview={await previewFor(id)}/>;
 }

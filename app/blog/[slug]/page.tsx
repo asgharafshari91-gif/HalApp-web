@@ -62,7 +62,8 @@ export async function generateMetadata({
   }
 
   return {
-    title: `${article.title} | HalApp Blog`,
+    title: article.title,
+    alternates: { canonical: `/blog/${encodeURIComponent(article.slug)}` },
     description:
       article.description ??
       "Türkiye hal piyasası, ürün talepleri ve şehir bazlı pazar analizleri.",

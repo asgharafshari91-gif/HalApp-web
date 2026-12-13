@@ -3,8 +3,9 @@ import SupportCenterClient from "./ui/support-center-client";
 export const dynamic = "force-dynamic";
 
 export const metadata = {
-  title: "Destek Merkezi | HalApp",
-  description: "HalApp kullanıcı destek merkezi ve ticket takibi.",
+  alternates: { canonical: "/support" },
+  title: "Destek Merkezi",
+  description: "İlan, ödeme, üyelik ve hesap doğrulama sorularına yanıt bulun. Destek talebi oluşturun ve durumunu takip edin.",
 };
 
 export default function SupportPage() {

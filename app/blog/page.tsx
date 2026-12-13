@@ -2,6 +2,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
 
 export const metadata = {
+  alternates: { canonical: "/blog" },
   title: "HalApp Blog | Tarım, Hal ve Pazar Analizleri",
   description:
     "Türkiye hal piyasası, ürün talepleri, şehir raporları ve Market Intelligence analizleri.",

@@ -1,3 +1,20 @@
+export const metadata = {
+  "title": "Kullanım Koşulları",
+  "description": "HalApp üyelik ve hizmet kullanım koşulları.",
+  "alternates": {
+    "canonical": "/terms"
+  },
+  "openGraph": {
+    "title": "Kullanım Koşulları",
+    "description": "HalApp üyelik ve hizmet kullanım koşulları.",
+    "url": "/terms",
+    "images": [
+      "/og-image.png"
+    ],
+    "locale": "tr_TR",
+    "siteName": "HalApp"
+  }
+};
 import { Suspense } from "react";
 import TermsClient from "./ui/terms-client";
 

@@ -364,6 +364,8 @@ async function getProductCityListings(productName: string, cityName: string) {
       ].join(",")
     )
     .eq("is_active", true)
+    .eq("status", "active")
+    .or("expires_at.is.null,expires_at.gt."+new Date().toISOString())
     .is("deleted_at", null)
     .or(
       `product_name.ilike.%${productName}%,product_type.ilike.%${productName}%,title.ilike.%${productName}%`
@@ -391,7 +393,7 @@ export async function generateMetadata({
   const product = productFromSlug(slug);
   const cityName = cityFromSlug(citySlug);
 
-  const title = `${cityName} ${product.name} İlanları | Toptan ${product.name} | HalApp`;
+  const title = `${cityName} Toptan ${product.name} İlanları`;
   const description = `${cityName} ${product.name} ilanları, toptan ${product.name} alım-satım, üretici ve tüccar ürünleri. ${cityName} ${product.name} fiyatları ve pazar hareketleri HalApp'ta.`;
 
   return {
@@ -452,19 +454,13 @@ export default async function ProductCitySeoPage({ params }: PageProps) {
     name: `${cityName} ${product.name} İlanları`,
     description: `${cityName} bölgesinde toptan ${product.name} ilanları, üretici ve tüccar ürünleri.`,
     url: `${SITE_URL}/urun/${slug}/${citySlug}`,
-    mainEntity: listings.slice(0, 12).map((item) => ({
-      "@type": "Product",
-      name: item.title || `${cityName} ${product.name} İlanı`,
-      description: item.description || `${cityName} ${product.name} toptan ürün ilanı`,
-      image: item.media_urls?.[0] || undefined,
-      offers: {
-        "@type": "Offer",
-        priceCurrency: "TRY",
-        price: item.price_per_unit || item.price || undefined,
-        availability: "https://schema.org/InStock",
-        url: `${SITE_URL}/pazar/${item.id}`,
-      },
-    })),
+    mainEntity: {
+      "@type":"ItemList",
+      itemListElement: listings.slice(0,12).map((item,i)=>({
+        "@type":"ListItem", position:i+1, name:item.title || item.product_name,
+        url: SITE_URL+"/pazar/"+item.id,
+      })),
+    },
   };
 
   const breadcrumbJsonLd = {
@@ -502,12 +498,12 @@ export default async function ProductCitySeoPage({ params }: PageProps) {
     <main className="min-h-screen bg-gradient-to-b from-white via-emerald-50/30 to-white px-4 py-8 text-zinc-950 dark:from-black dark:via-emerald-950/10 dark:to-black dark:text-white">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }}
       />
 
       <section className="mx-auto max-w-7xl">
@@ -540,7 +536,7 @@ export default async function ProductCitySeoPage({ params }: PageProps) {
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
-                href={`/create-listing?product=${encodeURIComponent(
+                prefetch={false} rel="nofollow" href={`/create-listing?product=${encodeURIComponent(
                   product.name
                 )}&city=${encodeURIComponent(cityName)}`}
                 className="rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-black text-white transition hover:bg-emerald-600"
@@ -592,12 +588,16 @@ export default async function ProductCitySeoPage({ params }: PageProps) {
                 </h3>
 
                 <p className="mt-2 text-sm font-semibold text-zinc-500">
-                  Bu şehir ve ürün için ilk ilanı sen oluşturabilir, Google
-                  aramalarında öne çıkabilirsin.
+                  Diğer şehirlerdeki {product.name} ilanlarına veya {cityName} bölgesindeki diğer ürünlere göz atın.
                 </p>
+                <div className="mt-4 flex flex-wrap justify-center gap-4 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                  <Link href={`/urun/${slug}`}>Tüm {product.name} ilanları</Link>
+                  <Link href={`/sehir/${citySlug}`}>{cityName} pazarı</Link>
+                  <Link href="/hal-fiyatlari">Hal fiyatları</Link>
+                </div>
 
                 <Link
-                  href={`/create-listing?product=${encodeURIComponent(
+                  prefetch={false} rel="nofollow" href={`/create-listing?product=${encodeURIComponent(
                     product.name
                   )}&city=${encodeURIComponent(cityName)}`}
                   className="mt-6 inline-flex rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-black text-white"

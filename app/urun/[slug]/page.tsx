@@ -267,6 +267,8 @@ async function getListings(productName: string) {
       ].join(",")
     )
     .eq("is_active", true)
+    .eq("status", "active")
+    .or("expires_at.is.null,expires_at.gt."+new Date().toISOString())
     .is("deleted_at", null)
     .or(`product_name.ilike.%${productName}%,product_type.ilike.%${productName}%,title.ilike.%${productName}%`)
     .order("is_featured", { ascending: false })
@@ -289,7 +291,7 @@ export async function generateMetadata({
   const slug = resolvedParams?.slug || "";
   const product = productFromSlug(slug);
 
-  const title = `${product.name} İlanları | Toptan ${product.name} Al Sat | HalApp`;
+  const title = `Toptan ${product.name} İlanları ve Fiyatları`;
   const description = `${product.name} için güncel toptan ilanları, üretici, tüccar, hal ve ihracat ürünleri. ${product.name} fiyatları ve şehir bazlı pazar hareketleri HalApp'ta.`;
 
   return {
@@ -347,19 +349,13 @@ export default async function ProductSeoPage({ params }: PageProps) {
     name: `${product.name} İlanları`,
     description: `Toptan ${product.name} ilanları, üretici ve tüccar ürünleri.`,
     url: `${SITE_URL}/urun/${slug}`,
-    mainEntity: listings.slice(0, 12).map((item) => ({
-      "@type": "Product",
-      name: item.title || `${product.name} İlanı`,
-      description: item.description || `${product.name} toptan ürün ilanı`,
-      image: item.media_urls?.[0] || undefined,
-      offers: {
-        "@type": "Offer",
-        priceCurrency: "TRY",
-        price: item.price_per_unit || item.price || undefined,
-        availability: "https://schema.org/InStock",
-        url: `${SITE_URL}/pazar/${item.id}`,
-      },
-    })),
+    mainEntity: {
+      "@type":"ItemList",
+      itemListElement: listings.slice(0,12).map((item,i)=>({
+        "@type":"ListItem", position:i+1, name:item.title || item.product_name,
+        url: SITE_URL+"/pazar/"+item.id,
+      })),
+    },
   };
 
   const breadcrumbJsonLd = {
@@ -391,12 +387,12 @@ export default async function ProductSeoPage({ params }: PageProps) {
     <main className="min-h-screen bg-gradient-to-b from-white via-emerald-50/30 to-white px-4 py-8 text-zinc-950 dark:from-black dark:via-emerald-950/10 dark:to-black dark:text-white">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd).replace(/</g, "\\u003c") }}
       />
 
       <section className="mx-auto max-w-7xl">
@@ -429,7 +425,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
 
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
-                href={`/create-listing?product=${encodeURIComponent(product.name)}`}
+                prefetch={false} rel="nofollow" href={`/create-listing?product=${encodeURIComponent(product.name)}`}
                 className="rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-black text-white transition hover:bg-emerald-600"
               >
                 {product.name} İlanı Ver →
@@ -484,7 +480,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
                 </p>
 
                 <Link
-                  href={`/create-listing?product=${encodeURIComponent(product.name)}`}
+                  prefetch={false} rel="nofollow" href={`/create-listing?product=${encodeURIComponent(product.name)}`}
                   className="mt-6 inline-flex rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-black text-white"
                 >
                   {product.name} İlanı Oluştur →

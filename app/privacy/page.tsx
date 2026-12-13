@@ -1,3 +1,20 @@
+export const metadata = {
+  "title": "Gizlilik ve Çerez Politikası",
+  "description": "HalApp kişisel veri ve çerez kullanım politikası.",
+  "alternates": {
+    "canonical": "/privacy"
+  },
+  "openGraph": {
+    "title": "Gizlilik ve Çerez Politikası",
+    "description": "HalApp kişisel veri ve çerez kullanım politikası.",
+    "url": "/privacy",
+    "images": [
+      "/og-image.png"
+    ],
+    "locale": "tr_TR",
+    "siteName": "HalApp"
+  }
+};
 // app/privacy/page.tsx
 import { Suspense } from "react";
 import PrivacyClient from "./ui/privacy-client";

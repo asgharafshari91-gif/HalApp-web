@@ -66,9 +66,7 @@ export const metadata: Metadata = {
   creator: "HalApp",
   publisher: "HalApp",
 
-  alternates: {
-    canonical: SITE_URL,
-  },
+
 
   robots: {
     index: true,
@@ -91,7 +89,6 @@ export const metadata: Metadata = {
     description:
       "Meyve, sebze ve tarım ürünleri için dijital toptancı hal platformu. Canlı ilanlar, premium vitrin, hızlı iletişim ve pazar istihbaratı.",
 
-    url: SITE_URL,
     siteName: "HalApp",
     locale: "tr_TR",
     type: "website",
