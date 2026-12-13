@@ -35,7 +35,7 @@ export default function NotificationsClient(){
   if(!uid||busy||!prefs)return;
   lock(true);notify("");
   try{
-   const {data,error}=await supabase.from("notification_settings").upsert({user_id:uid,...dirty,updated_at:new Date().toISOString()},{onConflict:"user_id",defaultToNull:false}).select("*").single();
+   const {data,error}=await supabase.from("notification_settings").upsert({user_id:uid,...dirty,updated_at:new Date().toISOString()},{onConflict:"user_id"}).select("*").single();
    if(error||!data)throw Error();
    set(Object.fromEntries(keys.map(k=>[k,data[k]??prefs[k]])) as Prefs);
    change({});notify("Kaydedildi")
