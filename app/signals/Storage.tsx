@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import "./prices.css";
@@ -91,8 +93,8 @@ function Panel() {
         }}
       >
         <span>
-          <small>SOĞUK DEPO</small>
-          <strong>Depo fiyatları ve stok eğilimi</strong>
+          <small><HaWord label={"SOĞUK DEPO"}/></small>
+          <strong><HaWord label={"Depo fiyatları ve stok eğilimi"}/></strong>
         </span>
         <span>{open ? "Kapat" : "İncele"}</span>
       </button>
@@ -128,7 +130,7 @@ function Panel() {
                 {busy ? "Güncelleniyor…" : "Yenile"}
               </button>
             </div>
-            <a href="/ticaret?tab=rooms">Kiralık depolar ↗</a>
+            <a href="/ticaret?tab=rooms"><HaWord label={"Kiralık depolar ↗"}/></a>
           </div>
           <p role="status">{msg}</p>
           {data && (
@@ -152,21 +154,21 @@ function Panel() {
                       {city} · {item}
                     </h3>
                     <p>
-                      {data.from} – {data.to} · Önceki hafta
+                      {data.from} – {data.to} <HaWord label={"· Önceki hafta"}/>
                     </p>
                     {s ? (
                       <>
                         <strong>{s.trend}</strong>
                         <p>
-                          {s.count} katılımcının toplam stok aralığı yaklaşık{" "}
-                          {s.lo}–{s.hi} ton. İl toplamını göstermez.
+                          {s.count} <HaWord label={"katılımcının toplam stok aralığı yaklaşık"}/>{" "}
+                          {s.lo}–{s.hi} <HaWord label={"ton. İl toplamını göstermez."}/>
                         </p>
                       </>
                     ) : (
-                      <p>Stok eğilimi için yeterli bağımsız bildirim yok.</p>
+                      <p><HaWord label={"Stok eğilimi için yeterli bağımsız bildirim yok."}/></p>
                     )}
                     <details>
-                      <summary>Nasıl hesaplanıyor?</summary>
+                      <summary><HaWord label={"Nasıl hesaplanıyor?"}/></summary>
                       <p>
                         En az beş hesabın beyanı gerekir. Bir hesabın üst sınırı
                         toplamın yarısını aşarsa sonuç gizlenir. Artış ve azalış
@@ -177,7 +179,7 @@ function Panel() {
                     </details>
                   </div>
                   <div>
-                    <h3>Güncel kira · tüm ürünler</h3>
+                    <h3><HaWord label={"Güncel kira · tüm ürünler"}/></h3>
                     <p>
                       Depo türü başına en az üç doğrulanmış ilan sahibinin
                       ortanca günlük fiyatları esas alınır.
@@ -189,18 +191,18 @@ function Panel() {
                           onClick={() => F(String(x.rate))}
                         >
                           {x.ca ? "Kontrollü atmosfer" : "Standart"} · {x.rate}{" "}
-                          TL/ton/gün kullan
+                          <HaWord label={"TL/ton/gün kullan"}/>
                         </button>
                       ))
                     ) : (
-                      <p>Fiyat yayımlamak için yeterli ilan yok.</p>
+                      <p><HaWord label={"Fiyat yayımlamak için yeterli ilan yok."}/></p>
                     )}
                   </div>
                 </div>
               )}
               <div className="hfr">
                 <label>
-                  TL/ton/gün{" "}
+                  <HaWord label={"TL/ton/gün"}/>{" "}
                   <input
                     inputMode="decimal"
                     value={fee}
@@ -208,7 +210,7 @@ function Panel() {
                   />
                 </label>
                 <label>
-                  Gün{" "}
+                  <HaWord label={"Gün"}/>{" "}
                   <input
                     type="number"
                     min="1"
@@ -242,7 +244,7 @@ function Panel() {
                       : "Gönüllü stok bildirimi"}
                   </summary>
                   <p>
-                    {data.week} haftası · {city} / {item}. Hesap kimliğin
+                    {data.week} <HaWord label={"haftası ·"}/> {city} / {item}. Hesap kimliğin
                     tekrarı önlemek için sunucuda saklanır. Diğer kullanıcılara
                     yalnız toplu sonuç gösterilir. Pazartesi 00.00’a kadar
                     (Türkiye saati) geri çekebilirsin. Cihaz bağlantısı
@@ -262,7 +264,7 @@ function Panel() {
                     >
                       <div className="hfr">
                         <label>
-                          Stok{" "}
+                          <HaWord label={"Stok"}/>{" "}
                           <select
                             required
                             name="band"
@@ -277,7 +279,7 @@ function Panel() {
                           </select>
                         </label>
                         <label>
-                          Geçen haftaya göre{" "}
+                          <HaWord label={"Geçen haftaya göre"}/>{" "}
                           <select
                             required
                             name="trend"
@@ -304,15 +306,15 @@ function Panel() {
                               verticalAlign: "middle",
                             }}
                           />{" "}
-                          Bildirimimin bölge özetine katılmasını kabul ediyorum.
+                          <HaWord label={"Bildirimimin bölge özetine katılmasını kabul ediyorum."}/>
                         </label>
                       </p>
-                      <button disabled={busy}>Bildirimi kaydet</button>
+                      <button disabled={busy}><HaWord label={"Bildirimi kaydet"}/></button>
                     </form>
                   )}
                   {data.mine && (
                     <button disabled={busy} onClick={() => load("withdraw")}>
-                      Bildirimi geri çek
+                      <HaWord label={"Bildirimi geri çek"}/>
                     </button>
                   )}
                 </details>

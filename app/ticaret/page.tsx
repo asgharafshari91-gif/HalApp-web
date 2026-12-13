@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 import { Trust, Lot } from "../signals/Pulse";
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabaseClient";
@@ -128,7 +130,7 @@ export default function Exchange() {
         </select>
       </header>
       {!auth ? (
-        <p>Devam etmek için HalApp hesabına giriş yap.</p>
+        <p><HaWord label={"Devam etmek için HalApp hesabına giriş yap."}/></p>
       ) : !view ? (
         <p role="status">
           {msg || "…"}{" "}
@@ -139,7 +141,7 @@ export default function Exchange() {
                 P({});
               }}
             >
-              Yenile
+              <HaWord label={"Yenile"}/>
             </button>
           )}
         </p>
@@ -221,7 +223,7 @@ export default function Exchange() {
               <article key={r.id || i}>
                 {tab === "deals" && (
                   <div className="trade-id">
-                    HalApp · {r.id} · {new Date().toLocaleDateString("tr-TR")}
+                    <HaWord label={"HalApp ·"}/> {r.id} · {new Date().toLocaleDateString("tr-TR")}
                   </div>
                 )}
                 {r.tag && <b>{r.tag}</b>}

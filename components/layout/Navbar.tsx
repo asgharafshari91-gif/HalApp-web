@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import { PLAY_STORE } from "@/lib/play-store";
 import Image from "next/image";
@@ -563,7 +565,7 @@ export default function Navbar() {
                 </div>
 
                 <div className="text-[12px] text-black/55 dark:text-white/55">
-                  Dijital Toptancı Hali
+                  <HaWord label={"Dijital Toptancı Hali"}/>
                 </div>
               </div>
             </Link>
@@ -585,7 +587,7 @@ export default function Navbar() {
                   onClick={() => openProtectedPage("/favorites")}
                   className={desktopLinkCls}
                 >
-                  Favoriler
+                  <HaWord label={"Favoriler"}/>
                 </button>
 
                 {me.authed ? (
@@ -605,7 +607,7 @@ export default function Navbar() {
 
               {me.loading ? (
                 <div className="rounded-2xl border border-black/10 bg-black/5 px-4 py-2 text-sm font-extrabold text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60">
-                  Yükleniyor…
+                  <HaWord label={"Yükleniyor…"}/>
                 </div>
               ) : me.authed ? (
                 <div className="relative" ref={userRef}>
@@ -644,13 +646,13 @@ export default function Navbar() {
 
                               {(me.profile as any)?.verified ? (
                                 <span className="inline-flex items-center rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800 dark:text-emerald-200">
-                                  Onaylı
+                                  <HaWord label={"Onaylı"}/>
                                 </span>
                               ) : null}
 
                               {isAdmin ? (
                                 <span className="inline-flex items-center rounded-full border border-rose-500/25 bg-rose-500/10 px-2.5 py-1 text-[11px] font-extrabold text-rose-800 dark:text-rose-200">
-                                  Admin
+                                  <HaWord label={"Admin"}/>
                                 </span>
                               ) : null}
                             </div>
@@ -764,7 +766,7 @@ export default function Navbar() {
                           onClick={logout}
                           className="mt-3 w-full rounded-2xl bg-rose-500 px-4 py-3 text-sm font-black text-white hover:bg-rose-400 transition"
                         >
-                          Çıkış Yap
+                          <HaWord label={"Çıkış Yap"}/>
                         </button>
                       </div>
                     </div>
@@ -775,7 +777,7 @@ export default function Navbar() {
                   className="rounded-2xl border border-black/10 bg-white/60 px-4 py-2 text-sm font-extrabold text-black/80 hover:bg-white/80 dark:border-white/10 dark:bg-white/5 dark:text-white/80 dark:hover:bg-white/10"
                   onClick={goLogin}
                 >
-                  Giriş Yap
+                  <HaWord label={"Giriş Yap"}/>
                 </button>
               )}
             </div>
@@ -807,19 +809,19 @@ export default function Navbar() {
 
           <div className="absolute right-0 top-0 h-full overflow-y-auto overscroll-contain w-[90%] max-w-sm border-l border-black/10 bg-white/90 p-5 dark:border-white/10 dark:bg-black/85">
             <div className="flex items-center justify-between">
-              <div className="text-sm font-extrabold text-black/90 dark:text-white/90">Menü</div>
+              <div className="text-sm font-extrabold text-black/90 dark:text-white/90"><HaWord label={"Menü"}/></div>
 
               <button
                 className="rounded-2xl border border-black/10 bg-white/60 px-3 py-2 text-sm font-extrabold text-black/80 hover:bg-white/80 dark:border-white/10 dark:bg-white/5 dark:text-white/80 dark:hover:bg-white/10"
                 onClick={() => setOpenMobile(false)}
               >
-                Kapat
+                <HaWord label={"Kapat"}/>
               </button>
             </div>
 
             <div className="mt-4 rounded-[26px] border border-black/10 bg-black/5 p-4 dark:border-white/10 dark:bg-white/5">
               {me.loading ? (
-                <div className="text-sm font-extrabold text-black/60 dark:text-white/60">Yükleniyor…</div>
+                <div className="text-sm font-extrabold text-black/60 dark:text-white/60"><HaWord label={"Yükleniyor…"}/></div>
               ) : me.authed ? (
                 <div className="flex items-center gap-3">
                   <div className="h-11 w-11 overflow-hidden rounded-3xl ring-1 ring-black/10 bg-white/70 dark:ring-white/10 dark:bg-black/25">
@@ -842,7 +844,7 @@ export default function Navbar() {
                 </div>
               ) : (
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-sm font-extrabold text-black/80 dark:text-white/80">Giriş gerekli</div>
+                  <div className="text-sm font-extrabold text-black/80 dark:text-white/80"><HaWord label={"Giriş gerekli"}/></div>
 
                   <button
                     onClick={() => {
@@ -851,14 +853,14 @@ export default function Navbar() {
                     }}
                     className="rounded-2xl bg-emerald-500 px-3 py-2 text-sm font-black text-black hover:bg-emerald-400 transition"
                   >
-                    Giriş Yap
+                    <HaWord label={"Giriş Yap"}/>
                   </button>
                 </div>
               )}
             </div>
 
             <div className="mt-4 space-y-1">
-              <a href={PLAY_STORE} className="block rounded-xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white">Android uygulamasını indir ↗</a>
+              <a href={PLAY_STORE} className="block rounded-xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white"><HaWord label={"Android uygulamasını indir ↗"}/></a>
               {nav.map((x) => (
                 <a
                   key={x.href}
@@ -879,7 +881,7 @@ export default function Navbar() {
                   router.push("/pazar");
                 }}
               >
-                🏪 Pazar
+                <HaWord label={"🏪 Pazar"}/>
               </button>
 
               <button
@@ -889,7 +891,7 @@ export default function Navbar() {
                   openProtectedPage("/favorites");
                 }}
               >
-                ❤️ Favoriler
+                <HaWord label={"❤️ Favoriler"}/>
               </button>
 
               {me.authed ? (
@@ -900,7 +902,7 @@ export default function Navbar() {
                     router.push("/support");
                   }}
                 >
-                  🎫 Destek
+                  <HaWord label={"🎫 Destek"}/>
                 </button>
               ) : null}
 
@@ -911,7 +913,7 @@ export default function Navbar() {
                   router.push("/conversations");
                 }}
               >
-                💬 Mesajlar <UnreadBadge n={unread} />
+                <HaWord label={"💬 Mesajlar"}/> <UnreadBadge n={unread} />
               </button>
 
               <button
@@ -921,7 +923,7 @@ export default function Navbar() {
                   router.push("/settings");
                 }}
               >
-                ⚙️ Ayarlar
+                <HaWord label={"⚙️ Ayarlar"}/>
               </button>
 
               <button
@@ -931,7 +933,7 @@ export default function Navbar() {
                   router.push("/settings/notifications");
                 }}
               >
-                🔔 Bildirim Ayarları
+                <HaWord label={"🔔 Bildirim Ayarları"}/>
               </button>
 
               {me.authed && isAdmin ? (
@@ -942,7 +944,7 @@ export default function Navbar() {
                     router.push("/admin");
                   }}
                 >
-                  🛠 Admin Panel
+                  <HaWord label={"🛠 Admin Panel"}/>
                 </button>
               ) : null}
             </div>
@@ -957,7 +959,7 @@ export default function Navbar() {
                       router.push("/profile");
                     }}
                   >
-                    Profil
+                    <HaWord label={"Profil"}/>
                   </button>
 
                   <button
@@ -967,7 +969,7 @@ export default function Navbar() {
                       logout();
                     }}
                   >
-                    Çıkış Yap
+                    <HaWord label={"Çıkış Yap"}/>
                   </button>
                 </>
               ) : (
@@ -978,13 +980,13 @@ export default function Navbar() {
                     goLogin();
                   }}
                 >
-                  Giriş Yap
+                  <HaWord label={"Giriş Yap"}/>
                 </button>
               )}
             </div>
 
             <div className="mt-6 text-xs text-black/55 dark:text-white/50">
-              HalApp • Dijital Toptancı Hali
+              <HaWord label={"HalApp • Dijital Toptancı Hali"}/>
             </div>
           </div>
         </div>

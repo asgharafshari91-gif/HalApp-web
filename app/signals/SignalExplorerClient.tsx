@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 import { useEffect, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabaseClient";
@@ -47,7 +49,7 @@ function LoginGate() {
             🌿
           </div>
           <h1 className="mt-6 text-4xl font-black tracking-tight">
-            HalApp Piyasa Zekası
+            <HaWord label={"HalApp Piyasa Zekası"}/>
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm font-semibold leading-relaxed text-zinc-500 dark:text-white/50">
             Ürünlere hangi şehirlerden ilgi geldiğini gör, ilan fiyatlarını
@@ -58,7 +60,7 @@ function LoginGate() {
             href="/auth?next=/signals"
             className="mt-6 inline-flex h-12 items-center justify-center rounded-2xl bg-emerald-500 px-8 text-sm font-black text-white hover:bg-emerald-600"
           >
-            Giriş Yap →
+            <HaWord label={"Giriş Yap →"}/>
           </a>
         </div>
       </div>
@@ -75,7 +77,7 @@ function KycGate() {
             🛡️
           </div>
           <h1 className="mt-6 text-4xl font-black tracking-tight">
-            KYC Onayı Gerekli
+            <HaWord label={"KYC Onayı Gerekli"}/>
           </h1>
           <p className="mx-auto mt-3 max-w-2xl text-sm font-semibold leading-relaxed text-zinc-500 dark:text-white/50">
             Market Intelligence verilerini görebilmek için hesabınızı
@@ -86,7 +88,7 @@ function KycGate() {
             href="/profile?kyc=required&next=/signals"
             className="mt-6 inline-flex h-12 items-center justify-center rounded-2xl bg-emerald-500 px-8 text-sm font-black text-white hover:bg-emerald-600"
           >
-            KYC Başvurusu Yap →
+            <HaWord label={"KYC Başvurusu Yap →"}/>
           </a>
         </div>
       </div>
@@ -118,11 +120,11 @@ function PaywallGate({
             <div className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
               <div>
                 <div className="text-xs font-black uppercase tracking-[0.22em] text-orange-600 dark:text-orange-300">
-                  Ücretsiz Deneme Sona Erdi
+                  <HaWord label={"Ücretsiz Deneme Sona Erdi"}/>
                 </div>
 
                 <h1 className="mt-3 text-4xl font-black tracking-tight">
-                  Market Intelligence Aylık Üyelik
+                  <HaWord label={"Market Intelligence Aylık Üyelik"}/>
                 </h1>
 
                 <p className="mt-3 max-w-3xl text-sm font-semibold leading-relaxed text-zinc-500 dark:text-white/50">
@@ -134,7 +136,7 @@ function PaywallGate({
 
               <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-5 py-4">
                 <div className="text-xs font-black uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                  Aylık Paket
+                  <HaWord label={"Aylık Paket"}/>
                 </div>
 
                 <div className="mt-1 text-3xl font-black text-zinc-950 dark:text-white">
@@ -175,7 +177,7 @@ function PaywallGate({
 
             <div className="rounded-[32px] border border-emerald-500/20 bg-emerald-500/10 p-6">
               <div className="text-xs font-black uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                Ödeme Sayfası
+                <HaWord label={"Ödeme Sayfası"}/>
               </div>
 
               <div className="mt-3 text-5xl font-black text-zinc-950 dark:text-white">
@@ -183,12 +185,12 @@ function PaywallGate({
               </div>
 
               <div className="mt-2 text-sm font-semibold text-zinc-500 dark:text-white/55">
-                Aylık Market Intelligence üyeliği
+                <HaWord label={"Aylık Market Intelligence üyeliği"}/>
               </div>
 
               <div className="mt-5 rounded-2xl bg-white/70 p-4 dark:bg-white/[0.06]">
                 <div className="text-xs font-black uppercase tracking-wide text-zinc-400 dark:text-white/35">
-                  Havale / EFT Açıklaması
+                  <HaWord label={"Havale / EFT Açıklaması"}/>
                 </div>
 
                 <div className="mt-2 rounded-xl bg-zinc-950 px-4 py-3 font-mono text-sm font-black text-white dark:bg-white dark:text-zinc-950">
@@ -231,14 +233,14 @@ function PaywallGate({
                       {bank.branch_name || bank.account_no || bank.note ? (
                         <div className="mt-3 grid gap-2 text-xs font-semibold text-zinc-500 dark:text-white/45">
                           {bank.branch_name ? (
-                            <div>Şube: {bank.branch_name}</div>
+                            <div><HaWord label={"Şube:"}/> {bank.branch_name}</div>
                           ) : null}
 
                           {bank.account_no ? (
-                            <div>Hesap No: {bank.account_no}</div>
+                            <div><HaWord label={"Hesap No:"}/> {bank.account_no}</div>
                           ) : null}
 
-                          {bank.note ? <div>Not: {bank.note}</div> : null}
+                          {bank.note ? <div><HaWord label={"Not:"}/> {bank.note}</div> : null}
                         </div>
                       ) : null}
                     </div>
@@ -254,19 +256,19 @@ function PaywallGate({
               {pendingPayment ? (
                 <div className="mt-5 rounded-2xl border border-yellow-500/20 bg-yellow-500/10 p-4">
                   <div className="text-xs font-black uppercase tracking-wide text-yellow-700 dark:text-yellow-300">
-                    Ödeme Bekleniyor
+                    <HaWord label={"Ödeme Bekleniyor"}/>
                   </div>
 
                   <div className="mt-2 text-sm font-black text-zinc-950 dark:text-white">
-                    Bildirim alındı, admin onayı bekleniyor.
+                    <HaWord label={"Bildirim alındı, admin onayı bekleniyor."}/>
                   </div>
 
                   <div className="mt-2 text-xs font-semibold text-zinc-500 dark:text-white/50">
-                    Sipariş kodu: {pendingPayment.order_code || "Beklemede"}
+                    <HaWord label={"Sipariş kodu:"}/> {pendingPayment.order_code || "Beklemede"}
                   </div>
 
                   <div className="mt-1 text-xs font-semibold text-zinc-500 dark:text-white/50">
-                    Durum: {pendingPayment.status || "pending"}
+                    <HaWord label={"Durum:"}/> {pendingPayment.status || "pending"}
                   </div>
                 </div>
               ) : null}
@@ -310,7 +312,7 @@ export default function SignalExplorerClient() {
     return () => data.subscription.unsubscribe();
   }, []);
   return user === undefined ? (
-    <p className="p-10">Oturum kontrol ediliyor…</p>
+    <p className="p-10"><HaWord label={"Oturum kontrol ediliyor…"}/></p>
   ) : user ? (
     <Desk key={user.id} user={user} />
   ) : (
@@ -523,11 +525,11 @@ function Desk({ user }: { user: User }) {
       <main className="p-10">
         {err}{" "}
         <button className="underline" onClick={() => setTick(tick + 1)}>
-          Tekrar dene
+          <HaWord label={"Tekrar dene"}/>
         </button>
       </main>
     );
-  if (!d) return <p className="p-10">Piyasa özeti hazırlanıyor…</p>;
+  if (!d) return <p className="p-10"><HaWord label={"Piyasa özeti hazırlanıyor…"}/></p>;
   if (d.access === "kyc") return <KycGate />;
   if (d.access === "pay")
     return (
@@ -545,7 +547,7 @@ function Desk({ user }: { user: User }) {
   if (!d.at)
     return (
       <p className="p-10">
-        Bu hesapla erişim sağlanamıyor. <a href="/support">Destek</a>
+        <HaWord label={"Bu hesapla erişim sağlanamıyor."}/> <a href="/support"><HaWord label={"Destek"}/></a>
       </p>
     );
   const peak = Math.max(1, ...d.series.map((x) => x.n));
@@ -557,9 +559,9 @@ function Desk({ user }: { user: User }) {
     return (
       <section>
         <h2>{title}</h2>
-        <small>Seçerek filtrele · en fazla 20 sonuç</small>
+        <small><HaWord label={"Seçerek filtrele · en fazla 20 sonuç"}/></small>
         {!rows?.length ? (
-          <p>Kayıt yok</p>
+          <p><HaWord label={"Kayıt yok"}/></p>
         ) : (
           rows.map((r) => (
             <button
@@ -575,7 +577,7 @@ function Desk({ user }: { user: User }) {
               </span>
               <b>{number(r.n)}</b>
               <small>
-                Önce {number(r.prev)} · {change(r.n, r.prev)}
+                <HaWord label={"Önce"}/> {number(r.prev)} · {change(r.n, r.prev)}
               </small>
             </button>
           ))
@@ -591,9 +593,9 @@ function Desk({ user }: { user: User }) {
             <ChartNoAxesCombined size={18} /> HALAPP &nbsp; / &nbsp; MARKET
             INTELLIGENCE
           </div>
-          <h1>Piyasa Zekası</h1>
+          <h1><HaWord label={"Piyasa Zekası"}/></h1>
           <p>
-            {stamp(d.at)} TSİ ·{" "}
+            {stamp(d.at)} <HaWord label={"TSİ ·"}/>{" "}
             {d.access === "trial" ? "Deneme erişimi" : "Üye raporu"}
           </p>
         </div>
@@ -657,14 +659,14 @@ function Desk({ user }: { user: User }) {
           <option value="gps">GPS</option>
           <option value="ip">IP · yaklaşık</option>
         </select>
-        <button onClick={() => setQ(initial)}>Sıfırla</button>
+        <button onClick={() => setQ(initial)}><HaWord label={"Sıfırla"}/></button>
       </div>
       {busy &&
       (d.product !== q.product ||
         d.city !== q.city ||
         d.days !== q.days ||
         d.source !== q.source_filter) ? (
-        <p role="status">Veriler güncelleniyor…</p>
+        <p role="status"><HaWord label={"Veriler güncelleniyor…"}/></p>
       ) : (
         <>
           <div className="mi-tabs">
@@ -727,7 +729,7 @@ function Desk({ user }: { user: User }) {
               <section>
                 <h2>{q.days === 1 ? "Saatlik ilgi" : "Günlük ilgi"}</h2>
                 <small>
-                  {d.gps} GPS kaydı ·{" "}
+                  {d.gps} <HaWord label={"GPS kaydı ·"}/>{" "}
                   {d.last
                     ? "Son görüntüleme " + stamp(d.last)
                     : "Bu dönemde kayıt yok"}
@@ -749,7 +751,7 @@ function Desk({ user }: { user: User }) {
                 </div>
                 <div className="mi-range">
                   <small>{stamp(d.series[0].a)}</small>
-                  <small>{stamp(d.at)} TSİ</small>
+                  <small>{stamp(d.at)} <HaWord label={"TSİ"}/></small>
                 </div>
               </section>
               <div className="mi-pair">
@@ -759,14 +761,14 @@ function Desk({ user }: { user: User }) {
             </>
           ) : tab === 1 ? (
             <section>
-              <h2>Aktif satış ilanları · TL</h2>
+              <h2><HaWord label={"Aktif satış ilanları · TL"}/></h2>
               <p>
                 Yalnızca ürün filtresi geçerli. Tüm şehirlerdeki güncel ilan
                 fiyatlarıdır. Medyan, sıralı fiyatların ortasındaki değerdir. En
                 fazla 30 grup gösterilir.
               </p>
               {!d.prices?.length ? (
-                <p>Bu ürün için fiyatı ve birimi belirtilmiş aktif ilan yok.</p>
+                <p><HaWord label={"Bu ürün için fiyatı ve birimi belirtilmiş aktif ilan yok."}/></p>
               ) : (
                 d.prices.map((p) => (
                   <div className="mi-price" key={p.prod + p.unit}>
@@ -779,19 +781,19 @@ function Desk({ user }: { user: User }) {
                       </a>{" "}
                       / {p.unit}
                       <small>
-                        {p.n} ilan {p.n < 3 ? "· Az veri" : ""}
+                        {p.n} <HaWord label={"ilan"}/> {p.n < 3 ? "· Az veri" : ""}
                       </small>
                     </b>
                     <span>
-                      <small>En düşük</small>
+                      <small><HaWord label={"En düşük"}/></small>
                       {number(p.lo)}
                     </span>
                     <b>
-                      <small>Medyan</small>
+                      <small><HaWord label={"Medyan"}/></small>
                       {number(p.med)}
                     </b>
                     <span>
-                      <small>En yüksek</small>
+                      <small><HaWord label={"En yüksek"}/></small>
                       {number(p.hi)}
                     </span>
                   </div>
@@ -800,7 +802,7 @@ function Desk({ user }: { user: User }) {
             </section>
           ) : (
             <section>
-              <h2>İlan nereden görüntülendi?</h2>
+              <h2><HaWord label={"İlan nereden görüntülendi?"}/></h2>
               <CityMap
                 rows={d.cities || []}
                 choose={(city) => setQ({ ...q, city })}
@@ -810,7 +812,7 @@ function Desk({ user }: { user: User }) {
                 konumu yaklaşık olabilir.
               </p>
               {!d.routes?.length ? (
-                <p>Şehir bilgisi olan kayıt yok.</p>
+                <p><HaWord label={"Şehir bilgisi olan kayıt yok."}/></p>
               ) : (
                 d.routes.map((r, i) => (
                   <div className="mi-rank" key={i}>
@@ -818,14 +820,14 @@ function Desk({ user }: { user: User }) {
                     <span>
                       {r.origin} → {r.place}
                     </span>
-                    <small>{r.n} görüntüleme</small>
+                    <small>{r.n} <HaWord label={"görüntüleme"}/></small>
                   </div>
                 ))
               )}
             </section>
           )}
           <details>
-            <summary>Veriler nasıl hesaplanıyor?</summary>
+            <summary><HaWord label={"Veriler nasıl hesaplanıyor?"}/></summary>
             <p>
               HalApp, seçili süreyi hemen önceki eşit süreyle karşılaştırır.
               Önceki sayı 5 altındaysa yüzde gösterilmez. Farklı üyeler, giriş

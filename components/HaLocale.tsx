@@ -1,0 +1,22 @@
+"use client"
+import {createContext,useContext,useEffect,useState,type ReactNode} from "react"
+import dictionary from "./haWords.json"
+const names={tr:"Türkçe",en:"English",ar:"العربية",ru:"Русский"}
+type Locale=keyof typeof names
+const Lang=createContext<Locale>("tr")
+export function HaWord({label}:{label:string}){
+ const lang=useContext(Lang)
+ if(lang==="tr")return <>{label}</>
+ const text=(dictionary as Record<string,string>)[label]?.split("|")[{en:0,ar:1,ru:2}[lang]]
+ return <>{text||label}</>
+}
+export function HaLocale({children}:{children:ReactNode}){
+ const [lang,set]=useState<Locale>("tr")
+ useEffect(()=>{try{const l=localStorage.getItem("halapp.lang");if(l&&Object.hasOwn(names,l))set(l as Locale)}catch{}},[])
+ useEffect(()=>{const root=document.documentElement;root.lang=lang;root.dir=lang==="ar"?"rtl":"ltr"},[lang])
+ return <Lang.Provider value={lang}>
+ <div className="mx-auto flex max-w-6xl justify-end px-4 py-1">
+ <select aria-label="Dil / Language / اللغة / Язык" className="rounded-lg border border-emerald-700/20 bg-white px-3 py-1.5 text-sm font-medium text-emerald-900 dark:bg-zinc-900 dark:text-emerald-100" value={lang} onChange={e=>{const value=e.target.value as Locale;set(value);try{localStorage.setItem("halapp.lang",value)}catch{}}}>
+ {Object.entries(names).map(([id,title])=><option key={id} value={id}>{title}</option>)}
+ </select></div>{children}</Lang.Provider>
+}

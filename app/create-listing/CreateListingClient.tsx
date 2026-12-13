@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -575,15 +577,15 @@ export default function CreateListingClient() {
 
           <div className="relative z-10">
             <div className="inline-flex items-center rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-xs font-black uppercase tracking-[0.25em] text-emerald-600">
-              HALAPP MARKET INTELLIGENCE
+              <HaWord label={"HALAPP MARKET INTELLIGENCE"}/>
             </div>
 
             <h1 className="mt-5 max-w-4xl text-5xl font-black tracking-tight text-zinc-950 dark:text-white">
-              Akıllı İlan Oluştur
+              <HaWord label={"Akıllı İlan Oluştur"}/>
             </h1>
 
             <p className="mt-4 max-w-3xl text-lg leading-relaxed text-zinc-600 dark:text-white/60">
-              Ürününü listeden seç, adresi JSON verisinden doldur, ilanını yayınla ve vitrine çıkar.
+              <HaWord label={"Ürününü listeden seç, adresi JSON verisinden doldur, ilanını yayınla ve vitrine çıkar."}/>
             </p>
 
             <div className="mt-8 grid gap-4 md:grid-cols-4">
@@ -662,7 +664,7 @@ export default function CreateListingClient() {
 
               <div className="mt-6 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-5">
                 <div className="text-xs font-black uppercase tracking-[0.2em] text-emerald-600">
-                  FİYAT ANALİZİ
+                  <HaWord label={"FİYAT ANALİZİ"}/>
                 </div>
                 <div className={`mt-2 text-lg font-black ${priceAnalysis.color}`}>
                   {priceAnalysis.label}
@@ -674,12 +676,12 @@ export default function CreateListingClient() {
               <div className="flex items-center justify-between gap-4">
                 <SectionHead eyebrow="MEDYA" title="Fotoğraf & Video" />
                 <div className="rounded-2xl bg-emerald-500/10 px-4 py-2 text-sm font-black text-emerald-600">
-                  {mediaFiles.length} Dosya
+                  {mediaFiles.length} <HaWord label={"Dosya"}/>
                 </div>
               </div>
 
               <p className="mt-3 text-sm font-semibold text-zinc-500">
-                Kapak seçtiğin medya ilanın ana görseli olur.
+                <HaWord label={"Kapak seçtiğin medya ilanın ana görseli olur."}/>
               </p>
 
               <div
@@ -700,11 +702,11 @@ export default function CreateListingClient() {
                 }`}
               >
                 <div className="text-6xl">📸</div>
-                <h3 className="mt-4 text-2xl font-black">Dosyaları buraya sürükle</h3>
-                <p className="mt-2 text-sm font-semibold text-zinc-500">JPG, PNG, WEBP, MP4</p>
+                <h3 className="mt-4 text-2xl font-black"><HaWord label={"Dosyaları buraya sürükle"}/></h3>
+                <p className="mt-2 text-sm font-semibold text-zinc-500"><HaWord label={"JPG, PNG, WEBP, MP4"}/></p>
 
                 <label className="mt-6 inline-flex cursor-pointer rounded-2xl bg-emerald-500 px-6 py-3 font-black text-white">
-                  Dosya Seç
+                  <HaWord label={"Dosya Seç"}/>
                   <input
                     type="file"
                     accept="image/*,video/*"
@@ -740,7 +742,7 @@ export default function CreateListingClient() {
 
                           {isCover && (
                             <div className="absolute left-3 top-3 rounded-full bg-emerald-500 px-4 py-2 text-xs font-black text-white">
-                              👑 Kapak
+                              <HaWord label={"👑 Kapak"}/>
                             </div>
                           )}
                         </div>
@@ -748,15 +750,15 @@ export default function CreateListingClient() {
                         <div className="p-4">
                           <div className="truncate font-black">{file.name}</div>
                           <div className="mt-1 text-xs font-semibold text-zinc-500">
-                            {(file.size / 1024 / 1024).toFixed(2)} MB
+                            {(file.size / 1024 / 1024).toFixed(2)} <HaWord label={"MB"}/>
                           </div>
 
                           <div className="mt-4 flex gap-2">
                             <button type="button" onClick={() => setCoverIndex(index)} className="flex-1 rounded-xl bg-emerald-500 py-2 text-xs font-black text-white">
-                              Kapak Yap
+                              <HaWord label={"Kapak Yap"}/>
                             </button>
                             <button type="button" onClick={() => removeMedia(index)} className="rounded-xl bg-red-500 px-4 py-2 text-xs font-black text-white">
-                              Sil
+                              <HaWord label={"Sil"}/>
                             </button>
                           </div>
                         </div>
@@ -771,16 +773,16 @@ export default function CreateListingClient() {
               <SectionHead eyebrow="HALAPP AI" title="Yapay Zeka Yardımcısı" />
 
               <p className="mt-3 text-sm font-semibold text-zinc-500">
-                Başlık ve açıklamayı tek tıkla profesyonel hale getir.
+                <HaWord label={"Başlık ve açıklamayı tek tıkla profesyonel hale getir."}/>
               </p>
 
               <div className="mt-6 flex flex-wrap gap-3">
                 <button type="button" onClick={generateAITitle} className="rounded-2xl bg-emerald-500 px-5 py-3 font-black text-white">
-                  ✨ AI Başlık Oluştur
+                  <HaWord label={"✨ AI Başlık Oluştur"}/>
                 </button>
 
                 <button type="button" onClick={generateAIDescription} className="rounded-2xl border border-emerald-500 px-5 py-3 font-black text-emerald-600">
-                  🤖 AI Açıklama Oluştur
+                  <HaWord label={"🤖 AI Açıklama Oluştur"}/>
                 </button>
               </div>
             </section>
@@ -819,7 +821,7 @@ export default function CreateListingClient() {
 
               <div className="p-6">
                 <div className="text-xs font-black tracking-[0.2em] text-emerald-600">
-                  CANLI ÖNİZLEME
+                  <HaWord label={"CANLI ÖNİZLEME"}/>
                 </div>
 
                 <h3 className="mt-3 text-2xl font-black">
@@ -845,12 +847,12 @@ export default function CreateListingClient() {
                 <div className="mt-5 flex flex-wrap gap-2">
                   {form.cold_chain && (
                     <span className="rounded-full bg-blue-500/10 px-3 py-2 text-xs font-black text-blue-600">
-                      ❄️ Soğuk Zincir
+                      <HaWord label={"❄️ Soğuk Zincir"}/>
                     </span>
                   )}
                   {form.transport_included && (
                     <span className="rounded-full bg-orange-500/10 px-3 py-2 text-xs font-black text-orange-600">
-                      🚚 Nakliye Dahil
+                      <HaWord label={"🚚 Nakliye Dahil"}/>
                     </span>
                   )}
                 </div>
@@ -871,7 +873,7 @@ export default function CreateListingClient() {
               <SectionHead eyebrow="GELİR MOTORU" title="İlanını Öne Çıkar" />
 
               <p className="mt-3 text-sm font-semibold text-zinc-600 dark:text-white/60">
-                Premium paketlerle daha fazla görüntülenme, daha fazla mesaj ve daha fazla satış.
+                <HaWord label={"Premium paketlerle daha fazla görüntülenme, daha fazla mesaj ve daha fazla satış."}/>
               </p>
 
               <div className="mt-6 space-y-4">
@@ -910,7 +912,7 @@ export default function CreateListingClient() {
               </button>
 
               <p className="mt-4 text-center text-xs font-semibold text-zinc-500">
-                Yayınlandıktan sonra ilanını premium paketlerle öne çıkarabilirsin.
+                <HaWord label={"Yayınlandıktan sonra ilanını premium paketlerle öne çıkarabilirsin."}/>
               </p>
             </section>
           </div>

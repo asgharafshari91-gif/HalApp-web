@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -1004,7 +1006,7 @@ export default function ProfileClient() {
   if (loading || !profile) {
     return (
       <div className="rounded-[28px] border border-black/10 bg-white/80 p-6 dark:border-white/10 dark:bg-white/[0.04]">
-        Yükleniyor…
+        <HaWord label={"Yükleniyor…"}/>
       </div>
     );
   }
@@ -1080,9 +1082,9 @@ export default function ProfileClient() {
               <div className="mt-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
-                    <div className="text-sm font-black text-black/80 dark:text-white/85">Profil Tamamlanma</div>
+                    <div className="text-sm font-black text-black/80 dark:text-white/85"><HaWord label={"Profil Tamamlanma"}/></div>
                     <div className="mt-1 text-xs font-semibold text-black/55 dark:text-white/55">
-                      Güvenli ticaret için profil bilgilerini eksiksiz tamamla.
+                      <HaWord label={"Güvenli ticaret için profil bilgilerini eksiksiz tamamla."}/>
                     </div>
                   </div>
 
@@ -1125,9 +1127,9 @@ export default function ProfileClient() {
                         }}
                         className="w-full rounded-2xl px-3 py-2 text-left text-sm font-extrabold text-black/80 hover:bg-black/5 dark:text-white/80 dark:hover:bg-white/5"
                       >
-                        Sorun Bildir
+                        <HaWord label={"Sorun Bildir"}/>
                         <div className="text-xs font-semibold text-black/50 dark:text-white/50">
-                          Şikayet / spam / uygunsuz içerik
+                          <HaWord label={"Şikayet / spam / uygunsuz içerik"}/>
                         </div>
                       </button>
                     </div>
@@ -1142,7 +1144,7 @@ export default function ProfileClient() {
                   onClick={startEdit}
                   className="rounded-2xl border border-black/10 bg-black/5 px-4 py-2 text-sm font-extrabold transition hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
                 >
-                  Profili Düzenle
+                  <HaWord label={"Profili Düzenle"}/>
                 </button>
               ) : (
                 <>
@@ -1150,7 +1152,7 @@ export default function ProfileClient() {
                     onClick={cancelEdit}
                     className="rounded-2xl border border-black/10 bg-white/80 px-4 py-2 text-sm font-extrabold text-black/70 transition hover:bg-white dark:border-white/10 dark:bg-black/30 dark:text-white/75 dark:hover:bg-black/20"
                   >
-                    İptal
+                    <HaWord label={"İptal"}/>
                   </button>
 
                   <button
@@ -1170,16 +1172,16 @@ export default function ProfileClient() {
                 onClick={() => router.back()}
                 className="rounded-2xl border border-black/10 bg-black/5 px-4 py-2 text-sm font-extrabold transition hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
               >
-                Geri
+                <HaWord label={"Geri"}/>
               </button>
             )}
           </div>
         </div>
       </div>
       <div className="rounded-[28px] border border-black/10 bg-white/80 p-6 dark:border-white/10 dark:bg-white/[0.04]">
-        <div className="text-lg font-black">Hesap Tipi</div>
+        <div className="text-lg font-black"><HaWord label={"Hesap Tipi"}/></div>
         <div className="mt-1 text-sm text-black/60 dark:text-white/60">
-          Satıcı/Alıcı ve Bireysel/Kurumsal seçimi, ilan ve güven seviyeni etkiler.
+          <HaWord label={"Satıcı/Alıcı ve Bireysel/Kurumsal seçimi, ilan ve güven seviyeni etkiler."}/>
         </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -1202,7 +1204,7 @@ export default function ProfileClient() {
 
       <div className="rounded-[28px] border border-black/10 bg-white/80 p-6 dark:border-white/10 dark:bg-white/[0.04]">
         <div className="text-lg font-black">Kimlik & İletişim</div>
-        <div className="mt-1 text-sm text-black/60 dark:text-white/60">Profilin güveni için temel bilgiler.</div>
+        <div className="mt-1 text-sm text-black/60 dark:text-white/60"><HaWord label={"Profilin güveni için temel bilgiler."}/></div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Field label="Ad Soyad" hint="Bireysel hesaplarda zorunlu.">
@@ -1224,16 +1226,16 @@ export default function ProfileClient() {
       </div>
 
       <div className="rounded-[28px] border border-black/10 bg-white/80 p-6 dark:border-white/10 dark:bg-white/[0.04]">
-        <div className="text-lg font-black">Adres</div>
+        <div className="text-lg font-black"><HaWord label={"Adres"}/></div>
         <div className="mt-1 text-sm text-black/60 dark:text-white/60">
-          İl/İlçe/Mahalle Seçin <b>/</b> Açık adres zorunlu.
+          <HaWord label={"İl/İlçe/Mahalle Seçin"}/> <b>/</b> <HaWord label={"Açık adres zorunlu."}/>
         </div>
 
         {locError ? (
           <div className="mt-3 rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm text-black/70 dark:text-white/70">
-            <b>Konum listesi yüklenemedi:</b> {locError}
+            <b><HaWord label={"Konum listesi yüklenemedi:"}/></b> {locError}
             <div className="mt-1 text-xs opacity-80">
-              Dosya yolu: <b>public/locations.json</b> olmalı.
+              <HaWord label={"Dosya yolu:"}/> <b><HaWord label={"public/locations.json"}/></b> <HaWord label={"olmalı."}/>
             </div>
           </div>
         ) : null}
@@ -1311,8 +1313,8 @@ export default function ProfileClient() {
 
       {accountType === "corporate" ? (
         <div className="rounded-[28px] border border-black/10 bg-white/80 p-6 dark:border-white/10 dark:bg-white/[0.04]">
-          <div className="text-lg font-black">Kurumsal Bilgiler</div>
-          <div className="mt-1 text-sm text-black/60 dark:text-white/60">Kurumsal hesap için vergi bilgileri zorunlu.</div>
+          <div className="text-lg font-black"><HaWord label={"Kurumsal Bilgiler"}/></div>
+          <div className="mt-1 text-sm text-black/60 dark:text-white/60"><HaWord label={"Kurumsal hesap için vergi bilgileri zorunlu."}/></div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <Field label="Vergi Dairesi">
@@ -1325,14 +1327,14 @@ export default function ProfileClient() {
           </div>
 
           <div className="mt-4 rounded-2xl border border-amber-500/20 bg-amber-500/5 p-4 text-sm text-black/70 dark:text-white/70">
-            Kurumsal KYC’de ayrıca <b>Ticaret Sicil</b>, <b>Vergi Levhası</b>, <b>Faaliyet Belgesi</b>,{" "}
-            <b>İmza Sirküleri</b> zorunludur.
+            <HaWord label={"Kurumsal KYC’de ayrıca"}/> <b><HaWord label={"Ticaret Sicil"}/></b>, <b><HaWord label={"Vergi Levhası"}/></b>, <b><HaWord label={"Faaliyet Belgesi"}/></b>,{" "}
+            <b><HaWord label={"İmza Sirküleri"}/></b> <HaWord label={"zorunludur."}/>
           </div>
         </div>
       ) : null}
 
       <div className="rounded-[28px] border border-black/10 bg-white/80 p-6 dark:border-white/10 dark:bg-white/[0.04]">
-        <div className="text-lg font-black">KVKK Aydınlatma Metni</div>
+        <div className="text-lg font-black"><HaWord label={"KVKK Aydınlatma Metni"}/></div>
 
         <div className="mt-2 text-sm leading-6 text-black/65 dark:text-white/65">
           HalApp; platform güvenliği, ilan yayınlama, kullanıcı doğrulama, mesajlaşma ve destek süreçleri için
@@ -1349,7 +1351,7 @@ export default function ProfileClient() {
           />
 
           <span className="text-sm font-extrabold text-black/75 dark:text-white/75">
-            KVKK metnini okudum ve kabul ediyorum. (Zorunlu)
+            <HaWord label={"KVKK metnini okudum ve kabul ediyorum. (Zorunlu)"}/>
           </span>
         </label>
       </div>
@@ -1358,7 +1360,7 @@ export default function ProfileClient() {
         <div className="rounded-[28px] border border-black/10 bg-white/80 p-6 dark:border-white/10 dark:bg-white/[0.04]">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <div className="text-lg font-black">KYC (Kimlik Doğrulama)</div>
+              <div className="text-lg font-black"><HaWord label={"KYC (Kimlik Doğrulama)"}/></div>
               <div className="mt-1 text-sm text-black/60 dark:text-white/60">
                 {profile.verified || kycStatus === "approved"
                   ? "KYC onaylandı. Belgeler kilitli."
@@ -1380,7 +1382,7 @@ export default function ProfileClient() {
                   onClick={restartKycIfRejected}
                   className="rounded-2xl border border-black/10 bg-black/5 px-4 py-2 text-sm font-extrabold transition hover:bg-black/10 dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
                 >
-                  Tekrar Başlat
+                  <HaWord label={"Tekrar Başlat"}/>
                 </button>
               ) : null}
             </div>
@@ -1388,7 +1390,7 @@ export default function ProfileClient() {
 
           {kycStatus === "rejected" && (profile.kyc_comment || profile.kyc_note) ? (
             <div className="mt-4 rounded-2xl border border-rose-500/25 bg-rose-500/5 p-4">
-              <div className="text-sm font-black text-rose-700 dark:text-rose-200">Red Sebebi</div>
+              <div className="text-sm font-black text-rose-700 dark:text-rose-200"><HaWord label={"Red Sebebi"}/></div>
               <div className="mt-2 whitespace-pre-wrap text-sm font-semibold text-black/70 dark:text-white/70">
                 {profile.kyc_comment || profile.kyc_note}
               </div>
@@ -1493,7 +1495,7 @@ export default function ProfileClient() {
 
             {kycStatus === "pending" ? (
               <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/5 px-4 py-3 text-sm font-semibold text-black/70 dark:text-white/70">
-                İnceleme aşamasında. Sonuçlanınca durum otomatik güncellenecek.
+                <HaWord label={"İnceleme aşamasında. Sonuçlanınca durum otomatik güncellenecek."}/>
               </div>
             ) : null}
           </div>
@@ -1514,12 +1516,12 @@ export default function ProfileClient() {
           </button>
         ) : (
           <div className="rounded-2xl border border-black/10 bg-black/5 px-4 py-3 text-sm font-semibold text-black/65 dark:border-white/10 dark:bg-white/5 dark:text-white/65">
-            Profil kilitli. Güncellemek için <b>“Profili Düzenle”</b> butonuna bas.
+            <HaWord label={"Profil kilitli. Güncellemek için"}/> <b><HaWord label={"“Profili Düzenle”"}/></b> <HaWord label={"butonuna bas."}/>
           </div>
         )
       ) : (
         <div className="rounded-2xl border border-black/10 bg-black/5 px-4 py-3 text-sm font-semibold text-black/65 dark:border-white/10 dark:bg-white/5 dark:text-white/65">
-          Bu sayfa görüntüleme modunda. Düzenleme ve KYC yalnızca kendi profilinde yapılır.
+          <HaWord label={"Bu sayfa görüntüleme modunda. Düzenleme ve KYC yalnızca kendi profilinde yapılır."}/>
         </div>
       )}
     </div>

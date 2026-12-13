@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import { useEffect, useState } from "react";
 import { X, Download } from "lucide-react";
@@ -33,9 +35,9 @@ export default function MobileWebNotice() {
           className="flex min-h-11 flex-1 items-center justify-between gap-2 text-xs font-bold"
           href={PLAY_STORE}
         >
-          <span>Android uygulamasını indir</span>
+          <span><HaWord label={"Android uygulamasını indir"}/></span>
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#dbf89d] px-3 py-2.5 text-[#123729]">
-            <Download size={15} aria-hidden /> Google Play
+            <Download size={15} aria-hidden /> <HaWord label={"Google Play"}/>
           </span>
         </a>
         <button

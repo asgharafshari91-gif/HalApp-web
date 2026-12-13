@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as d3 from "d3";
@@ -441,7 +443,7 @@ function LastSignalCard({
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-xs font-black text-cyan-100">
             <span className="h-2 w-2 animate-pulse rounded-full bg-cyan-300 shadow-[0_0_14px_rgba(103,232,249,.9)]" />
-            SON SİNYAL
+            <HaWord label={"SON SİNYAL"}/>
           </div>
 
           <div className="mt-1 truncate text-3xl font-black leading-none text-white">
@@ -471,7 +473,7 @@ function LastSignalCard({
             </span>
 
             <span className="ml-auto text-cyan-100/80 transition group-hover:translate-x-0.5">
-              Aç →
+              <HaWord label={"Aç →"}/>
             </span>
           </div>
         </div>
@@ -975,15 +977,15 @@ mapLayer
   <div>
     <div className="inline-flex items-center gap-2 rounded-full border border-emerald-300/20 bg-emerald-300/10 px-4 py-2 text-xs font-black text-emerald-100">
       <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-emerald-300 shadow-[0_0_18px_rgba(110,231,183,.9)]" />
-      CANLI TÜRKİYE HARİTASI
+      <HaWord label={"CANLI TÜRKİYE HARİTASI"}/>
     </div>
 
     <h2 className="mt-5 max-w-4xl text-[34px] font-black leading-[1.03] tracking-[-0.055em] text-white sm:text-5xl lg:text-[64px]">
-      Türkiye’nin{" "}
+      <HaWord label={"Türkiye’nin"}/>{" "}
       <span className="bg-gradient-to-r from-emerald-200 via-lime-200 to-emerald-100 bg-clip-text text-transparent">
-        hal hareketi
+        <HaWord label={"hal hareketi"}/>
       </span>{" "}
-      anlık burada.
+      <HaWord label={"anlık burada."}/>
     </h2>
 
     <p className="mt-4 max-w-3xl text-base font-medium leading-relaxed text-white/76">
@@ -999,11 +1001,11 @@ mapLayer
       className="inline-flex h-14 items-center justify-center rounded-2xl border border-white/10 bg-[#071713] px-6 text-sm font-black text-white shadow-[0_18px_70px_rgba(0,0,0,.22)] transition hover:bg-[#0b211b]"
     >
       <span className="mr-2 h-2.5 w-2.5 rounded-full bg-emerald-300 shadow-[0_0_16px_rgba(110,231,183,.9)]" />
-      Canlı Veriyi Yenile ↻
+      <HaWord label={"Canlı Veriyi Yenile ↻"}/>
     </button>
 
     <div className="rounded-2xl border border-white/10 bg-[#071713] px-5 py-3 text-xs font-bold text-white/62">
-      Son güncelleme:
+      <HaWord label={"Son güncelleme:"}/>
       <span className="ml-2 font-black text-white">
         {lastRefresh || "yükleniyor"}
       </span>
@@ -1037,14 +1039,14 @@ mapLayer
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_20%,rgba(52,211,153,.18),transparent_26%),radial-gradient(circle_at_78%_62%,rgba(45,212,191,.12),transparent_32%)]" />
 
             <div className="absolute left-4 top-4 z-30 rounded-2xl border border-white/10 bg-black/60 px-4 py-3 text-sm font-black text-white backdrop-blur-xl sm:left-5 sm:top-5">
-              CANLI TÜRKİYE HARİTASI
+              <HaWord label={"CANLI TÜRKİYE HARİTASI"}/>
 
               <div className="mt-3 flex flex-wrap gap-3 text-xs font-semibold text-white/78">
-                <span>🟢 Düşük</span>
-                <span>🟡 Orta</span>
-                <span>🟠 Yüksek</span>
-                <span>🔴 Çok Yüksek</span>
-                <span className="text-cyan-200">● GPS Sinyal</span>
+                <span><HaWord label={"🟢 Düşük"}/></span>
+                <span><HaWord label={"🟡 Orta"}/></span>
+                <span><HaWord label={"🟠 Yüksek"}/></span>
+                <span><HaWord label={"🔴 Çok Yüksek"}/></span>
+                <span className="text-cyan-200"><HaWord label={"● GPS Sinyal"}/></span>
               </div>
             </div>
 
@@ -1065,7 +1067,7 @@ mapLayer
             {!mapReady && (
               <div className="absolute inset-0 z-30 flex items-center justify-center">
                 <div className="rounded-2xl border border-white/10 bg-black/70 px-5 py-4 text-sm font-black text-white backdrop-blur-xl">
-                  Türkiye haritası yükleniyor...
+                  <HaWord label={"Türkiye haritası yükleniyor..."}/>
                 </div>
               </div>
             )}
@@ -1084,52 +1086,52 @@ mapLayer
                   <div className="truncate text-base font-black">{tooltip.city}</div>
 
                   <span className="rounded-full bg-emerald-400/12 px-2 py-1 text-[10px] font-black text-emerald-200">
-                    LIVE
+                    <HaWord label={"LIVE"}/>
                   </span>
                 </div>
 
                 <div className="mt-3 grid grid-cols-2 gap-2 text-center">
                   <div className="rounded-xl bg-white/10 p-2">
                     <div className="text-lg font-black">{tooltip.signals}</div>
-                    <div className="text-[10px] font-bold text-white/55">24s Sinyal</div>
+                    <div className="text-[10px] font-bold text-white/55"><HaWord label={"24s Sinyal"}/></div>
                   </div>
 
                   <div className="rounded-xl bg-emerald-400/12 p-2">
                     <div className="text-lg font-black text-emerald-200">
                       {tooltip.recentSignals}
                     </div>
-                    <div className="text-[10px] font-bold text-white/55">5dk</div>
+                    <div className="text-[10px] font-bold text-white/55"><HaWord label={"5dk"}/></div>
                   </div>
 
                   <div className="rounded-xl bg-cyan-400/12 p-2">
                     <div className="text-lg font-black text-cyan-200">
                       {tooltip.gpsSignals}
                     </div>
-                    <div className="text-[10px] font-bold text-white/55">GPS</div>
+                    <div className="text-[10px] font-bold text-white/55"><HaWord label={"GPS"}/></div>
                   </div>
 
                   <div className="rounded-xl bg-orange-400/12 p-2">
                     <div className="text-lg font-black text-orange-200">
                       {tooltip.ipSignals}
                     </div>
-                    <div className="text-[10px] font-bold text-white/55">IP</div>
+                    <div className="text-[10px] font-bold text-white/55"><HaWord label={"IP"}/></div>
                   </div>
                 </div>
               </div>
             )}
 
             <div className="absolute bottom-4 left-4 z-30 rounded-2xl border border-white/10 bg-black/60 px-4 py-3 text-sm font-semibold text-white backdrop-blur-xl sm:bottom-5 sm:left-5">
-              <div className="font-black">81 il kapsanıyor</div>
+              <div className="font-black"><HaWord label={"81 il kapsanıyor"}/></div>
               <div className="mt-1 text-xs text-white/65">
-                Gerçek zamanlı izleniyor
+                <HaWord label={"Gerçek zamanlı izleniyor"}/>
               </div>
             </div>
 
             <div className="absolute bottom-4 right-4 z-30 hidden max-w-[390px] rounded-2xl border border-white/10 bg-black/60 px-4 py-3 text-xs font-semibold leading-relaxed text-white/78 backdrop-blur-xl sm:bottom-5 sm:right-5 sm:block">
-              <span className="text-emerald-200">● GPS doğruluğu</span> olan
+              <span className="text-emerald-200"><HaWord label={"● GPS doğruluğu"}/></span> olan
               sinyaller turkuaz renkte gösterilir.
               <br />
-              <span className="text-yellow-200">● IP tabanlı</span> sinyaller
+              <span className="text-yellow-200"><HaWord label={"● IP tabanlı"}/></span> sinyaller
               yoğunluğa göre renklendirilir.
             </div>
           </div>
@@ -1139,11 +1141,11 @@ mapLayer
           <div className="rounded-[26px] border border-white/10 bg-[#061512] p-5">
             <div className="flex items-center justify-between gap-3">
               <div className="text-sm font-black tracking-wide text-white">
-                EN FAZLA SİNYAL ALAN İLLER
+                <HaWord label={"EN FAZLA SİNYAL ALAN İLLER"}/>
               </div>
 
               <span className="rounded-full bg-emerald-300/10 px-3 py-1 text-[11px] font-black text-emerald-200">
-                24 SAAT
+                <HaWord label={"24 SAAT"}/>
               </span>
             </div>
 
@@ -1178,7 +1180,7 @@ mapLayer
                     </div>
 
                     <div className="text-right text-xs font-semibold text-white/70">
-                      {city.signals ?? 0} sinyal
+                      {city.signals ?? 0} <HaWord label={"sinyal"}/>
                       <div className="mt-1 inline-flex rounded-md bg-emerald-400/10 px-2 py-0.5 text-[10px] font-black text-emerald-200">
                         {city.gpsSignals ? "GPS" : "IP"}
                       </div>
@@ -1189,18 +1191,18 @@ mapLayer
             </div>
 
             <a href="/signals" className="mt-5 flex h-12 items-center justify-center rounded-2xl border border-white/10 bg-black/20 text-sm font-black text-white transition hover:bg-white/10">
-              Tüm şehirleri görüntüle →
+              <HaWord label={"Tüm şehirleri görüntüle →"}/>
             </a>
           </div>
 
           <div className="rounded-[26px] border border-white/10 bg-[#061512] p-5">
             <div className="flex items-center justify-between gap-3">
               <div className="text-sm font-black tracking-wide text-white">
-                CANLI PAZAR NABZI
+                <HaWord label={"CANLI PAZAR NABZI"}/>
               </div>
 
               <span className="rounded-full bg-emerald-300/10 px-3 py-1 text-[11px] font-black text-emerald-200">
-                LIVE
+                <HaWord label={"LIVE"}/>
               </span>
             </div>
 
@@ -1244,19 +1246,19 @@ mapLayer
                 </div>
               ) : (
                 <div className="flex h-full items-center justify-center text-sm font-black text-white/60">
-                  Canlı sinyal bekleniyor.
+                  <HaWord label={"Canlı sinyal bekleniyor."}/>
                 </div>
               )}
             </div>
 
             <a href="/pazar" className="mt-4 flex h-12 items-center justify-center rounded-2xl border border-white/10 bg-black/20 text-sm font-black text-white transition hover:bg-white/10">
-              Tüm akışı görüntüle →
+              <HaWord label={"Tüm akışı görüntüle →"}/>
             </a>
           </div>
 
           <div className="rounded-[26px] border border-white/10 bg-[#061512] p-5">
             <div className="text-sm font-black tracking-wide text-white">
-              HALAPP AVANTAJLARI
+              <HaWord label={"HALAPP AVANTAJLARI"}/>
             </div>
 
             <div className="mt-5 space-y-3">

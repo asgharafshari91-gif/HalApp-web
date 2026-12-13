@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -720,10 +722,10 @@ export default function PazarClient({
       <div className="hx-hero">
         <div>
           <small>
-            <Store size={16} /> HALAPP PAZAR
+            <Store size={16} /> <HaWord label={"HALAPP PAZAR"}/>
           </small>
-          <h1>Toptan pazar</h1>
-          <p>Ürünü bul, fiyatı karşılaştır, doğrudan görüş.</p>
+          <h1><HaWord label={"Toptan pazar"}/></h1>
+          <p><HaWord label={"Ürünü bul, fiyatı karşılaştır, doğrudan görüş."}/></p>
         </div>
         <div className="hx-tools">
           <Link href="/map">
@@ -752,7 +754,7 @@ export default function PazarClient({
           onClick={() => expand(!show)}
         >
           <SlidersHorizontal size={16} />
-          Filtreler {n || ""}
+          <HaWord label={"Filtreler"}/> {n || ""}
         </button>
         <button
           className="hx-btn"
@@ -780,7 +782,7 @@ export default function PazarClient({
             if (!v && sorting === "qty") sort("default");
           })}
           <label>
-            En az ₺
+            <HaWord label={"En az ₺"}/>
             <input
               inputMode="decimal"
               value={minPrice}
@@ -788,7 +790,7 @@ export default function PazarClient({
             />
           </label>
           <label>
-            En çok ₺
+            <HaWord label={"En çok ₺"}/>
             <input
               inputMode="decimal"
               value={maxPrice}
@@ -801,7 +803,7 @@ export default function PazarClient({
               checked={onlyFeatured}
               onChange={(e) => setOnlyFeatured(e.target.checked)}
             />{" "}
-            Vitrin ve öne çıkanlar
+            <HaWord label={"Vitrin ve öne çıkanlar"}/>
           </label>
           <label>
             <input
@@ -809,10 +811,10 @@ export default function PazarClient({
               checked={exportOnly}
               onChange={(e) => setExport(e.target.checked)}
             />{" "}
-            İhracata hazır
+            <HaWord label={"İhracata hazır"}/>
           </label>
           <button className="hx-btn" onClick={() => expand(false)}>
-            Sonuçlara dön
+            <HaWord label={"Sonuçlara dön"}/>
           </button>
         </div>
       )}
@@ -845,12 +847,12 @@ export default function PazarClient({
         {(!!n || !!kind || !!q || sorting !== "default") && (
           <button onClick={reset}>
             <X size={15} />
-            Temizle
+            <HaWord label={"Temizle"}/>
           </button>
         )}
       </div>
       {invalid ? (
-        <p role="alert">Geçerli bir fiyat aralığı gir.</p>
+        <p role="alert"><HaWord label={"Geçerli bir fiyat aralığı gir."}/></p>
       ) : err ? (
         <p role="alert">{err}</p>
       ) : null}
@@ -921,7 +923,7 @@ export default function PazarClient({
                 </div>
                 <small>
                   {fmtDate(x.created_at)} · {fmtNum(viewsMap.get(x.id))}{" "}
-                  görüntüleme {x.export_ready ? " · İhracata hazır" : ""}
+                  <HaWord label={"görüntüleme"}/> {x.export_ready ? " · İhracata hazır" : ""}
                 </small>
                 <SellerChip
                   compact
@@ -962,12 +964,12 @@ export default function PazarClient({
           <>
             <Layers /> Eşleşen ilan bulunamadı.{" "}
             <button className="hx-btn" onClick={reset}>
-              Filtreleri temizle
+              <HaWord label={"Filtreleri temizle"}/>
             </button>
           </>
         ) : more && !err ? (
           <button className="hx-btn" onClick={() => setPage((a) => a + 1)}>
-            Daha fazla göster
+            <HaWord label={"Daha fazla göster"}/>
           </button>
         ) : null}
       </div>

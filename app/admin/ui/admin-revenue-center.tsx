@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -116,9 +118,9 @@ export default function AdminRevenueCenter() {
 
       <div className="relative flex items-start justify-between gap-3">
         <div>
-          <div className="text-lg font-black">💰 Revenue Center</div>
+          <div className="text-lg font-black"><HaWord label={"💰 Revenue Center"}/></div>
           <div className="mt-1 text-sm font-semibold text-black/55 dark:text-white/55">
-            Ödeme emirleri, premium kullanıcılar ve onaylı TL ödemeleri.
+            <HaWord label={"Ödeme emirleri, premium kullanıcılar ve onaylı TL ödemeleri."}/>
           </div>
         </div>
 
@@ -164,10 +166,10 @@ export default function AdminRevenueCenter() {
         <div className="flex items-center justify-between gap-3">
           <div>
             <div className="text-sm font-black text-emerald-800 dark:text-emerald-200">
-              Gelir Operasyonu
+              <HaWord label={"Gelir Operasyonu"}/>
             </div>
             <div className="mt-1 text-xs font-semibold text-emerald-800/75 dark:text-emerald-200/75">
-              Ödeme bildirimlerini ve yüklenen dekontları inceleyin.
+              <HaWord label={"Ödeme bildirimlerini ve yüklenen dekontları inceleyin."}/>
             </div>
           </div>
 

@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import dynamic from "next/dynamic";
 import {
@@ -14,7 +16,7 @@ import {
 } from "lucide-react";
 const ChatClient = dynamic(
   () => import("@/app/chat/user/[userId]/ui/chat-client"),
-  { ssr: false, loading: () => <p>Sohbet açılıyor…</p> },
+  { ssr: false, loading: () => <p><HaWord label={"Sohbet açılıyor…"}/></p> },
 );
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -459,7 +461,7 @@ export default function ConversationsClient({
       <aside>
         <div className="hx-head">
           <div className="hx-row">
-            <h1>Mesajlar</h1>
+            <h1><HaWord label={"Mesajlar"}/></h1>
             <button aria-label="Sohbetleri yenile" onClick={() => load()}>
               <RefreshCw size={17} />
             </button>
@@ -506,7 +508,7 @@ export default function ConversationsClient({
         </div>
         <div className="hx-list">
           {loading ? (
-            <p role="status">Sohbetler yükleniyor…</p>
+            <p role="status"><HaWord label={"Sohbetler yükleniyor…"}/></p>
           ) : filtered.length === 0 ? (
             <div className="hx-center">
               {q
@@ -549,7 +551,7 @@ export default function ConversationsClient({
                         <b dir="auto">{name}</b>
                         <span dir="auto">{previewText(r)}</span>
                         {r.threads.length > 1 && (
-                          <small>{r.threads.length} görüşme</small>
+                          <small>{r.threads.length} <HaWord label={"görüşme"}/></small>
                         )}
                       </span>
                       <span className="hx-time">
@@ -626,8 +628,8 @@ export default function ConversationsClient({
         ) : (
           <div className="hx-welcome">
             <MessageCircle size={48} />
-            <h2>Görüşmelerin</h2>
-            <p>Bir sohbet seç veya pazarda bir ilandan mesaj gönder.</p>
+            <h2><HaWord label={"Görüşmelerin"}/></h2>
+            <p><HaWord label={"Bir sohbet seç veya pazarda bir ilandan mesaj gönder."}/></p>
             <Link className="hx-btn" href="/pazar">
               Pazarı keşfet
               <ArrowUpRight size={16} />

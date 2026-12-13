@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import React, { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
@@ -323,9 +325,9 @@ export default function FavoritesClient() {
         <div className="relative p-6 md:p-7">
           <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
             <div className="min-w-0">
-              <div className="text-2xl font-black tracking-tight text-zinc-900 dark:text-zinc-100">Favorilerim</div>
+              <div className="text-2xl font-black tracking-tight text-zinc-900 dark:text-zinc-100"><HaWord label={"Favorilerim"}/></div>
               <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                Pazar’da favorilediğin ilanlar • kare medya • premium düzen
+                <HaWord label={"Pazar’da favorilediğin ilanlar • kare medya • premium düzen"}/>
               </div>
             </div>
 
@@ -337,7 +339,7 @@ export default function FavoritesClient() {
                 className="w-[min(560px,92vw)] rounded-2xl border border-black/10 bg-white/80 px-4 py-3 text-sm text-zinc-900 outline-none transition focus:border-black/25 dark:border-white/10 dark:bg-zinc-900/45 dark:text-zinc-100 dark:focus:border-white/25"
               />
               <div className="rounded-2xl border border-black/10 bg-white/70 px-4 py-3 text-sm font-black text-zinc-900 backdrop-blur dark:border-white/10 dark:bg-zinc-900/40 dark:text-zinc-100">
-                {filtered.length} ilan
+                {filtered.length} <HaWord label={"ilan"}/>
               </div>
             </div>
           </div>
@@ -367,11 +369,11 @@ export default function FavoritesClient() {
       <div className="mt-6">
         {loading ? (
           <div className="rounded-[28px] border border-black/10 bg-white p-6 text-sm font-semibold text-zinc-700 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200">
-            Favoriler yükleniyor...
+            <HaWord label={"Favoriler yükleniyor..."}/>
           </div>
         ) : filtered.length === 0 ? (
           <div className="rounded-[28px] border border-black/10 bg-white p-6 text-sm text-zinc-700 dark:border-white/10 dark:bg-zinc-950 dark:text-zinc-200">
-            Henüz favori ilan yok.
+            <HaWord label={"Henüz favori ilan yok."}/>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4">
@@ -412,7 +414,7 @@ export default function FavoritesClient() {
                         }}
                       />
                       <div className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-500">
-                        İpucu: görsele <span className="font-black">double click</span> → fullscreen
+                        <HaWord label={"İpucu: görsele"}/> <span className="font-black"><HaWord label={"double click"}/></span> <HaWord label={"→ fullscreen"}/>
                       </div>
                     </div>
 
@@ -424,13 +426,13 @@ export default function FavoritesClient() {
                           {x.is_active ? "Yayında" : "Kapalı"}
                         </span>
                         <span className="rounded-full border border-black/10 bg-white px-3 py-1 text-xs font-black text-zinc-700 dark:border-white/10 dark:bg-zinc-900/40 dark:text-zinc-200">
-                          {urls.length} medya
+                          {urls.length} <HaWord label={"medya"}/>
                         </span>
                       </div>
 
                       <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
                         <div className="rounded-2xl border border-black/10 bg-white/70 p-4 dark:border-white/10 dark:bg-zinc-900/35">
-                          <div className="text-xs font-black text-zinc-600 dark:text-zinc-400">Fiyat</div>
+                          <div className="text-xs font-black text-zinc-600 dark:text-zinc-400"><HaWord label={"Fiyat"}/></div>
                           <div className="mt-1 flex items-end gap-2">
                             <div className="text-xl font-black text-zinc-900 dark:text-zinc-100">{priceView.main}</div>
                             {priceView.sub ? (
@@ -440,7 +442,7 @@ export default function FavoritesClient() {
                             ) : null}
                           </div>
                           <div className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-                            Ürün:{" "}
+                            <HaWord label={"Ürün:"}/>{" "}
                             <span className="font-black text-zinc-900 dark:text-zinc-100">
                               {x.product_name ?? x.product_type ?? "—"}
                             </span>
@@ -448,13 +450,13 @@ export default function FavoritesClient() {
                         </div>
 
                         <div className="rounded-2xl border border-black/10 bg-white/70 p-4 dark:border-white/10 dark:bg-zinc-900/35">
-                          <div className="text-xs font-black text-zinc-600 dark:text-zinc-400">Konum</div>
+                          <div className="text-xs font-black text-zinc-600 dark:text-zinc-400"><HaWord label={"Konum"}/></div>
                           <div className="mt-1 text-sm font-black text-zinc-900 dark:text-zinc-100">
                             {[x.city, x.district, x.neighborhood].filter(Boolean).join(" / ") || "—"}
                           </div>
                           {x.market_name ? (
                             <div className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-                              Hal/Pazar:{" "}
+                              <HaWord label={"Hal/Pazar:"}/>{" "}
                               <span className="font-black text-zinc-900 dark:text-zinc-100">{x.market_name}</span>
                             </div>
                           ) : null}
@@ -462,14 +464,14 @@ export default function FavoritesClient() {
                       </div>
 
                       <div className="mt-4 rounded-2xl border border-black/10 bg-white/70 p-4 dark:border-white/10 dark:bg-zinc-900/35">
-                        <div className="text-xs font-black text-zinc-600 dark:text-zinc-400">Açıklama</div>
+                        <div className="text-xs font-black text-zinc-600 dark:text-zinc-400"><HaWord label={"Açıklama"}/></div>
                         {x.description ? (
                           <div className="mt-2 text-sm text-zinc-700 dark:text-zinc-300">{x.description}</div>
                         ) : (
-                          <div className="mt-2 text-sm text-zinc-500 dark:text-zinc-500">Açıklama yok</div>
+                          <div className="mt-2 text-sm text-zinc-500 dark:text-zinc-500"><HaWord label={"Açıklama yok"}/></div>
                         )}
                         <div className="mt-3 text-[11px] text-zinc-500 dark:text-zinc-500">
-                          Oluşturma: {fmtDateTime(x.created_at)} • Bitiş: {x.expires_at ?? "—"}
+                          <HaWord label={"Oluşturma:"}/> {fmtDateTime(x.created_at)} <HaWord label={"• Bitiş:"}/> {x.expires_at ?? "—"}
                         </div>
                       </div>
                     </div>
@@ -477,7 +479,7 @@ export default function FavoritesClient() {
                     {/* ACTIONS */}
                     <div className="md:sticky md:top-5">
                       <div className="rounded-3xl border border-black/10 bg-white/70 p-4 shadow-sm backdrop-blur dark:border-white/10 dark:bg-zinc-900/35">
-                        <div className="text-xs font-black text-zinc-600 dark:text-zinc-400">İşlemler</div>
+                        <div className="text-xs font-black text-zinc-600 dark:text-zinc-400"><HaWord label={"İşlemler"}/></div>
 
                         <div className="mt-3 grid gap-2">
                           <button
@@ -492,14 +494,14 @@ export default function FavoritesClient() {
                             href={`/pazar/${String(x.id)}`}
                             className="block w-full rounded-2xl bg-zinc-900 px-4 py-3 text-center text-sm font-black text-white hover:opacity-90 dark:bg-white dark:text-zinc-900"
                           >
-                            Detaya Git
+                            <HaWord label={"Detaya Git"}/>
                           </a>
 
                           <button
                             onClick={() => load()}
                             className="w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm font-black text-zinc-900 hover:bg-black/5 dark:border-white/10 dark:bg-zinc-900/40 dark:text-zinc-100 dark:hover:bg-white/5"
                           >
-                            Yenile
+                            <HaWord label={"Yenile"}/>
                           </button>
                         </div>
 
@@ -512,14 +514,14 @@ export default function FavoritesClient() {
                                 {sellerName}
                               </div>
                               <div className="mt-0.5 truncate text-[11px] text-zinc-600 dark:text-zinc-400">
-                                Satıcı • {[x.city, x.district].filter(Boolean).join(" / ") || "—"}
+                                <HaWord label={"Satıcı •"}/> {[x.city, x.district].filter(Boolean).join(" / ") || "—"}
                               </div>
                             </div>
                           </div>
 
                           {/* istersen altta küçük id gösterelim (premium küçük) */}
                           <div className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-500">
-                            ID: <span className="font-mono">{String(x.id).slice(0, 8)}…</span>
+                            <HaWord label={"ID:"}/> <span className="font-mono">{String(x.id).slice(0, 8)}…</span>
                           </div>
                         </div>
 

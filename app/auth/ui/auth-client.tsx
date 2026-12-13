@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import Image from "next/image";
 import {
@@ -417,7 +419,7 @@ function openQrLogin() {
             </div>
 
             <h1 className="text-3xl font-black tracking-tight text-black dark:text-white">
-              HalApp Web
+              <HaWord label={"HalApp Web"}/>
             </h1>
 
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-black/60 dark:text-white/60">
@@ -455,7 +457,7 @@ function openQrLogin() {
               />
             </svg>
 
-            Google ile devam et
+            <HaWord label={"Google ile devam et"}/>
           </button>
 
           {/* APPLE */}
@@ -484,7 +486,7 @@ function openQrLogin() {
               <path d="M16.125 1.5c.056 1.09-.313 2.133-.983 2.95-.703.865-1.855 1.53-2.97 1.44-.14-1.048.342-2.16 1.01-2.94.734-.86 1.96-1.49 2.943-1.45ZM19.5 17.16c-.56 1.25-.83 1.81-1.55 2.93-1 1.56-2.42 3.5-4.18 3.52-1.57.02-1.98-1.03-4.11-1.02-2.13.01-2.58 1.04-4.15 1-1.76-.03-3.1-1.77-4.1-3.33-2.8-4.28-3.1-9.3-1.37-11.94 1.22-1.87 3.15-2.96 4.97-2.96 1.86 0 3.03 1.03 4.57 1.03 1.5 0 2.42-1.03 4.56-1.03 1.62 0 3.35.88 4.57 2.4-4.03 2.2-3.38 7.95.74 9.43Z" />
             </svg>
 
-            Apple ile devam et
+            <HaWord label={"Apple ile devam et"}/>
           </button>
 {/* QR LOGIN */}
 <button
@@ -522,7 +524,7 @@ function openQrLogin() {
     <path d="M20 17v3" />
   </svg>
 
-  QR Kod ile Giriş Yap
+  <HaWord label={"QR Kod ile Giriş Yap"}/>
 </button>
           {/* DIVIDER */}
           <div className="relative mb-7">
@@ -532,7 +534,7 @@ function openQrLogin() {
 
             <div className="relative flex justify-center">
               <span className="bg-white px-4 text-[11px] font-black uppercase tracking-[0.2em] text-black/40 dark:bg-[#0B0F19] dark:text-white/40">
-                veya telefon ile
+                <HaWord label={"veya telefon ile"}/>
               </span>
             </div>
           </div>
@@ -543,7 +545,7 @@ function openQrLogin() {
             <>
               <div className="mb-5">
                 <label className="mb-2 block text-sm font-bold text-black/70 dark:text-white/70">
-                  Telefon Numaran
+                  <HaWord label={"Telefon Numaran"}/>
                 </label>
 
                 <div
@@ -599,7 +601,7 @@ function openQrLogin() {
                 </div>
 
                 <div className="mt-2 pl-1 text-[12px] text-black/45 dark:text-white/45">
-                  SMS doğrulama kodu gönderilecektir.
+                  <HaWord label={"SMS doğrulama kodu gönderilecektir."}/>
                 </div>
               </div>
 
@@ -635,7 +637,7 @@ function openQrLogin() {
             <>
               <div className="mb-5">
                 <label className="mb-2 block text-sm font-bold text-black/70 dark:text-white/70">
-                  SMS Kodu
+                  <HaWord label={"SMS Kodu"}/>
                 </label>
 
                 <input
@@ -696,7 +698,7 @@ function openQrLogin() {
                 }
                 className="mt-4 w-full text-center text-sm font-bold text-black/55 hover:text-black dark:text-white/55 dark:hover:text-white"
               >
-                Telefon numarasını değiştir
+                <HaWord label={"Telefon numarasını değiştir"}/>
               </button>
             </>
           )}
@@ -718,7 +720,7 @@ function openQrLogin() {
 
           <div className="min-w-0 flex-1">
             <h2 className="text-xl font-black text-slate-950">
-              QR ile Web Girişi
+              <HaWord label={"QR ile Web Girişi"}/>
             </h2>
             <p className="mt-1 text-sm font-semibold leading-relaxed text-slate-500">
               Mobil HalApp uygulamasında Profil &gt; Web QR Girişi bölümünden
@@ -757,7 +759,7 @@ function openQrLogin() {
             onClick={() => setQrModalOpen(false)}
             className="h-12 rounded-2xl border border-slate-200 bg-white text-sm font-black text-slate-700 transition hover:bg-slate-50"
           >
-            Vazgeç
+            <HaWord label={"Vazgeç"}/>
           </button>
 
           <button
@@ -768,7 +770,7 @@ function openQrLogin() {
             }}
             className="h-12 rounded-2xl bg-emerald-500 text-sm font-black text-black shadow-[0_18px_50px_rgba(34,197,94,.22)] transition hover:bg-emerald-400"
           >
-            QR Sayfasını Aç
+            <HaWord label={"QR Sayfasını Aç"}/>
           </button>
         </div>
       </div>

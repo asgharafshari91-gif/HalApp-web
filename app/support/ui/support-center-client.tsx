@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -405,11 +407,11 @@ export default function SupportCenterClient() {
         <div className="relative grid gap-8 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
             <div className="inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-xs font-black text-emerald-700 dark:text-emerald-200">
-              HALAPP AKILLI DESTEK MERKEZİ
+              <HaWord label={"HALAPP AKILLI DESTEK MERKEZİ"}/>
             </div>
 
             <h1 className="mt-5 text-4xl font-black tracking-tight text-zinc-950 dark:text-white sm:text-6xl">
-              Ticket açmadan önce çözümü birlikte bulalım.
+              <HaWord label={"Ticket açmadan önce çözümü birlikte bulalım."}/>
             </h1>
 
             <p className="mt-4 max-w-3xl text-sm font-semibold leading-relaxed text-zinc-600 dark:text-white/60 sm:text-lg">
@@ -432,7 +434,7 @@ export default function SupportCenterClient() {
       {!authed && !loading ? (
         <section className="mt-8 rounded-[34px] border border-orange-500/20 bg-orange-500/10 p-6">
           <div className="text-xl font-black text-zinc-950 dark:text-white">
-            Akıllı destek ve ticket geçmişi için giriş yapmalısın.
+            <HaWord label={"Akıllı destek ve ticket geçmişi için giriş yapmalısın."}/>
           </div>
 
           <Link
@@ -476,7 +478,7 @@ export default function SupportCenterClient() {
                     </p>
 
                     <div className="mt-4 text-xs font-black text-emerald-700 dark:text-emerald-300">
-                      Çözüm adımlarını gör →
+                      <HaWord label={"Çözüm adımlarını gör →"}/>
                     </div>
                   </div>
                 </button>
@@ -496,7 +498,7 @@ export default function SupportCenterClient() {
 
                   <div>
                     <div className="text-xs font-black uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
-                      Akıllı çözüm önerisi
+                      <HaWord label={"Akıllı çözüm önerisi"}/>
                     </div>
 
                     <h2 className="mt-1 text-2xl font-black text-zinc-950 dark:text-white">
@@ -531,7 +533,7 @@ export default function SupportCenterClient() {
                   onClick={() => applySmartTopic(selectedTopic)}
                   className="mt-5 h-13 w-full rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-black text-black shadow-[0_20px_60px_rgba(34,197,94,.22)] transition hover:bg-emerald-400"
                 >
-                  Çözülmedi, {selectedTopic.cta}
+                  <HaWord label={"Çözülmedi,"}/> {selectedTopic.cta}
                 </button>
               </div>
             </div>
@@ -545,11 +547,11 @@ export default function SupportCenterClient() {
                 <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
                   <div>
                     <h2 className="text-2xl font-black text-zinc-950 dark:text-white">
-                      Destek Talebi Oluştur
+                      <HaWord label={"Destek Talebi Oluştur"}/>
                     </h2>
 
                     <p className="mt-1 text-sm font-semibold text-zinc-500">
-                      Akıllı öneri çözmediyse ticket oluştur.
+                      <HaWord label={"Akıllı öneri çözmediyse ticket oluştur."}/>
                     </p>
                   </div>
 
@@ -560,7 +562,7 @@ export default function SupportCenterClient() {
 
                 <div className="mt-5">
                   <label className="mb-2 block text-xs font-black text-zinc-500">
-                    Konu
+                    <HaWord label={"Konu"}/>
                   </label>
 
                   <input
@@ -573,7 +575,7 @@ export default function SupportCenterClient() {
 
                 <div className="mt-4">
                   <label className="mb-2 block text-xs font-black text-zinc-500">
-                    Kategori
+                    <HaWord label={"Kategori"}/>
                   </label>
 
                   <select
@@ -594,7 +596,7 @@ export default function SupportCenterClient() {
 
                 <div className="mt-4">
                   <label className="mb-2 block text-xs font-black text-zinc-500">
-                    Açıklama
+                    <HaWord label={"Açıklama"}/>
                   </label>
 
                   <textarea
@@ -617,29 +619,29 @@ export default function SupportCenterClient() {
               <div className="rounded-[34px] border border-black/10 bg-white/80 p-6 shadow-[0_24px_90px_rgba(0,0,0,.06)] dark:border-white/10 dark:bg-white/[0.045]">
                 <div className="flex items-center justify-between gap-3">
                   <h2 className="text-2xl font-black text-zinc-950 dark:text-white">
-                    Taleplerim
+                    <HaWord label={"Taleplerim"}/>
                   </h2>
 
                   <div className="rounded-full bg-black/5 px-3 py-1 text-xs font-black text-zinc-500 dark:bg-white/10">
-                    {tickets.length} ticket
+                    {tickets.length} <HaWord label={"ticket"}/>
                   </div>
                 </div>
 
                 <div className="mt-5 space-y-3">
                   {loading ? (
                     <div className="rounded-2xl border border-black/10 p-6 text-center text-sm font-black text-zinc-500 dark:border-white/10">
-                      Yükleniyor...
+                      <HaWord label={"Yükleniyor..."}/>
                     </div>
                   ) : tickets.length === 0 ? (
                     <div className="rounded-2xl border border-dashed border-black/10 p-8 text-center dark:border-white/10">
                       <div className="text-4xl">🎫</div>
 
                       <div className="mt-3 font-black text-zinc-950 dark:text-white">
-                        Henüz ticket yok
+                        <HaWord label={"Henüz ticket yok"}/>
                       </div>
 
                       <div className="mt-1 text-sm text-zinc-500">
-                        Akıllı çözüm önerilerinden sonra ilk destek talebini oluştur.
+                        <HaWord label={"Akıllı çözüm önerilerinden sonra ilk destek talebini oluştur."}/>
                       </div>
                     </div>
                   ) : (
@@ -658,7 +660,7 @@ export default function SupportCenterClient() {
 
                               {Number(t.unread_user_count ?? 0) > 0 ? (
                                 <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-black text-white">
-                                  {t.unread_user_count} yeni
+                                  {t.unread_user_count} <HaWord label={"yeni"}/>
                                 </span>
                               ) : null}
                             </div>
@@ -705,11 +707,11 @@ function HalAppAcademy() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-xs font-black text-emerald-700 dark:text-emerald-200">
-            HALAPP AKADEMİ
+            <HaWord label={"HALAPP AKADEMİ"}/>
           </div>
 
           <h2 className="mt-4 text-3xl font-black tracking-tight text-zinc-950 dark:text-white">
-            HalApp’i 2 dakikada öğren.
+            <HaWord label={"HalApp’i 2 dakikada öğren."}/>
           </h2>
 
           <p className="mt-2 max-w-2xl text-sm font-semibold leading-relaxed text-zinc-500 dark:text-white/55">
@@ -755,7 +757,7 @@ function HalAppAcademy() {
               </p>
 
               <div className="mt-4 text-xs font-black text-emerald-700 dark:text-emerald-300">
-                Eğitimi aç →
+                <HaWord label={"Eğitimi aç →"}/>
               </div>
             </div>
           </Link>

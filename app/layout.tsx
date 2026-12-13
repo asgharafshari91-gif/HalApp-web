@@ -1,3 +1,4 @@
+import { HaLocale } from "@/components/HaLocale";
 // app/layout.tsx
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
@@ -320,7 +321,7 @@ export default function RootLayout({
             <ConsentScripts />
             <PushNavigationListener />
 
-            <RootChrome>{children}</RootChrome>
+            <HaLocale><RootChrome>{children}</RootChrome></HaLocale>
           </ToastProvider>
         </Providers>
       </body>

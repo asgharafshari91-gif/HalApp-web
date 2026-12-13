@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 import Link from "next/link";
 import { useState } from "react";
 import {
@@ -93,10 +95,10 @@ export default function Features() {
       <div className="hx-hero">
         <div>
           <small>
-            <Layers size={16} /> HALAPP ARAÇLARI
+            <Layers size={16} /> <HaWord label={"HALAPP ARAÇLARI"}/>
           </small>
-          <h1>Bugün ne yapmak istiyorsun?</h1>
-          <p>Ürün ara, tekliflerini yönet veya satış zamanını planla.</p>
+          <h1><HaWord label={"Bugün ne yapmak istiyorsun?"}/></h1>
+          <p><HaWord label={"Ürün ara, tekliflerini yönet veya satış zamanını planla."}/></p>
         </div>
         <form action="/pazar" className="hx-find">
           <Search />
@@ -106,7 +108,7 @@ export default function Features() {
             maxLength={100}
             placeholder="Ürün veya şehir"
           />
-          <button className="hx-btn">Ara</button>
+          <button className="hx-btn"><HaWord label={"Ara"}/></button>
         </form>
       </div>
       <div className="hx-row">
@@ -139,7 +141,7 @@ export default function Features() {
       </div>
       <div className="hx-math">
         <h2>
-          <BarChart3 /> Bekletme hesabı
+          <BarChart3 /> <HaWord label={"Bekletme hesabı"}/>
         </h2>
         <p>
           Bugün satmakla aynı geliri elde etmek için bekleme sonunda gereken
@@ -183,7 +185,7 @@ export default function Features() {
         </p>
       </div>
       <a href={PLAY_STORE} className="hx-btn">
-        <Smartphone size={18} /> Android uygulamasını indir
+        <Smartphone size={18} /> <HaWord label={"Android uygulamasını indir"}/>
       </a>
     </section>
   );

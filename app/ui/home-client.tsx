@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -27,7 +29,7 @@ import { useMe } from "@/lib/me";
 const TurkeyHeatMap = dynamic(() => import("@/components/map/TurkeyHeatMap"), {
   loading: () => (
     <p role="status" className="py-8">
-      Harita yükleniyor…
+      <HaWord label={"Harita yükleniyor…"}/>
     </p>
   ),
 });
@@ -187,7 +189,7 @@ function MarketFeed({ items, error, refresh }: ReturnType<typeof useMarket>) {
           id="latest"
           className="text-2xl font-bold tracking-tight sm:text-3xl"
         >
-          Son ilanlar
+          <HaWord label={"Son ilanlar"}/>
         </h2>
         <Link
           className="flex items-center gap-1 py-2 text-sm font-bold text-emerald-800 dark:text-emerald-300"
@@ -198,15 +200,15 @@ function MarketFeed({ items, error, refresh }: ReturnType<typeof useMarket>) {
       </div>
       {error && (
         <p role="status" className="mb-4 text-sm">
-          İlanlar güncellenemedi.{" "}
+          <HaWord label={"İlanlar güncellenemedi."}/>{" "}
           <button onClick={refresh} className="font-semibold underline">
-            Tekrar dene
+            <HaWord label={"Tekrar dene"}/>
           </button>
         </p>
       )}
       {items?.length === 0 && (
         <p>
-          Şu anda aktif ilan yok.{" "}
+          <HaWord label={"Şu anda aktif ilan yok."}/>{" "}
           <Link className="underline" href="/create-listing">
             İlan ver
           </Link>
@@ -308,7 +310,7 @@ function AccountCTA() {
   if (me.loading) {
     return (
       <div className="inline-flex h-14 w-full items-center justify-center rounded-2xl border border-black/10 bg-white/70 px-4 text-sm font-black text-zinc-500 dark:border-white/10 dark:bg-white/[0.055] dark:text-white/50 sm:w-auto">
-        Yükleniyor...
+        <HaWord label={"Yükleniyor..."}/>
       </div>
     );
   }
@@ -319,7 +321,7 @@ function AccountCTA() {
         href="/auth"
         className="inline-flex h-14 items-center justify-center rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-4 text-sm font-black text-emerald-800 transition hover:bg-emerald-500/15 dark:text-emerald-200 sm:w-auto"
       >
-        Giriş Yap
+        <HaWord label={"Giriş Yap"}/>
       </a>
     );
   }
@@ -338,7 +340,7 @@ function AccountCTA() {
           />
         ) : (
           <span className="flex h-full w-full items-center justify-center text-xs font-black text-emerald-700 dark:text-emerald-200">
-            HA
+            <HaWord label={"HA"}/>
           </span>
         )}
       </span>
@@ -409,7 +411,7 @@ function PhoneMockup3D({
               HalApp
               <span className="ml-auto flex items-center gap-1.5 text-xs">
                 <span className="size-2 rounded-full bg-lime-300" />
-                Canlı pazar
+                <HaWord label={"Canlı pazar"}/>
               </span>
             </div>
           </div>
@@ -435,7 +437,7 @@ function PhoneMockup3D({
                   <img alt="" src="/android-chrome-192x192.png" width="34" />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between text-xs font-bold text-emerald-800">
-                      Yeni ilan <span className="text-[10px]">Şimdi</span>
+                      <HaWord label={"Yeni ilan"}/> <span className="text-[10px]"><HaWord label={"Şimdi"}/></span>
                     </div>
                     <div className="truncate text-sm font-semibold">
                       {[notice.product_name || notice.title, notice.city]
@@ -516,7 +518,7 @@ function PhoneMockup3D({
               </Link>
               <a href="#live-map">
                 <Map className="mx-auto mb-1" />
-                Harita
+                <HaWord label={"Harita"}/>
               </a>
             </div>
           </div>
@@ -579,11 +581,11 @@ function HowItWorksSection() {
     <section className="mt-16">
       <div className="mb-7">
         <div className="inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-black text-emerald-700 dark:text-emerald-200">
-          HALAPP NASIL ÇALIŞIR?
+          <HaWord label={"HALAPP NASIL ÇALIŞIR?"}/>
         </div>
 
         <h2 className="mt-3 text-3xl font-black tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
-          Ürünü pazara çıkarmak artık çok daha hızlı.
+          <HaWord label={"Ürünü pazara çıkarmak artık çok daha hızlı."}/>
         </h2>
       </div>
 
@@ -656,16 +658,16 @@ export default function HomeClient() {
           <div className="z-10 min-w-0">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[.17em] text-emerald-800 dark:text-emerald-200">
               <Leaf size={18} />
-              Türkiye’nin Dijital Hali
+              <HaWord label={"Türkiye’nin Dijital Hali"}/>
             </div>
             <h1 className="mt-6 text-[clamp(32px,8.6vw,64px)] font-bold leading-[1.04] tracking-[-.055em] text-[#112d29] dark:text-white">
-              Hal ticaretinde
+              <HaWord label={"Hal ticaretinde"}/>
               <br />
               <span className="text-emerald-700 dark:text-emerald-300">
-                yeni dönem
+                <HaWord label={"yeni dönem"}/>
               </span>
               <br />
-              başladı.
+              <HaWord label={"başladı."}/>
             </h1>
             <p className="mt-5 max-w-md text-base leading-relaxed text-zinc-600 sm:text-lg dark:text-white/75">
               Üreticiler, tüccarlar ve ihracatçılar aynı pazarda. Güncel
@@ -686,7 +688,7 @@ export default function HomeClient() {
                 className="min-w-0 flex-1 bg-transparent py-2 text-base placeholder:text-zinc-500"
               />
               <button className="h-11 rounded-xl bg-emerald-800 text-white px-4 text-sm font-bold hover:bg-emerald-700 sm:px-6">
-                Ara
+                <HaWord label={"Ara"}/>
               </button>
             </form>
             <div className="mt-4 flex flex-wrap items-center gap-3">
@@ -701,11 +703,11 @@ export default function HomeClient() {
             <div className="mt-6 flex flex-wrap gap-5 text-sm font-semibold">
               <a href="#live-map" className="flex items-center gap-2">
                 <Map size={17} />
-                Türkiye haritası
+                <HaWord label={"Türkiye haritası"}/>
               </a>
               <a className="flex items-center gap-2" href={PLAY_STORE}>
                 <Smartphone size={17} />
-                Google Play
+                <HaWord label={"Google Play"}/>
               </a>
             </div>
           </div>
@@ -738,7 +740,7 @@ export default function HomeClient() {
       <section id="features" className="mt-16">
         <div className="mb-7">
           <div className="inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/10 px-3 py-1 text-xs font-black text-emerald-700 dark:text-emerald-200">
-            KİMLER İÇİN?
+            <HaWord label={"KİMLER İÇİN?"}/>
           </div>
 
           <h2 className="mt-3 max-w-4xl text-3xl font-black tracking-tight text-zinc-950 dark:text-white sm:text-4xl">
@@ -790,11 +792,11 @@ export default function HomeClient() {
         <div className="grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="lg:col-span-8">
             <div className="inline-flex rounded-full border border-emerald-400/20 bg-emerald-400/10 px-3 py-1 text-xs font-black text-emerald-200">
-              HALAPP WEB
+              <HaWord label={"HALAPP WEB"}/>
             </div>
 
             <h2 className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
-              Pazar artık sadece halde değil, tüm Türkiye’nin ekranında.
+              <HaWord label={"Pazar artık sadece halde değil, tüm Türkiye’nin ekranında."}/>
             </h2>
 
             <p className="mt-3 max-w-3xl text-sm leading-relaxed text-white/60 sm:text-base">
@@ -808,7 +810,7 @@ export default function HomeClient() {
               href="/pazar"
               className="inline-flex h-14 w-full items-center justify-center rounded-2xl bg-emerald-400 px-7 text-sm font-black text-black shadow-[0_24px_80px_rgba(52,211,153,.28)] transition hover:scale-[1.02] hover:bg-emerald-300"
             >
-              HalApp Pazarına Gir →
+              <HaWord label={"HalApp Pazarına Gir →"}/>
             </a>
           </div>
         </div>

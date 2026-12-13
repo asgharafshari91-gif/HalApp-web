@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 import Decision,{Monitor} from "./Decision";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
@@ -33,16 +35,16 @@ export function Trust({ id }: { id: string }) {
         M(r.data ? "" : "Doğrulanmış hesap gerekli veya ilan kapalı.");
       }}
     >
-      <summary>Ticaret geçmişi</summary>
+      <summary><HaWord label={"Ticaret geçmişi"}/></summary>
       {v ? (
         <p>
           {v.verified ? "Doğrulanmış hesap" : "Doğrulama yok"} · {v.since}{" "}
-          yılından beri
+          <HaWord label={"yılından beri"}/>
           <br />
-          {v.completed} tamamlanan satış · {v.partners} farklı alıcı
-          <br />★ {num(v.stars)} / 5 · {v.reviews} alıcı
+          {v.completed} <HaWord label={"tamamlanan satış ·"}/> {v.partners} <HaWord label={"farklı alıcı"}/>
+          <br />★ {num(v.stars)} / 5 · {v.reviews} <HaWord label={"alıcı"}/>
           <br />
-          İlk yanıt (90 gün) · {num(v.hours)} saat
+          <HaWord label={"İlk yanıt (90 gün) ·"}/> {num(v.hours)} <HaWord label={"saat"}/>
         </p>
       ) : (
         msg
@@ -61,7 +63,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 export function Operations({ d }: { d: Row }) {
   return (
     <section className="hp hp-ops">
-      <h2>Operasyon ve üyelik</h2>
+      <h2><HaWord label={"Operasyon ve üyelik"}/></h2>
       <Monitor/>
       <div className="hp-grid">
         {Object.entries({
@@ -89,16 +91,16 @@ export function Operations({ d }: { d: Row }) {
         bugün geçerli başka bir ücretli dönemi olmasına göre hesaplanır.
       </p>
       <p>
-        Son fiyat · {d.price || "—"}　Bülten · {d.quote || "—"}　Dahili arşiv ·{" "}
+        <HaWord label={"Son fiyat ·"}/> {d.price || "—"}　<HaWord label={"Bülten ·"}/> {d.quote || "—"}　<HaWord label={"Dahili arşiv ·"}/>{" "}
         {d.archive || "—"}
       </p>
       <p>
-        24 saatte ilan görüntüleyen üyeler (≥3) ·{" "}
+        <HaWord label={"24 saatte ilan görüntüleyen üyeler (≥3) ·"}/>{" "}
         {d.countries?.map((x: Row) => x.country + " " + x.n).join(" · ") ||
           "Yeterli veri yok"}
       </p>
       <details>
-        <summary>Son yönetici işlemleri</summary>
+        <summary><HaWord label={"Son yönetici işlemleri"}/></summary>
         {d.audit?.map((a: Row, i: number) => (
           <p key={i}>
             {new Date(a.created_at).toLocaleString("tr-TR", {
@@ -181,8 +183,8 @@ function Panel() {
       >
         <summary className="hp-head">
           <span>
-            <small>HALAPP　 /　 PİYASA ZEKÂSI</small>
-            <b>Ürün karşılaştırma merkezi</b>
+            <small><HaWord label={"HALAPP　 /　 PİYASA ZEKÂSI"}/></small>
+            <b><HaWord label={"Ürün karşılaştırma merkezi"}/></b>
           </span>
           <span aria-hidden="true">＋</span>
         </summary>
@@ -225,7 +227,7 @@ function Panel() {
                     aria-pressed={days === x}
                     onClick={() => load(pair, x)}
                   >
-                    {x} gün
+                    {x} <HaWord label={"gün"}/>
                   </button>
                 ))}
               </>
@@ -293,12 +295,12 @@ function Panel() {
                     })}
                   </svg>
                   <p>
-                    {hist.length} gün · {num(lo)} – {num(hi)} ₺ · En az üç
+                    {hist.length} <HaWord label={"gün ·"}/> {num(lo)} – {num(hi)} ₺ · En az üç
                     ilanın bulunduğu günler
                   </p>
                 </>
               ) : (
-                <p>Bu dönemde günlük grafik için yeterli ilan yok.</p>
+                <p><HaWord label={"Bu dönemde günlük grafik için yeterli ilan yok."}/></p>
               )}
               <p>
                 {pred
@@ -309,7 +311,7 @@ function Panel() {
                     " ₺. Son 90 gündeki haftalık mutlak farkların %90’lık dilimi kullanılır. Gelecek için garanti vermez."
                   : "7 günlük tahmin için son 90 günde 70 gözlem günü, 45 haftalık fiyat çifti ve güncel fiyat gerekir."}
               </p>
-              <h3>Arz ve talep · güncel ilanlar</h3>
+              <h3><HaWord label={"Arz ve talep · güncel ilanlar"}/></h3>
               <div className="hp-flex">
                 {["offers", "wanted"].map((v, i) => (
                   <button
@@ -321,7 +323,7 @@ function Panel() {
                   </button>
                 ))}
                 <span>
-                  En yüksek ·{" "}
+                  <HaWord label={"En yüksek ·"}/>{" "}
                   {regions.length
                     ? Math.max(...regions.map((r) => r[field]))
                     : "—"}
@@ -366,7 +368,7 @@ function Panel() {
                 )}
               </svg>
               <div className="hp-flex">
-                <button onClick={() => C("")}>Tüm iller</button>
+                <button onClick={() => C("")}><HaWord label={"Tüm iller"}/></button>
                 {town && <b>{town}</b>}
               </div>
               <div className="hp-scroll">
@@ -405,15 +407,15 @@ function Panel() {
               </p>
               <div className="hp-grid">
                 <div>
-                  <h3>İhracata hazır ilanlara ilgi</h3>
+                  <h3><HaWord label={"İhracata hazır ilanlara ilgi"}/></h3>
                   {d.export?.map((x: Row, i: number) => (
                     <p key={i}>
-                      {i + 1}. {x.country} · {x.n} üye
+                      {i + 1}. {x.country} · {x.n} <HaWord label={"üye"}/>
                     </p>
                   )) || "Ülke başına en az üç farklı üye gerekir."}
                 </div>
                 <div>
-                  <h3>Hal bültenleri · son 30 gün</h3>
+                  <h3><HaWord label={"Hal bültenleri · son 30 gün"}/></h3>
                   {d.quotes?.map((x: Row) => (
                     <p key={x.region}>
                       {x.region} · {x.day}
@@ -423,15 +425,15 @@ function Panel() {
                   )) || "Eşleşen güncel bülten yok."}
                 </div>
               </div>
-              <h3>Çeşit · kalite · kalibre</h3>
+              <h3><HaWord label={"Çeşit · kalite · kalibre"}/></h3>
               {d.lots?.map((x: Row, i: number) => (
                 <p key={i}>
-                  {x.variety} · {x.grade} · {x.caliber} mm · {x.sellers} satıcı
+                  {x.variety} · {x.grade} · {x.caliber} <HaWord label={"mm ·"}/> {x.sellers} satıcı
                   · {num(x.med)} ₺
                 </p>
               )) || "Satıcı beyanı yok."}
               <p>
-                Hasat ayları ·{" "}
+                <HaWord label={"Hasat ayları ·"}/>{" "}
                 {d.harvest
                   ?.map((x: Row) => x.m + ". ay (" + x.n + " satıcı)")
                   .join(" · ") ||
@@ -439,17 +441,17 @@ function Panel() {
               </p>
               <p>
                 <a href="/ticaret">
-                  Ticaret merkezinde kendi ilanına hasat bilgisi ekle →
+                  <HaWord label={"Ticaret merkezinde kendi ilanına hasat bilgisi ekle →"}/>
                 </a>
               </p>
-              <h3>Katılımcı stokları · {d.stockItem || d.product}</h3>
+              <h3><HaWord label={"Katılımcı stokları ·"}/> {d.stockItem || d.product}</h3>
               <p>
                 {d.stockWeek} haftası · Ürün grubu bazında gönüllü beyanlar. İl
                 toplamı veya çeşit bazında stok değildir.
               </p>
               {d.stocks?.map((x: Row) => (
                 <p key={x.city}>
-                  <b>{x.city}</b>　{num(x.lo)}–{num(x.hi)} ton ·{" "}
+                  <b>{x.city}</b>　{num(x.lo)}–{num(x.hi)} <HaWord label={"ton ·"}/>{" "}
                   {x.trend > 0
                     ? "Artış ağırlıklı"
                     : x.trend < 0
@@ -463,10 +465,10 @@ function Panel() {
                 </p>
               )}
               {["kg","kilogram"].includes(norm(d.unit)) && <Decision key={d.product} asking={d.asking} sale={d.sales?.med}/>}
-              <h3>Bekletme maliyeti</h3>
+              <h3><HaWord label={"Bekletme maliyeti"}/></h3>
               <div className="hp-flex">
                 <label>
-                  ₺ / ton / gün{" "}
+                  <HaWord label={"₺ / ton / gün"}/>{" "}
                   <input
                     value={fee}
                     inputMode="decimal"
@@ -474,7 +476,7 @@ function Panel() {
                   />
                 </label>
                 <label>
-                  Gün{" "}
+                  <HaWord label={"Gün"}/>{" "}
                   <input
                     value={hold}
                     type="number"
@@ -495,7 +497,7 @@ function Panel() {
               </div>
             </>
           )}
-          {d && !d.product && <p>Henüz karşılaştırılabilir ürün yok.</p>}
+          {d && !d.product && <p><HaWord label={"Henüz karşılaştırılabilir ürün yok."}/></p>}
         </div>
       </details>
     </section>
@@ -506,7 +508,7 @@ export function Lot({ id }: { id: string }) {
     [busy, B] = useState(false);
   return (
     <details>
-      <summary>Çeşit ve hasat bilgisi ekle</summary>
+      <summary><HaWord label={"Çeşit ve hasat bilgisi ekle"}/></summary>
       <form
         onSubmit={async (e) => {
           e.preventDefault();
@@ -538,7 +540,7 @@ export function Lot({ id }: { id: string }) {
           maxLength={48}
         />
         <label>
-          Kalite
+          <HaWord label={"Kalite"}/>
           <select name="grade">
             {["—", "Extra", "I", "II"].map((x) => (
               <option key={x}>{x}</option>
@@ -546,7 +548,7 @@ export function Lot({ id }: { id: string }) {
           </select>
         </label>
         <label>
-          Kalibre (mm)
+          <HaWord label={"Kalibre (mm)"}/>
           <select name="size">
             {["—", "<55", "55–64", "65–74", "75–84", "85+"].map((x) => (
               <option key={x}>{x}</option>
@@ -554,10 +556,10 @@ export function Lot({ id }: { id: string }) {
           </select>
         </label>
         <label>
-          Hasat tarihi
+          <HaWord label={"Hasat tarihi"}/>
           <input type="date" name="date" />
         </label>
-        <button disabled={busy}>Kaydet</button>
+        <button disabled={busy}><HaWord label={"Kaydet"}/></button>
         <p role="status">{msg}</p>
       </form>
     </details>

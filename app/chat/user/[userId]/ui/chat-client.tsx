@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -1100,7 +1102,7 @@ export default function ChatClient({
               <div className="text-xs text-black/50 dark:text-white/50">
                 {peerTyping ? (
                   <span className="inline-flex items-center gap-1">
-                    <span>✍️ Yazıyor</span>
+                    <span><HaWord label={"✍️ Yazıyor"}/></span>
                     <span className="animate-bounce">.</span>
                     <span
                       className="animate-bounce"
@@ -1138,7 +1140,7 @@ export default function ChatClient({
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="text-[11px] font-black text-black/60 dark:text-white/60">
-                📌 Sabitlenen mesaj
+                <HaWord label={"📌 Sabitlenen mesaj"}/>
               </div>
               <div className="mt-1 truncate text-sm font-bold">
                 {msgText(pinnedMsg) || "—"}
@@ -1150,7 +1152,7 @@ export default function ChatClient({
               onClick={() => setPinnedMessage(null)}
               className="shrink-0 rounded-2xl border border-black/10 bg-white/70 px-3 py-2 text-xs font-black hover:bg-white dark:border-white/10 dark:bg-black/30"
             >
-              Kaldır
+              <HaWord label={"Kaldır"}/>
             </button>
           </div>
         </div>
@@ -1158,7 +1160,7 @@ export default function ChatClient({
       <div className="hx-chatbox">
         {loading ? (
           <div className="p-6 text-sm text-black/60 dark:text-white/60">
-            Yükleniyor…
+            <HaWord label={"Yükleniyor…"}/>
           </div>
         ) : (
           <div className="hx-stream">
@@ -1175,7 +1177,7 @@ export default function ChatClient({
               <input className="min-w-0 flex-1 rounded-xl bg-black/5 px-3 py-2 text-base dark:bg-white/10" type="search" aria-label="Sohbette ara" placeholder="Sohbette ara" value={findText} onChange={e=>setFindText(e.target.value)} />
               <select aria-label="İçerik türü" className="max-w-full rounded-xl bg-emerald-50 p-2 text-sm text-emerald-900" value={scope} onChange={e=>setScope(e.target.value)}>
               <option value="all">Tümü</option><option value="visual">Fotoğraf ve video</option><option value="file">Belgeler</option><option value="audio">Ses</option></select>
-              {(findText||scope!=="all")&&<button className="basis-full text-sm" onClick={()=>{setScope("all");setFindText("")}}>Yüklenenlerde {results.length} sonuç · Temizle</button>}</div>
+              {(findText||scope!=="all")&&<button className="basis-full text-sm" onClick={()=>{setScope("all");setFindText("")}}><HaWord label={"Yüklenenlerde"}/> {results.length} <HaWord label={"sonuç · Temizle"}/></button>}</div>
               <div className="flex items-center justify-center">
                 {hasMore ? (
                   <button
@@ -1188,14 +1190,14 @@ export default function ChatClient({
                   </button>
                 ) : (
                   <div className="text-[11px] text-black/40 dark:text-white/40">
-                    Başlangıç
+                    <HaWord label={"Başlangıç"}/>
                   </div>
                 )}
               </div>
 
               {messages.length === 0 ? (
                 <div className="rounded-2xl border border-black/10 bg-black/5 p-6 text-sm text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60">
-                  Henüz mesaj yok. İlk mesajı sen gönder 🙂
+                  <HaWord label={"Henüz mesaj yok. İlk mesajı sen gönder 🙂"}/>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -1287,7 +1289,7 @@ export default function ChatClient({
                                     target="_blank"
                                     rel="noreferrer"
                                   >
-                                    📎 Dosyayı aç
+                                    <HaWord label={"📎 Dosyayı aç"}/>
                                   </a>
                                 )}
 
@@ -1317,7 +1319,7 @@ export default function ChatClient({
                                     onClick={saveEdit}
                                     className="rounded-xl bg-emerald-500 px-3 py-1 text-xs font-black text-white"
                                   >
-                                    Kaydet
+                                    <HaWord label={"Kaydet"}/>
                                   </button>
 
                                   <button
@@ -1328,7 +1330,7 @@ export default function ChatClient({
                                     }}
                                     className="rounded-xl border border-black/10 bg-white px-3 py-1 text-xs font-black dark:border-white/10 dark:bg-black/30"
                                   >
-                                    İptal
+                                    <HaWord label={"İptal"}/>
                                   </button>
                                 </div>
                               </div>
@@ -1338,7 +1340,7 @@ export default function ChatClient({
 
                             {!isMedia && m.edited_at ? (
                               <div className="mt-1 text-[10px] opacity-50">
-                                düzenlendi
+                                <HaWord label={"düzenlendi"}/>
                               </div>
                             ) : null}
 
@@ -1434,7 +1436,7 @@ export default function ChatClient({
             <div className="hx-compose">
               <div className="flex flex-wrap gap-2">
                 <label className="cursor-pointer rounded-2xl border border-black/10 bg-white/70 px-3 py-2 text-xs font-black dark:border-white/10 dark:bg-black/30">
-                  📷 Foto
+                  <HaWord label={"📷 Foto"}/>
                   <input
                     type="file"
                     accept="image/*"
@@ -1448,7 +1450,7 @@ export default function ChatClient({
                 </label>
 
                 <label className="cursor-pointer rounded-2xl border border-black/10 bg-white/70 px-3 py-2 text-xs font-black dark:border-white/10 dark:bg-black/30">
-                  🎬 Video
+                  <HaWord label={"🎬 Video"}/>
                   <input
                     type="file"
                     accept="video/*"
@@ -1462,7 +1464,7 @@ export default function ChatClient({
                 </label>
 
                 <label className="cursor-pointer rounded-2xl border border-black/10 bg-white/70 px-3 py-2 text-xs font-black dark:border-white/10 dark:bg-black/30">
-                  📎 Dosya
+                  <HaWord label={"📎 Dosya"}/>
                   <input
                     type="file"
                     className="hidden"
@@ -1487,7 +1489,7 @@ export default function ChatClient({
                 >
                   {recording ? (
                     <span className="flex items-center gap-2">
-                      <span>⏹️ {recordSeconds}s</span>
+                      <span>⏹️ {recordSeconds}<HaWord label={"s"}/></span>
                       <span className="flex items-end gap-1">
                         <span className="h-3 w-1 animate-pulse rounded bg-white" />
                         <span
@@ -1548,14 +1550,14 @@ export default function ChatClient({
                       : "bg-emerald-500 hover:bg-emerald-400"
                   }`}
                 >
-                  Gönder
+                  <HaWord label={"Gönder"}/>
                 </button>
               </div>
 
               <div className="mt-2 text-[11px] text-black/50 dark:text-white/50">
                 {peerTyping ? (
                   <span className="inline-flex items-center gap-1">
-                    <span>✍️ Karşı taraf yazıyor</span>
+                    <span><HaWord label={"✍️ Karşı taraf yazıyor"}/></span>
                     <span className="animate-bounce">.</span>
                     <span
                       className="animate-bounce"
@@ -1586,7 +1588,7 @@ export default function ChatClient({
             onClick={() => setViewer(null)}
             className="absolute right-4 top-4 z-10 rounded-full bg-white/10 px-4 py-2 text-sm font-black text-white backdrop-blur hover:bg-white/20"
           >
-            ✕ Kapat
+            <HaWord label={"✕ Kapat"}/>
           </button>
 
           {viewer.media_type === "image" ? (

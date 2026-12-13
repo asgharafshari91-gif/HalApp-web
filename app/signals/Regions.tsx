@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { codes } from "../api/regions/metrics";
@@ -86,8 +88,8 @@ export default function Regions() {
         onClick={() => S(!show)}
       >
         <span>
-          <small>HAL BÜLTENLERİ / EUROSTAT</small>
-          <strong>Bölgesel fiyatlar ve AB ticareti</strong>
+          <small><HaWord label={"HAL BÜLTENLERİ / EUROSTAT"}/></small>
+          <strong><HaWord label={"Bölgesel fiyatlar ve AB ticareti"}/></strong>
         </span>
         <span>{show ? "Kapat −" : "İncele +"}</span>
       </button>
@@ -115,7 +117,7 @@ export default function Regions() {
           </div>
           {code === "antalya" ? (
             <label>
-              Bülten tarihi{" "}
+              <HaWord label={"Bülten tarihi"}/>{" "}
               <input
                 style={{ width: 176 }}
                 type="date"
@@ -145,11 +147,11 @@ export default function Regions() {
             </select>
           )}
           {!uid ? (
-            <p>Verileri görmek için giriş yapın.</p>
+            <p><HaWord label={"Verileri görmek için giriş yapın."}/></p>
           ) : !panel ? (
             <p role="status">
               {msg || (!day ? "Tarih seçin." : "Veriler alınıyor…")}{" "}
-              {msg && <button onClick={() => R(reload + 1)}>Yenile</button>}
+              {msg && <button onClick={() => R(reload + 1)}><HaWord label={"Yenile"}/></button>}
             </p>
           ) : (
             <>
@@ -173,7 +175,7 @@ export default function Regions() {
                   </div>
                 ))}
               </div>
-              {!rows?.length && code !== "antalya" && <p>Veri bulunamadı.</p>}
+              {!rows?.length && code !== "antalya" && <p><HaWord label={"Veri bulunamadı."}/></p>}
               <div className="hfr">
                 {panel.source && (
                   <a href={panel.source} target="_blank" rel="noreferrer">
@@ -183,12 +185,12 @@ export default function Regions() {
                     ↗
                   </a>
                 )}
-                {panel.license && <a href={panel.license}>Açık veri lisansı</a>}
+                {panel.license && <a href={panel.license}><HaWord label={"Açık veri lisansı"}/></a>}
               </div>
             </>
           )}
           <details>
-            <summary>Belediyelerin kendi fiyat sayfaları</summary>
+            <summary><HaWord label={"Belediyelerin kendi fiyat sayfaları"}/></summary>
             <div className="hfr">
               {links.map(([k, v]) => (
                 <a key={k} href={v} target="_blank" rel="noreferrer">

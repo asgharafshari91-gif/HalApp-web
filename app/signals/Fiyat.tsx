@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 import { useState, useEffect, useRef } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import "./prices.css";
@@ -102,17 +104,17 @@ export default function Fiyat() {
     <section className="hf">
       <button className="hft" aria-expanded={open} onClick={() => O(!open)}>
         <span>
-          <small>İZMİR / BELEDİYE BÜLTENİ</small>
-          <strong>Hal fiyatları ve alarmlar</strong>
+          <small><HaWord label={"İZMİR / BELEDİYE BÜLTENİ"}/></small>
+          <strong><HaWord label={"Hal fiyatları ve alarmlar"}/></strong>
         </span>
         <span>{open ? "Kapat −" : "İncele +"}</span>
       </button>
       {open && (
         <div className="hfb">
-          {!account && <p>Fiyat geçmişi için üye hesabınızla giriş yapın.</p>}
+          {!account && <p><HaWord label={"Fiyat geçmişi için üye hesabınızla giriş yapın."}/></p>}
           <p role="status">{busy ? "Yükleniyor…" : msg}</p>
           {account && !busy && !data && (
-            <button onClick={() => get(30)}>Yenile</button>
+            <button onClick={() => get(30)}><HaWord label={"Yenile"}/></button>
           )}
           {data && account && (
             <>
@@ -141,7 +143,7 @@ export default function Fiyat() {
                     disabled={busy}
                     onClick={() => get(n, data.p, data.u)}
                   >
-                    {n} gün
+                    {n} <HaWord label={"gün"}/>
                   </button>
                 ))}
                 {fx && (
@@ -160,13 +162,13 @@ export default function Fiyat() {
                 <>
                   <div className="hfr">
                     <div>
-                      <small>Son bülten · {date(last.day)}</small>
+                      <small><HaWord label={"Son bülten ·"}/> {date(last.day)}</small>
                       <strong>
                         {fmt(last.lo)} – {fmt(last.hi)} {currency}/{data.u}
                       </strong>
                     </div>
                     <div>
-                      <small>İlk ve son bültenin orta fiyat farkı</small>
+                      <small><HaWord label={"İlk ve son bültenin orta fiyat farkı"}/></small>
                       <strong>
                         {rows.length > 1
                           ? "%" +
@@ -222,7 +224,7 @@ export default function Fiyat() {
                       )}
                     </small>
                     <small>
-                      {rows.length} bülten · {date(data.today)}
+                      {rows.length} <HaWord label={"bülten ·"}/> {date(data.today)}
                     </small>
                   </div>
                   <p>
@@ -232,15 +234,15 @@ export default function Fiyat() {
                   </p>
                   {currency !== "TRY" && fx && (
                     <p>
-                      Tüm tarihler için {date(fx.day)} tarihli{" "}
+                      <HaWord label={"Tüm tarihler için"}/> {date(fx.day)} <HaWord label={"tarihli"}/>{" "}
                       <a href="https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml">
-                        ECB referans kuru
+                        <HaWord label={"ECB referans kuru"}/>
                       </a>{" "}
-                      kullanıldı.
+                      <HaWord label={"kullanıldı."}/>
                     </p>
                   )}
                   <details>
-                    <summary>Günlük fiyatlar ve kaynaklar</summary>
+                    <summary><HaWord label={"Günlük fiyatlar ve kaynaklar"}/></summary>
                     <div style={{ maxHeight: 260, overflow: "auto" }}>
                       {rows.map((r) => (
                         <div className="hfr" key={r.day}>
@@ -271,7 +273,7 @@ export default function Fiyat() {
                       );
                     }}
                   >
-                    <h3>Fiyat alarmı · TL/{data.u}</h3>
+                    <h3><HaWord label={"Fiyat alarmı · TL/"}/>{data.u}</h3>
                     <p>
                       Yeni bültenin en düşük fiyatı alt sınıra iner veya en
                       yüksek fiyatı üst sınıra çıkarsa uygulama içinde bildirim
@@ -279,7 +281,7 @@ export default function Fiyat() {
                     </p>
                     <div className="hfr">
                       <label>
-                        Alt sınır{" "}
+                        <HaWord label={"Alt sınır"}/>{" "}
                         <input
                           name="low"
                           inputMode="decimal"
@@ -287,37 +289,37 @@ export default function Fiyat() {
                         />
                       </label>
                       <label>
-                        Üst sınır{" "}
+                        <HaWord label={"Üst sınır"}/>{" "}
                         <input
                           name="high"
                           inputMode="decimal"
                           defaultValue={data.watch?.hi ?? ""}
                         />
                       </label>
-                      <button disabled={busy}>Kaydet</button>
+                      <button disabled={busy}><HaWord label={"Kaydet"}/></button>
                       {data.watch && (
                         <button
                           type="button"
                           disabled={busy}
                           onClick={() => get(period, data.p, data.u, "clear")}
                         >
-                          Alarmı kaldır
+                          <HaWord label={"Alarmı kaldır"}/>
                         </button>
                       )}
                     </div>
                   </form>
                 </>
               ) : (
-                <p>Bu dönemde bülten yok. Daha uzun bir dönem seçin.</p>
+                <p><HaWord label={"Bu dönemde bülten yok. Daha uzun bir dönem seçin."}/></p>
               )}
               <small>
-                Kaynak ·{" "}
+                <HaWord label={"Kaynak ·"}/>{" "}
                 <a href="https://acikveri.bizizmir.com/tr/dataset/sebze-ve-meyve-hal-fiyatlari">
-                  İzmir Büyükşehir Belediyesi
+                  <HaWord label={"İzmir Büyükşehir Belediyesi"}/>
                 </a>{" "}
                 ·{" "}
                 <a href="https://acikveri.bizizmir.com/tr/license">
-                  Açık veri lisansı
+                  <HaWord label={"Açık veri lisansı"}/>
                 </a>
                 . Ürün adlarındaki boşluklar düzenlendi. Orta fiyat ve değişimi
                 HalApp hesapladı.

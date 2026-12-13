@@ -1,4 +1,6 @@
-"use client";
+"use client";;
+import {HaWord} from "@/components/HaLocale";
+
 
 import { usePathname } from "next/navigation";
 import { PLAY_STORE } from "@/lib/play-store";
@@ -30,19 +32,19 @@ export default function RootChrome({ children }: { children: React.ReactNode }) 
               HalApp
             </div>
             <div className="shrink-0">
-              © {new Date().getFullYear()} HalApp • Tüm hakları saklıdır.
+              © {new Date().getFullYear()} <HaWord label={"HalApp • Tüm hakları saklıdır."}/>
             </div>
           </div>
 
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
-            <a href={PLAY_STORE} className="font-bold text-emerald-800 dark:text-emerald-300">Android uygulamasını indir</a>
-            <a href="/support" className="font-bold">Destek</a>
-            <button onClick={() => window.dispatchEvent(new Event("halapp-open-cookie-consent"))} className="font-bold">Çerez tercihleri</button>
+            <a href={PLAY_STORE} className="font-bold text-emerald-800 dark:text-emerald-300"><HaWord label={"Android uygulamasını indir"}/></a>
+            <a href="/support" className="font-bold"><HaWord label={"Destek"}/></a>
+            <button onClick={() => window.dispatchEvent(new Event("halapp-open-cookie-consent"))} className="font-bold"><HaWord label={"Çerez tercihleri"}/></button>
             <a href="/privacy" className="font-extrabold text-black/70 hover:text-black dark:text-white/70 dark:hover:text-white">
               KVKK & Çerez Politikası
             </a>
             <a href="/terms" className="font-extrabold text-black/70 hover:text-black dark:text-white/70 dark:hover:text-white">
-              Kullanım Koşulları
+              <HaWord label={"Kullanım Koşulları"}/>
             </a>
           </div>
         </div>
