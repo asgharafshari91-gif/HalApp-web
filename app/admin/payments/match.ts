@@ -46,7 +46,7 @@ export function reconcile(text: string, orders: Order[]) {
     for (const s of lines.split(/^:61:/m).slice(1)) {
       const [line, ...info] = s.split(/\n(?=:\d\d[A-Z]?:)/);
       const m = line.match(
-        /^\d{6}(?:\d{4})?C[A-Z]?(\d+,\d{0,2})[A-Z][A-Z0-9]{3}([^\n]*)(?:\n.*)?$/s,
+        /^\d{6}(?:\d{4})?C[A-Z]?(\d+,\d{0,2})[A-Z][A-Z0-9]{3}([^\n]*)(?:\n[\s\S]*)?$/,
       );
       if (!m) continue;
       const ref = m[2].split("//")[1]?.trim() || "";
