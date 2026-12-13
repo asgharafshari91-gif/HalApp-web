@@ -25,7 +25,7 @@ type Msg = {
   content: string | null;
   body: string | null;
   media_url: string | null;
-  media_type: string | null;
+  media_type: string | null; message_type?:string|null; caption?:string|null;
   type: string | null;
   created_at: string | null;
   edited_at?: string | null;
@@ -46,7 +46,7 @@ type ReactionRow = {
 const PAGE_SIZE = 40;
 
 const MESSAGE_SELECT =
-  "id, conversation_id, sender_id, receiver_id, content, body, media_url, media_type, type, created_at, edited_at, is_read, read_at, delivered_at, deleted_at, deleted_for";
+  "id, conversation_id, sender_id, receiver_id, content, body, media_url, media_type, message_type, caption, type, created_at, edited_at, is_read, read_at, delivered_at, deleted_at, deleted_for";
 
 function initials(name?: string | null) {
   const v = String(name ?? "").trim();
@@ -124,6 +124,8 @@ export default function ChatClient({
   const [peer, setPeer] = useState<ProfileMini | null>(null);
   const [convId, setConvId] = useState<string | null>(null);
 
+  const [findText, setFindText]=useState("");
+  const [scope,setScope]=useState("all");
   const [messages, setMessages] = useState<Msg[]>([]);
   const [signed, updateSigned] = useState<Record<string, string>>({});
   const privatePaths = JSON.stringify(
@@ -666,6 +668,7 @@ export default function ChatClient({
           body: fallbackText,
           type: kind,
           media_type: kind,
+          message_type:kind,
           media_url: url,
           is_read: false,
         })
@@ -1051,6 +1054,15 @@ export default function ChatClient({
     return "—";
   }, [peerTyping, peer?.is_online, peer?.last_seen_at]);
 
+  const results=messages.map(m=>({...m,media_type:m.media_type || (m.type && m.type!=="text"?m.type:m.message_type) || m.type})).filter(m=>{
+    if(!findText.trim() && scope==="all")return true;
+    if(m.deleted_at)return false;
+    const media=!!m.media_url;
+    if(scope==="visual"&&(!media||!["image","video"].includes(m.media_type||"")))return false;
+    if(scope==="file"&&(!media||["image","video","audio"].includes(m.media_type||"")))return false;
+    if(scope==="audio"&&(!media||m.media_type!=="audio"))return false;
+    return [msgText(m),m.caption].join(" ").toLocaleLowerCase("tr").includes(findText.trim().toLocaleLowerCase("tr"));
+  });
   return (
     <div className={"hx-chat " + (embedded ? "hx-embedded" : "")}>
       <div className="flex items-center justify-between gap-3">
@@ -1159,6 +1171,11 @@ export default function ChatClient({
               }}
               className="hx-log"
             >
+              <div className="sticky top-0 z-10 mb-3 flex flex-wrap gap-2 rounded-2xl bg-white p-2 shadow-sm dark:bg-zinc-900">
+              <input className="min-w-0 flex-1 rounded-xl bg-black/5 px-3 py-2 text-base dark:bg-white/10" type="search" aria-label="Sohbette ara" placeholder="Sohbette ara" value={findText} onChange={e=>setFindText(e.target.value)} />
+              <select aria-label="İçerik türü" className="max-w-full rounded-xl bg-emerald-50 p-2 text-sm text-emerald-900" value={scope} onChange={e=>setScope(e.target.value)}>
+              <option value="all">Tümü</option><option value="visual">Fotoğraf ve video</option><option value="file">Belgeler</option><option value="audio">Ses</option></select>
+              {(findText||scope!=="all")&&<button className="basis-full text-sm" onClick={()=>{setScope("all");setFindText("")}}>Yüklenenlerde {results.length} sonuç · Temizle</button>}</div>
               <div className="flex items-center justify-center">
                 {hasMore ? (
                   <button
@@ -1182,7 +1199,7 @@ export default function ChatClient({
                 </div>
               ) : (
                 <div className="space-y-2">
-                  {messages.map((raw) => {
+                  {results.map((raw) => {
                     const ref = raw.media_url;
                     const m = ref?.startsWith("private-chat:")
                       ? { ...raw, media_url: signed[ref] ?? null }

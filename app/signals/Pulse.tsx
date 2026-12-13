@@ -1,4 +1,5 @@
 "use client";
+import Decision,{Monitor} from "./Decision";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import provinces from "./provinces.json";
@@ -61,6 +62,7 @@ export function Operations({ d }: { d: Row }) {
   return (
     <section className="hp hp-ops">
       <h2>Operasyon ve üyelik</h2>
+      <Monitor/>
       <div className="hp-grid">
         {Object.entries({
           "Son 5 dk aktif": d.online,
@@ -460,6 +462,7 @@ function Panel() {
                   başına en az beş uygun katılımcı gerekir.
                 </p>
               )}
+              {["kg","kilogram"].includes(norm(d.unit)) && <Decision key={d.product} asking={d.asking} sale={d.sales?.med}/>}
               <h3>Bekletme maliyeti</h3>
               <div className="hp-flex">
                 <label>
