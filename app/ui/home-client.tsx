@@ -577,7 +577,7 @@ function PhoneRow({item:x}:{item:Listing}){
         <Link href={href} aria-label={tr("Detay")} className="grid size-6 place-items-center"><MoreHorizontal size={14}/></Link>
       </div>
       <Link href={href} prefetch={false} className="grid gap-1">
-        <span className="truncate text-slate-500">{x.product_name}</span>
+        {x.product_name && x.title && x.title.trim().toLocaleLowerCase("tr")!==x.product_name.trim().toLocaleLowerCase("tr") && <span className="truncate text-slate-500">{x.product_name}</span>}
         <div className="flex items-center gap-2"><b style={{color:buyer?"#145797":"#00704e"}}>{tr(buyer?"Alım":"Satılık")}</b><time className="text-slate-500">{days(date)}</time></div>
         <div className="flex items-center justify-between gap-1"><b className="truncate text-[12px] text-emerald-800">{price(x)}</b>{qty!=null&&<span className="truncate">{x.quantity==null?"Min. ":""}{tl.format(qty)} {x.unit}</span>}</div>
         <div className="flex items-center gap-1"><MapPin size={11}/><span className="truncate">{[x.city,x.district].filter(Boolean).join(" · ")}</span></div>
