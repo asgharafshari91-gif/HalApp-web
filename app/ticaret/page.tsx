@@ -83,19 +83,37 @@ export default function Exchange() {
             ? el.value.trim().replace(",", ".")
             : el.value.trim();
     }
+    const say=(tr:string,en:string,ru:string,ar:string)=>({tr,en,ru,ar}[language])
+    if(a.cmd==="offer"){
+      if(!/^\d{1,11}(?:\.\d{1,3})?$/.test(values.qty)||!/^\d{1,12}(?:\.\d{1,2})?$/.test(values.price)||Number(values.qty)<=0||Number(values.price)<=0){
+        M(say("Pozitif miktar ve birim fiyat gir. Binlik ayırıcı kullanma. Miktar en fazla 3, fiyat 2 ondalık basamak olabilir.","Enter positive values without thousands separators. Use up to 3 decimals for quantity and 2 for price.","Введите положительные числа без разделителей тысяч. До 3 знаков для количества и 2 для цены.","أدخل قيماً موجبة دون فواصل آلاف. حتى ٣ منازل للكمية و٢ للسعر."))
+        B(false);return
+      }
+      if(r.product?.quantity>0&&Number(values.qty)>Number(r.product.quantity)){
+        M(say("İlan miktarı aşıldı. En fazla","Maximum available","Максимум","الحد الأقصى")+" "+r.product.quantity+" "+(r.product.unit||""))
+        B(false);return
+      }
+    }
     try {
       const { error } = await supabase.rpc("halapp_exchange", {
         cmd: a.cmd,
         params: values,
       });
-      if (error) throw error;
+      if(error){
+        if(error.message==="unavailable"||error.code==="P0002")M(say("İlan veya istenen miktar artık uygun değil. İlanı yenileyip kontrol et.","Refresh the listing and check availability.","Обновите объявление и проверьте доступность.","حدّث الإعلان وتحقق من التوفر."))
+        else if(error.code==="42501")M(say("İşlem yetkin yok. Oturumunu ve hesap doğrulamanı kontrol et.","Check your session and account verification.","Проверьте вход и подтверждение аккаунта.","تحقق من تسجيل الدخول وتوثيق الحساب."))
+        else if(error.message==="limit")M(say("Saatlik işlem sınırına ulaştın.","Hourly limit reached.","Достигнут часовой лимит.","تم بلوغ الحد بالساعة."))
+        else if(error.message==="stale")M(say("Teklif değişti. Sayfayı yenile.","Offer changed. Refresh the page.","Обновите страницу.","حدّث الصفحة."))
+        else M(say("İşlem doğrulanamadı. Tekrar denemeden önce işlemlerini kontrol et.","Check your deals before retrying.","Проверьте сделки перед повтором.","تحقق من صفقاتك قبل المحاولة مجدداً.")+(/^[A-Z0-9]{5}$/.test(error.code)?" ("+error.code+")":""))
+        return
+      }
       D(undefined);
       if (["offer", "reserve"].includes(a.cmd)) {
         T("deals");
         P({});
       } else P({ ...params });
     } catch {
-      M(t.retry);
+      M(say("Bağlantıyı ve işlemlerini kontrol et.","Check your connection and deals.","Проверьте соединение и сделки.","تحقق من الاتصال والصفقات."));
     } finally {
       B(false);
     }
