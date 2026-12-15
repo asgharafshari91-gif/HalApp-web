@@ -1,6 +1,22 @@
 "use client"
 import {createContext,useContext,useEffect,useState,type ReactNode} from "react"
-import dictionary from "./haWords.json"
+import base from "./haWords.json"
+const dictionary:Record<string,string>={...base,
+"Hakkımızda":"About us|من نحن|О нас",
+"Premium üyelerden":"From Premium members|من الأعضاء المميزين|От участников Premium",
+"Vitrin":"Showcase|واجهة العرض|Витрина",
+"Öne çıkanlar":"Promoted listings|إعلانات مروّجة|Продвигаемые объявления",
+"Bugün":"Today|اليوم|Сегодня",
+"Vitrin Plus":"Showcase Plus|واجهة العرض بلس|Витрина Плюс",
+"İhracat":"Export|تصدير|Экспорт",
+"Soğuk Zincir":"Cold chain|سلسلة التبريد|Холодовая цепь",
+"Nakliye":"Delivery|نقل|Доставка",
+"Fiyat sor":"Ask for price|اطلب السعر|Уточнить цену",
+"Yeni ilan":"New listing|إعلان جديد|Новое объявление",
+"Şimdi":"Now|الآن|Сейчас",
+"Detay":"Details|التفاصيل|Подробнее",
+"Mesaj":"Chat|رسالة|Написать"
+}
 const names={tr:"Türkçe",en:"English",ar:"العربية",ru:"Русский"}
 type Locale=keyof typeof names
 const Lang=createContext<Locale>("tr")

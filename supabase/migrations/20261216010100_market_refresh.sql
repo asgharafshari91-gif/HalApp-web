@@ -1,0 +1,1 @@
+create trigger ha_package_market_refresh after insert or update of status,expires_at on public.user_packages for each statement execute function public.halapp_signal_market();

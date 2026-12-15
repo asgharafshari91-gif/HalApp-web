@@ -128,6 +128,7 @@ export function Lightbox({
 
 /** ✅ KARE MEDYA (Pazar kartları için) */
 export function SquareMedia({
+  compact=false,
   title,
   urls,
   types,
@@ -139,6 +140,7 @@ export function SquareMedia({
   urls: string[];
   types: MediaType[];
   onOpen: (index: number, posters: Array<string | null>) => void;
+  compact?: boolean;
   isBoosted?: boolean;
   isPremiumSeller?: boolean;
 }) {
@@ -187,9 +189,9 @@ export function SquareMedia({
           {/* medya */}
           {first ? (
             firstType === "video" ? (
-              <video src={first} className="h-full w-full object-cover" muted playsInline />
+              <video preload="metadata" src={first} className="h-full w-full object-cover" muted playsInline />
             ) : (
-              <img src={first} alt={title || "media"} className="h-full w-full object-cover" />
+              <img loading="lazy" src={first} alt={title || "media"} className="h-full w-full object-cover" />
             )
           ) : (
             <div className="flex h-full w-full items-center justify-center text-sm font-black text-zinc-500 dark:text-zinc-400">
@@ -202,7 +204,7 @@ export function SquareMedia({
       </button>
 
       {/* thumbnail şeridi */}
-      {mediaCount > 1 ? (
+      {!compact && mediaCount > 1 ? (
         <div className="mt-3 grid grid-cols-5 gap-2">
           {safeUrls.slice(0, 5).map((u, idx) => {
             const t: MediaType = safeTypes[idx] ?? guessTypeFromUrl(u);

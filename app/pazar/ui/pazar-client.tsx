@@ -202,8 +202,7 @@ function getMedia(listing: any): { urls: string[]; types: MediaType[] } {
   const types: MediaType[] = typesRaw.map((t) =>
     isVideoType(t) ? "video" : "image",
   );
-  const len = Math.min(urls.length, types.length);
-  return { urls: urls.slice(0, len), types: types.slice(0, len) };
+  return {urls,types:urls.map((url,i):MediaType=>types[i]??(/\.(mov|mp4|webm)(\?|$)/i.test(url)?"video":"image"))};
 }
 
 async function fetchListingMediaFor(listingIds: string[]) {
@@ -213,7 +212,7 @@ async function fetchListingMediaFor(listingIds: string[]) {
 
   const { data, error } = await supabase
     .from("listing_media")
-    .select("listing_id,url,type,sort_order")
+    .select("listing_id,url,type,media_type,sort_order")
     .in("listing_id", uniq)
     .order("sort_order", { ascending: true });
 
@@ -222,7 +221,7 @@ async function fetchListingMediaFor(listingIds: string[]) {
   for (const r of data as any[]) {
     const id = String(r.listing_id);
     const url = String(r.url);
-    const type: MediaType = String(r.type) === "video" ? "video" : "image";
+    const type: MediaType = String(r.media_type ?? r.type) === "video" ? "video" : "image";
     const cur = map.get(id) ?? { urls: [], types: [] };
     cur.urls.push(url);
     cur.types.push(type);
@@ -528,6 +527,22 @@ export default function PazarClient({
       ok = false;
     };
   }, [me]);
+  useEffect(()=>{
+    const deadlines = rows.flatMap(x=>[Date.parse(x.valid_until||""),Date.parse(x.expires_at+"T23:59:59.999+03:00")+1]).filter(Number.isFinite);
+    if (!deadlines.length) return;
+    const end=Math.min(...deadlines);
+    const timer=setTimeout(()=>reload(v=>v+1),Math.min(2147483647,Math.max(2000,end-Date.now()+250)));
+    return ()=>clearTimeout(timer);
+  },[rows]);
+  useEffect(()=>{
+    let t:number|undefined;
+    const channel=supabase.channel("pazar-benefits").on("postgres_changes",{event:"UPDATE",schema:"public",table:"market_refresh"},()=>{
+      if(t===undefined)t=window.setTimeout(()=>{t=undefined;if(!document.hidden && window.scrollY<500)reload(v=>v+1)},1800)
+    }).subscribe();
+    function resume(){if(!document.hidden && window.scrollY<500)reload(v=>v+1)}
+    document.addEventListener("visibilitychange",resume);
+    return ()=>{clearTimeout(t);document.removeEventListener("visibilitychange",resume);void supabase.removeChannel(channel)}
+  },[]);
   const key = JSON.stringify([
     q,
     kind,
@@ -558,17 +573,14 @@ export default function PazarClient({
     const timer = setTimeout(async () => {
       try {
         if (invalid) return;
-        const now = new Date().toISOString();
+        
         const limit = 18;
         let req = supabase
-          .from("listings")
+          .from("ha_market_feed")
           .select(
-            "id,title,product_name,product_type,post_type,city,district,neighborhood,unit,price_per_unit,price,min_price,max_price,min_quantity,quantity,is_boosted,boost_until,expires_at,created_at,seller_id,media_urls,media_types,export_ready",
+            "id,title,product_name,product_type,post_type,city,district,neighborhood,unit,price_per_unit,price,min_price,max_price,min_quantity,quantity,tier,valid_until,expires_at,created_at,seller_id,media_urls,media_types,export_ready",
           )
-          .is("deleted_at", null)
-          .eq("is_active", true)
-          .eq("status", "active")
-          .or("expires_at.is.null,expires_at.gt." + now);
+          ;
         if (kind) req = req.eq("post_type", kind);
         if (city) req = req.eq("city", city);
         if (district) req = req.eq("district", district);
@@ -576,20 +588,7 @@ export default function PazarClient({
         if (product) req = req.eq("product_name", product);
         if (unit) req = req.eq("unit", unit);
         if (exportOnly) req = req.eq("export_ready", true);
-        if (onlyFeatured)
-          req = req.or(
-            "featured_until.gt." +
-              now +
-              ",vitrin_until.gt." +
-              now +
-              ",showcase_until.gt." +
-              now +
-              ",vitrin_plus_until.gt." +
-              now +
-              ",and(is_boosted.eq.true,boost_until.gt." +
-              now +
-              ")",
-          );
+        if (onlyFeatured) req = req.gte("tier",2);
         const words = q
           .replace(/[^\p{L}\p{N}]+/gu, " ")
           .trim()
@@ -638,9 +637,7 @@ export default function PazarClient({
             );
         }
         if (sorting === "default")
-          req = req
-            .order("is_boosted", { ascending: false, nullsFirst: false })
-            .order("boost_score", { ascending: false, nullsFirst: false });
+          req = req.order("tier",{ascending:false});
         if (sorting === "qty")
           req = req.order("quantity", { ascending: false, nullsFirst: false });
         const { data, error } = await req
@@ -708,6 +705,8 @@ export default function PazarClient({
       </label>
     );
   }
+  const tiers=["Son ilanlar","Premium üyelerden","Öne çıkanlar","Vitrin","Vitrin Plus"];
+  const groups=sorting==="default"?[4,3,2,1,0]:[-1];
   return (
     <section className="hx bazaar">
       <Lightbox
@@ -857,8 +856,14 @@ export default function PazarClient({
       ) : err ? (
         <p role="alert">{err}</p>
       ) : null}
-      <div className="hx-cards">
-        {rows.map((x) => {
+      {groups.map(tier=>{
+        const entries=tier<0?rows:rows.filter(x=>x.tier===tier);
+        if(!entries.length)return null;
+        return <section className="ha-shelf" data-tier={tier} key={tier}>
+        {tier>=0 && <header><h2>{tier>0 && <span aria-hidden>✦ </span>}{tr(tiers[tier])}</h2>
+        {tier>1 && <Link href="/my-listings">{tr("İlanlarım")} ↗</Link>}</header>}
+        <div className="hx-cards">
+        {entries.map((x) => {
           const { urls, types } = getMedia(x),
             seller = sellerMap.get(x.seller_id),
             price = fmtPrice(x),
@@ -868,10 +873,11 @@ export default function PazarClient({
             title = x.title || x.product_name || "İlan",
             link = "/pazar/" + x.id;
           return (
-            <article key={x.id}>
+            <article key={x.id} data-paid={x.tier>1}>
               <div className="hx-cover">
                 {urls.length ? (
                   <SquareMedia
+                    compact
                     title={title}
                     urls={urls}
                     types={types}
@@ -902,6 +908,7 @@ export default function PazarClient({
                 </button>
               </div>
               <div className="hx-body">
+                {tier<0 && x.tier>0 && <strong className="ha-medal">✦ {tr(tiers[x.tier])}</strong>}
                 <small>
                   <MapPin size={14} />
                   {[x.city, x.district].filter(Boolean).join(" · ") ||
@@ -912,7 +919,7 @@ export default function PazarClient({
                 </Link>
                 <div className="hx-facts">
                   <b>
-                    {price.main === "—" ? "Fiyat sor" : price.main + " ₺"}{" "}
+                    {price.main === "—" ? tr("Fiyat sor") : price.main + " ₺"}{" "}
                     <small>{price.sub}</small>
                   </b>
                   {(x.quantity ?? x.min_quantity) != null && (
@@ -924,9 +931,9 @@ export default function PazarClient({
                 </div>
                 <small>
                   {fmtDate(x.created_at)} · {fmtNum(viewsMap.get(x.id))}{" "}
-                  <HaWord label={"görüntüleme"}/> {x.export_ready ? " · İhracata hazır" : ""}
+                  <HaWord label={"görüntüleme"}/> {x.export_ready ? " · "+tr("İhracata hazır") : ""}
                 </small>
-                <SellerChip
+                <div className="ha-merchant"><SellerChip
                   compact
                   name={seller?.full_name || (demand ? "Alıcı" : "Satıcı")}
                   avatarUrl={seller?.avatar_url || null}
@@ -942,14 +949,14 @@ export default function PazarClient({
                     .filter(Boolean)
                     .join(" · ")}
                 />
-                <div className="hx-links">
+                </div><div className="hx-links">
                   <Link href={link} onClick={() => bumpView(x.id)}>
-                    Detay <ChevronRight size={16} />
+                    {tr("Detay")} <ChevronRight size={16} />
                   </Link>
                   {x.seller_id && me !== x.seller_id && (
                     <Link href={"/chat/user/" + x.seller_id}>
                       <MessagesSquare size={16} />
-                      Mesaj
+                      {tr("Mesaj")}
                     </Link>
                   )}
                 </div>
@@ -958,6 +965,7 @@ export default function PazarClient({
           );
         })}
       </div>
+      </section>})}
       <div className="hx-center" role="status">
         {loading ? (
           tr("İlanlar yükleniyor…")

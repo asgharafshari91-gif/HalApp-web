@@ -6,7 +6,7 @@ import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useMemo, useCallback, useEffect, useRef, useState } from "react";
 import {
-  ArrowRight,
+  Heart, MoreHorizontal, ArrowRight,
   BadgeCheck,
   ShieldCheck,
   Truck,
@@ -37,6 +37,9 @@ const TurkeyHeatMap = dynamic(() => import("@/components/map/TurkeyHeatMap"), {
 type Listing = {
   id: string;
   created_at?: string;
+  quantity?:number; min_quantity?:number; seller_id?:string; tier?:number;
+  seller?:string; avatar?:string; verified_seller?:boolean; export_ready?:boolean;
+  cold_chain?:boolean; transport_included?:boolean; packaging_type?:string; seller_type?:string;
   product_name?: string;
   title?: string;
   city?: string;
@@ -64,7 +67,7 @@ function price(item: Listing) {
   return (
     values.map((n) => tl.format(n)).join(" – ") +
     " ₺" +
-    (item.unit ? " / " + item.unit : "")
+    (item.unit && (item.price_per_unit != null || item.price == null) ? " / " + item.unit : "")
   );
 }
 
@@ -98,7 +101,7 @@ function ListingCard({ item }: { item: Listing }) {
           <Leaf size={40} className="text-emerald-800" />
         )}
         <span className="absolute left-2 top-2 rounded-md bg-white/95 px-2 py-1 text-[11px] font-bold text-[#144338]">
-          {item.post_type === "request" ? "Alım talebi" : "Satılık"}
+          {(item.post_type === "request" || item.post_type === "demand") ? "Alım talebi" : "Satılık"}
         </span>
       </div>
       <div className="p-3 sm:p-4">
@@ -121,13 +124,15 @@ function useMarket() {
   const [items, setItems] = useState<Listing[] | null>(null);
   const [error, setError] = useState(false);
   const generation = useRef(0);
-  const firstSeen = useRef<number | null>(null);
-  const [notice, notify] = useState<Listing | null>(null);
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(() => notify(null), 5200);
-    return () => clearTimeout(timer);
-  }, [notice]);
+  const firstSeen = useRef<number|null>(null);
+  const seen = useRef(new Set<string>());
+  const [queue,notify]=useState<Listing[]>([]);
+  const notice=queue[0]??null;
+  useEffect(()=>{
+    if(!notice)return;
+    const timer=setTimeout(()=>notify(q=>q.slice(1)),4800);
+    return ()=>clearTimeout(timer);
+  },[notice]);
   const refresh = useCallback(async () => {
     if (document.hidden) return;
     const id = ++generation.current;
@@ -137,12 +142,28 @@ function useMarket() {
       });
       if (id !== generation.current) return;
       if (result.error || !Array.isArray(result.data)) throw new Error();
-      const next: Listing[] = result.data;
-      const latest = next[0];
-      const created = Date.parse(latest?.created_at || "") || 0;
-      if (firstSeen.current !== null && latest && created > firstSeen.current)
-        notify(latest);
-      firstSeen.current = Math.max(firstSeen.current ?? 0, created);
+      const next:Listing[]=result.data;
+      if(next.length){
+        const {data}=await supabase.from("ha_market_feed")
+          .select("id,quantity,min_quantity,seller_id,tier,verified_seller,export_ready,cold_chain,packaging_type,transport_included,seller_type")
+          .in("id",next.map(x=>x.id));
+        if(data?.length){
+          const ids=Array.from(new Set(data.map(x=>x.seller_id).filter(Boolean)));
+          const profiles=ids.length?(await supabase.rpc("get_public_profiles",{ids})).data:[];
+          for(const x of next){
+            const detail=data.find(row=>row.id===x.id);
+            const p=Array.isArray(profiles)?profiles.find(p=>p.id===detail?.seller_id):null;
+            Object.assign(x,detail,{seller:p?.full_name,avatar:p?.avatar_url});
+          }
+        }
+      }
+      if(id!==generation.current)return;
+      const stamp=(x:Listing)=>Date.parse(x.created_at||"")||0;
+      const last=firstSeen.current;
+      const fresh=next.filter(x=>last!==null && stamp(x)>=last && !seen.current.has(x.id));
+      firstSeen.current=Math.max(last??0,...next.map(stamp));
+      seen.current=new Set(next.map(x=>x.id));
+      notify(q=>[...q.filter(x=>seen.current.has(x.id)),...fresh.reverse()].slice(-8));
       setItems(next);
       setError(false);
     } catch {
@@ -366,7 +387,7 @@ function PhoneMockup3D({
 }: Pick<ReturnType<typeof useMarket>, "items" | "notice">) {
   const [index, select] = useState(0);
   const n = items?.length || 0;
-  const active = items?.[index % n];
+  const active = n ? items?.[index % n] : null;
   const [stopped, stop] = useState(false);
   const [reverse, back] = useState(false);
   const touch = useRef<number | null>(null);
@@ -452,39 +473,22 @@ function PhoneMockup3D({
                         .filter(Boolean)
                         .join(" · ")}
                     </div>
+                    <div className="truncate text-xs text-slate-600">{price(notice)}</div>
                   </div>
                 </Link>
               )}
             </div>
             {active ? (
-              <Link
-                prefetch={false}
-                href={"/pazar/" + active.id}
-                key={active.id}
-                className={
-                  "ha-slide block overflow-hidden rounded-3xl bg-white shadow-lg " +
-                  (reverse ? "ha-back" : "")
-                }
-              >
-                <Cover key={active.id} item={active} />
-                <div className="p-3">
-                  <div className="truncate text-lg font-bold">
-                    {active.product_name || active.title}
-                  </div>
-                  <div className="truncate text-xs text-slate-600">
-                    {[active.city, active.district].filter(Boolean).join(" · ")}
-                  </div>
-                  <div className="mt-3 truncate text-base font-bold text-emerald-800">
-                    {price(active)}
-                  </div>
-                </div>
-              </Link>
+              <div key={active.id} className={"ha-slide grid gap-2 "+(reverse?"ha-back":"")}>
+                <PhoneRow item={active}/>
+                {items && n>1 && <PhoneRow item={items[(index+1)%n]}/>}
+              </div>
             ) : (
               <div className="grid h-80 place-items-center rounded-3xl bg-white">
                 <Leaf size={44} className="text-emerald-600" />
               </div>
             )}
-            <div className="mt-3 flex h-12 items-center justify-between">
+            <div className="mt-1 flex h-11 items-center justify-between">
               {n > 1 && (
                 <>
                   <button
@@ -533,35 +537,55 @@ function PhoneMockup3D({
     </div>
   );
 }
-function Cover({ item }: { item: Listing }) {
-  const [failed, fail] = useState(false);
-  const src =
-    item.listing_media
-      ?.map((m) => m.thumb_url || (m.media_type !== "video" && m.url))
-      .find(Boolean) ||
-    item.media_urls?.find((_, i) => item.media_types?.[i] !== "video");
-  return (
-    <div className="relative grid h-[205px] place-items-center bg-emerald-100 text-emerald-800">
-      {src &&
-      !failed &&
-      src.startsWith("https://") &&
-      !/\.(mp4|mov|webm)(\?|$)/i.test(src) ? (
-        <img
-          src={src}
-          alt=""
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 size-full object-cover"
-          style={{ height: "100%" }}
-          onError={() => fail(true)}
-        />
-      ) : (
-        <Sprout size={48} />
-      )}
-      <span className="absolute left-3 top-3 rounded-full bg-white px-3 py-1 text-xs font-bold">
-        {item.post_type === "request" ? "Talep" : "Satılık"}
-      </span>
+function PhoneRow({item:x}:{item:Listing}){
+  const tr=useHaLabel();
+  const {userId}=useMe();
+  const [fav,setFav]=useState(false),[busy,setBusy]=useState(false);
+  const [failed,fail]=useState(false);
+  const [error,setError]=useState(false);
+  useEffect(()=>{
+    let live=true;
+    if(userId)void supabase.from("listing_favorites").select("listing_id").eq("listing_id",x.id).eq("user_id",userId).maybeSingle().then(({data})=>{if(live)setFav(!!data)});
+    return ()=>{live=false}
+  },[x.id,userId]);
+  async function favorite(){
+    if(!userId){window.location.assign("/auth");return}
+    setBusy(true);
+    try{
+      const db=supabase.from("listing_favorites");
+      const {error}=fav?await db.delete().eq("listing_id",x.id).eq("user_id",userId):await db.insert({listing_id:x.id,user_id:userId});
+      if(error)throw error;
+      setFav(!fav);setError(false)
+    }catch{setError(true)}finally{setBusy(false)}
+  }
+  const src=x.listing_media?.map(m=>m.thumb_url||(m.media_type!=="video"&&m.url)).find(Boolean)||x.media_urls?.find((_,i)=>x.media_types?.[i]!=="video");
+  const buyer=["demand","request"].includes(x.post_type||"");
+  const href="/pazar/"+x.id;
+  const qty=x.quantity??x.min_quantity;
+  const days=(d:Date)=>d.toLocaleDateString("tr-TR",{timeZone:"Europe/Istanbul"});
+  const date=new Date(x.created_at||"");
+  const chips=[(x.tier??0)>1&&"★ "+tr(x.tier===2?"Öne çıkanlar":x.tier===4?"Vitrin Plus":"Vitrin"),days(date)===days(new Date())&&"🔥 "+tr("Bugün"),x.export_ready&&"🌍 "+tr("İhracat"),x.cold_chain&&"❄ "+tr("Soğuk Zincir"),x.transport_included&&tr("Nakliye"),x.seller_type,x.packaging_type].filter(Boolean);
+  const name=x.seller||tr(buyer?"Alıcı":"Satıcı");
+  return <article className="phone-row">
+    <Link href={href} prefetch={false} className="phone-photo" aria-label={x.title||x.product_name||tr("İlan")}>
+      {src&&!failed&&src.startsWith("https://")&&!/\.(mp4|mov|webm)(\?|$)/i.test(src)?<img src={src} alt="" onError={()=>fail(true)}/>:<Sprout/>}
+    </Link>
+    <div className="min-w-0">
+      <div className="flex items-center">
+        <Link href={href} className="flex-1 truncate text-[12px] font-black">{x.title||x.product_name}</Link>
+        <button type="button" disabled={busy} onClick={favorite} aria-pressed={fav} aria-label={tr(fav?"Favoriden çıkar":"Favorilere ekle")} className="grid size-7 place-items-center"><Heart size={14} color={fav?"#d12b4d":"#34544a"} fill={fav?"#d12b4d":"none"}/></button>
+        <Link href={href} aria-label={tr("Detay")} className="grid size-6 place-items-center"><MoreHorizontal size={14}/></Link>
+      </div>
+      <Link href={href} prefetch={false} className="grid gap-1">
+        <span className="truncate text-slate-500">{x.product_name}</span>
+        <div className="flex items-center gap-2"><b style={{color:buyer?"#145797":"#00704e"}}>{tr(buyer?"Alım":"Satılık")}</b><time className="text-slate-500">{days(date)}</time></div>
+        <div className="flex items-center justify-between gap-1"><b className="truncate text-[12px] text-emerald-800">{price(x)}</b>{qty!=null&&<span className="truncate">{x.quantity==null?"Min. ":""}{tl.format(qty)} {x.unit}</span>}</div>
+        <div className="flex items-center gap-1"><MapPin size={11}/><span className="truncate">{[x.city,x.district].filter(Boolean).join(" · ")}</span></div>
+        <div className="flex gap-1 overflow-hidden">{chips.map((c,i)=><span className="shrink-0 rounded-md bg-emerald-50 px-1 py-0.5 text-emerald-900" key={i}>{c}</span>)}</div>
+        <div className="flex items-center gap-1 font-bold">{x.avatar?.startsWith("https://")?<img src={x.avatar} alt="" className="size-5 rounded-full object-cover"/>:<span className="grid size-5 place-items-center rounded-full bg-emerald-100">{name[0]}</span>}<span className="truncate">{error?tr("Tekrar dene"):name}</span>{x.verified_seller&&<BadgeCheck size={13} color="#059669"/>}</div>
+      </Link>
     </div>
-  );
+  </article>
 }
 function HowItWorksSection() {
   const steps = [
@@ -707,6 +731,7 @@ export default function HomeClient() {
               <AccountCTA />
             </div>
             <div className="mt-6 flex flex-wrap gap-5 text-sm font-semibold">
+              <Link href="/hakkimizda"><HaWord label="Hakkımızda"/></Link>
               <a href="#live-map" className="flex items-center gap-2">
                 <Map size={17} />
                 <HaWord label={"Türkiye haritası"}/>

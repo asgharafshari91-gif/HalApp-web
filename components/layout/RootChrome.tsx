@@ -38,6 +38,7 @@ export default function RootChrome({ children }: { children: React.ReactNode }) 
 
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
             <a href={PLAY_STORE} className="font-bold text-emerald-800 dark:text-emerald-300"><HaWord label={"Android uygulamasını indir"}/></a>
+            <a href="/hakkimizda" className="font-bold"><HaWord label="Hakkımızda"/></a>
             <a href="/support" className="font-bold"><HaWord label={"Destek"}/></a>
             <button onClick={() => window.dispatchEvent(new Event("halapp-open-cookie-consent"))} className="font-bold"><HaWord label={"Çerez tercihleri"}/></button>
             <a href="/privacy" className="font-extrabold text-black/70 hover:text-black dark:text-white/70 dark:hover:text-white">
