@@ -347,6 +347,19 @@ function AccountCTA() {
   );
 }
 
+function PhoneEmblem({size}:{size:number}){
+  return <span className="ha-emblem" style={{width:size,height:size}} aria-hidden="true">
+    <style>{`
+      .ha-emblem{isolation:isolate;position:relative;display:inline-grid;flex:none;overflow:hidden;border-radius:28%;padding:2px;box-shadow:0 2px 8px #ad741c40;background:#c48b30}
+      .ha-emblem::before{content:"";position:absolute;inset:-30%;z-index:-1;background:conic-gradient(#b27118,#ffdc78,#fff9d6,#d69325,#996115,#ffd975,#fff9dc,#b27118);animation:haPhoneGold 5s linear infinite}
+      .ha-emblem img{width:100%;height:100%;border-radius:24%;object-fit:cover;background:#086137}
+      @keyframes haPhoneGold{to{transform:rotate(360deg)}}
+      @media(prefers-reduced-motion:reduce){.ha-emblem::before{animation:none}}
+    `}</style>
+    <img src="/android-chrome-192x192.png" alt="" width={size-4} height={size-4}/>
+  </span>
+}
+
 function PhoneMockup3D({
   items,
   notice,
@@ -404,7 +417,7 @@ function PhoneMockup3D({
           <div className="absolute left-1/2 top-2 z-10 h-5 w-24 -translate-x-1/2 rounded-full bg-black" />
           <div className="bg-gradient-to-br from-[#064335] to-[#047453] px-4 pt-10 pb-14 text-white">
             <div className="flex items-center gap-2 text-xl font-bold">
-              <img src="/android-chrome-192x192.png" alt="" width="32" /> <HaWord label={"HalApp"}/> <span className="ml-auto flex items-center gap-1.5 text-xs">
+              <PhoneEmblem size={32}/> <HaWord label={"HalApp"}/> <span className="ml-auto flex items-center gap-1.5 text-xs">
                 <span className="size-2 rounded-full bg-lime-300" />
                 <HaWord label={"Canlı pazar"}/>
               </span>
@@ -429,7 +442,7 @@ function PhoneMockup3D({
                   href={"/pazar/" + notice.id}
                   className="ha-alert absolute inset-x-2 top-8 z-20 flex items-center gap-2 rounded-2xl border border-white/90 bg-white/95 p-3 shadow-xl backdrop-blur-md"
                 >
-                  <img alt="" src="/android-chrome-192x192.png" width="34" />
+                  <PhoneEmblem size={34}/>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center justify-between text-xs font-bold text-emerald-800">
                       <HaWord label={"Yeni ilan"}/> <span className="text-[10px]"><HaWord label={"Şimdi"}/></span>

@@ -107,7 +107,7 @@ export default function Payments() {
         row.code +
           " · " +
           paid +
-          " TL tahsilatını banka hareketlerinde doğruladım. 30 günlük Piyasa Zekâsı erişimini onayla.",
+          " TL tahsilatını banka hareketlerinde doğruladım. " + row.title + " paketini onayla.",
       )
     )
       return;
@@ -250,7 +250,7 @@ export default function Payments() {
             <span className="text-sm">Dekont yok</span>
           )}
           {["pending", "reported"].includes(row.state) &&
-            /market intelligence|piyasa zek/i.test(row.title) && (
+            (row.state === "reported" || /market intelligence|piyasa zek/i.test(row.title)) && (
               <button
                 disabled={saving}
                 onClick={() => confirmWire(row)}

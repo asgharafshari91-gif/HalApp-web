@@ -1140,7 +1140,7 @@ export default function ProfileClient() {
             ) : null}
 
             {isMyProfile && !editMode && <nav className="flex flex-wrap gap-2">
-              {([["/settings","Ayarlar"],["/settings/notifications","Bildirimler"],["/support","Destek"]] as const).map(([href,key])=><button key={href} type="button" className="min-h-11 rounded-2xl bg-emerald-600/10 px-3 text-sm font-bold text-emerald-800 dark:text-emerald-200" onClick={()=>router.push(href)}>{tr(key)}</button>)}
+              {([["/payment?product_code=premium_monthly","Premium"],["/settings","Ayarlar"],["/settings/notifications","Bildirimler"],["/support","Destek"]] as const).map(([href,key])=><button key={href} type="button" className="min-h-11 rounded-2xl bg-emerald-600/10 px-3 text-sm font-bold text-emerald-800 dark:text-emerald-200" onClick={()=>router.push(href)}>{tr(key)}</button>)}
             </nav>}
             {isMyProfile ? (
               !editMode ? (

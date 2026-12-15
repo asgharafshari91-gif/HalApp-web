@@ -633,8 +633,6 @@ export default function SettingsClient() {
           </div>
         </Card>
 
-        <div className="rounded-2xl border border-black/10 bg-black/5 px-4 py-3 text-xs leading-5 text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60"> <HaWord label={"Not: Her kullanıcı için"}/> <b>user_settings</b> tablosunda tek satır
-          olmalı. <b>user_id</b> <HaWord label={"unique değilse upsert çakışır."}/> </div>
       </div>
 
       {showLogoutModal ? (

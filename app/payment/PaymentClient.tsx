@@ -27,8 +27,8 @@ type ListingRow = {
 };
 
 type ProductPackage = {
-  code: "boost_24h" | "boost_3d" | "featured_7d";
-  type: "listing_boost" | "listing_featured";
+  code: string; type: string;
+
   title: string;
   price: number;
   desc: string;
@@ -36,46 +36,8 @@ type ProductPackage = {
   badge: string;
 };
 
-const PACKAGES: Record<string, ProductPackage> = {
-  boost_24h: {
-    code: "boost_24h",
-    type: "listing_boost",
-    title: "Boost 24 Saat",
-    price: 499,
-    desc: "İlan 24 saat boyunca üst sıralarda daha görünür olur.",
-    days: 1,
-    badge: "⭐ Hızlı Etki",
-  },
-  boost_3d: {
-    code: "boost_3d",
-    type: "listing_boost",
-    title: "Boost 3 Gün",
-    price: 999,
-    desc: "İlan 3 gün boyunca daha fazla alıcıya gösterilir.",
-    days: 3,
-    badge: "🚀 Popüler",
-  },
-  featured_7d: {
-    code: "featured_7d",
-    type: "listing_featured",
-    title: "Vitrin 7 Gün",
-    price: 2999,
-    desc: "İlan 7 gün boyunca vitrin ve öne çıkan alanlarda gösterilir.",
-    days: 7,
-    badge: "👑 En Güçlü",
-  },
-};
-
 function fmt(n: number) {
   return Number(n || 0).toLocaleString("tr-TR");
-}
-
-function createOrderCode() {
-  if (typeof crypto !== "undefined" && "randomUUID" in crypto) {
-    return `PAY-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
-  }
-
-  return `PAY-${Date.now()}`;
 }
 
 export default function PaymentClient() {
@@ -108,11 +70,22 @@ export default function PaymentClient() {
     };
   }, []);
 
-  useEffect(() => {
-    setSelectedCode(PACKAGES[params.productCode] ? params.productCode : "featured_7d");
-  }, [params.productCode]);
+  const [plans,setPlans] = useState<ProductPackage[]>([]);
+  const [pending,setPending] = useState<{id:string;order_code:string;amount:number;product_code:string}|null>(null);
+  const [sent,setSent] = useState(false);
+  const selectedPackage = plans.find(p=>p.code===selectedCode);
+  async function loadPlans(){
+    const {data,error}=await supabase.from("plans").select("code,title,amount,product_type,duration_days,duration_hours,currency").eq("is_active",true).order("amount");
+    if(error) return;
+    const items:ProductPackage[]=(data??[]).filter(row=>Number(row.amount)>0 && (row.currency??"TRY")==="TRY" && (params.listingId ? ["boost","featured","extend"].includes(row.product_type) : row.product_type==="premium")).map(row=>({
+      type:row.product_type,code:row.code,title:row.title,price:Number(row.amount),days:Number(row.duration_days||0),
+      badge:row.duration_hours?row.duration_hours+" saat":row.duration_days+" gün",
+      desc:row.product_type==="extend"?"İlan süresini uzat":row.product_type==="boost"?"Sıralamada öne çık":row.product_type==="featured"?"İlanını vitrinde göster":"Üyelik paketi"
+    }));
+    setPlans(items);
+    setSelectedCode(items.some(x=>x.code===params.productCode)?params.productCode:items[0]?.code??"");
+  }
 
-  const selectedPackage = PACKAGES[selectedCode] ?? PACKAGES.featured_7d;
   const activeBank = bankAccounts[0] ?? null;
 
   async function loadAuth() {
@@ -145,7 +118,7 @@ export default function PaymentClient() {
 
   async function init() {
     setLoading(true);
-    await Promise.all([loadAuth(), loadBankAccounts(), loadListing()]);
+    await Promise.all([loadPlans(), loadAuth(), loadBankAccounts(), loadListing()]);
     setLoading(false);
   }
 
@@ -189,10 +162,7 @@ export default function PaymentClient() {
       return;
     }
 
-    if (!params.listingId) {
-      setMessage("İlan ID bulunamadı. Ödeme oluşturulamadı.");
-      return;
-    }
+    if(!selectedPackage || (params.listingId && !listing)) return;
 
     if (!activeBank) {
       setMessage("Aktif banka hesabı bulunamadı.");
@@ -203,50 +173,24 @@ export default function PaymentClient() {
     setMessage("");
 
     try {
-      const orderCode = createOrderCode();
-
-      const { data: order, error } = await supabase
-        .from("payment_orders")
-        .insert({
-          user_id: user.id,
-          order_code: orderCode,
-          product_code: selectedPackage.code,
-          product_type: selectedPackage.type,
-          product_title: selectedPackage.title,
-          listing_id: params.listingId,
-          amount: selectedPackage.price,
-          currency: "TRY",
-          payment_method: "bank_transfer",
-          status: "reported",
-          bank_account_id: activeBank.id,
-          transfer_reference: orderCode,
-          payer_note: `İlan öne çıkarma ödemesi. Paket: ${selectedPackage.title}`,
-          reported_at: new Date().toISOString(),
-          deleted_by_user: false,
-          meta: {
-            source: params.source,
-            module: "listing_promotion",
-            package_days: selectedPackage.days,
-            receipt_expected: Boolean(receiptFile),
-          },
-        })
-        .select("id")
-        .single();
-
-      if (error) throw error;
-
-      if (receiptFile) {
-        try {
-          await uploadReceipt(order.id, orderCode);
-        } catch {
-          setMessage(`Ödeme bildirimi oluşturuldu (${orderCode}) ancak dekont eklenemedi. Yeni bildirim açmadan bu kodla destek ekibine ulaşın.`);
-          return;
-        }
+      if(!pending){
+        const args={p_product_code:selectedPackage.code,p_bank_account_id:activeBank.id,p_listing_id:params.listingId||null};
+        const {data:order,error}=await supabase.rpc("create_payment_order",args);
+        if(error) {
+          const {data:prior}=await supabase.from("payment_orders").select("id,order_code,amount,product_code,listing_id,bank_account_id").eq("user_id",user.id).eq("status","pending").eq("product_code",selectedPackage.code).eq("bank_account_id",activeBank.id).order("created_at",{ascending:false}).limit(100);
+          const match=prior?.find(x=>(x.listing_id||"")===params.listingId);
+          if(!match) throw error;
+          setPending(match);
+        } else setPending(order);
+        return;
       }
+      if(Number(pending.amount)!==selectedPackage.price || pending.product_code!==selectedPackage.code) throw new Error("Paket tutarı değişti. Havale yapmadan destek ekibine ulaşın.");
+      if(receiptFile) await uploadReceipt(pending.id,pending.order_code);
+      const {error}=await supabase.rpc("report_payment_order",{p_payment_order_id:pending.id,p_transfer_reference:pending.order_code,p_payer_note:selectedPackage.title});
+      if(error) throw error;
+      setSent(true);
+      setMessage("Ödeme bildirimi alındı. Paket, havale kontrol edilip yönetici onayladıktan sonra etkinleşir.");
 
-      setMessage(
-        `✅ Ödeme bildirimin oluşturuldu. Açıklama kodu: ${orderCode}. Admin onayından sonra ilan otomatik öne çıkarılacak.`
-      );
     } catch (e: any) {
       setMessage(e?.message ? `Ödeme bildirimi oluşturulamadı: ${e.message}` : "Ödeme bildirimi oluşturulamadı.");
     } finally {
@@ -284,7 +228,8 @@ export default function PaymentClient() {
       </main>
     );
   }
-
+  if(!selectedPackage || (params.listingId && !listing)) return <main className="p-8 text-center">Paket veya ilan bilgisi yüklenemedi. <a href="/my-listings">İlanlarıma dön</a></main>;
+  const mismatch = pending && (Number(pending.amount)!==selectedPackage.price || pending.product_code!==selectedPackage.code);
   return (
     <main className="min-h-screen bg-[#f6f8fb] p-4 text-zinc-950 dark:bg-[#050816] dark:text-white sm:p-6">
       <div className="mx-auto max-w-7xl">
@@ -295,12 +240,12 @@ export default function PaymentClient() {
             </div>
 
             <h1 className="mt-3 text-4xl font-black tracking-tight">
-              İlan Öne Çıkarma Ödemesi
+{params.listingId?"İlan paketleri":"Üyelik paketleri"}
             </h1>
 
             <p className="mt-2 max-w-3xl text-sm font-semibold leading-relaxed text-zinc-500 dark:text-white/50">
-              Paketi seç, banka havalesi/EFT yap, dekontu yükle ve ödeme bildirimi oluştur.
-              Admin onayından sonra ilgili ilan otomatik öne çıkarılır.
+Paketi seçip havale kodu al. Kodu banka açıklamasına yaz ve transferden sonra ödemeyi bildir. Yönetici onayladığında paketin etkinleşir.
+
             </p>
           </div>
 
@@ -312,11 +257,11 @@ export default function PaymentClient() {
                 </div>
 
                 <div className="mt-5 grid gap-4 md:grid-cols-3">
-                  {Object.values(PACKAGES).map((pkg) => (
+                  {plans.map((pkg) => (
                     <button
                       key={pkg.code}
                       type="button"
-                      onClick={() => setSelectedCode(pkg.code)}
+disabled={creating || !!pending} onClick={()=>setSelectedCode(pkg.code)}
                       className={`rounded-[28px] border p-5 text-left transition ${
                         selectedCode === pkg.code
                           ? "border-emerald-500 bg-emerald-500/10 shadow-lg shadow-emerald-500/10"
@@ -336,7 +281,7 @@ export default function PaymentClient() {
                 </div>
               </div>
 
-              <div className="rounded-[32px] border border-zinc-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04]">
+{params.listingId &&               <div className="rounded-[32px] border border-zinc-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.04]">
                 <div className="text-xs font-black uppercase tracking-wide text-zinc-500 dark:text-white/40">
                   İlgili İlan
                 </div>
@@ -368,10 +313,10 @@ export default function PaymentClient() {
                   </div>
                 ) : (
                   <div className="mt-4 rounded-2xl bg-orange-500/10 p-4 text-sm font-bold text-orange-700 dark:text-orange-300">
-                    İlan bilgisi bulunamadı. Listing ID varsa ödeme yine oluşturulabilir.
+İlan yüklenemedi.
                   </div>
                 )}
-              </div>
+              </div>}
 
               <div className="rounded-[32px] border border-emerald-500/20 bg-emerald-500/10 p-6">
                 <div className="text-xs font-black uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
@@ -405,7 +350,7 @@ export default function PaymentClient() {
 
               <div className="mt-5 space-y-3">
                 {bankAccounts.length ? (
-                  bankAccounts.map((bank) => (
+                  bankAccounts.slice(0,1).map((bank) => (
                     <div
                       key={bank.id}
                       className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.06]"
@@ -442,12 +387,12 @@ export default function PaymentClient() {
                 </div>
 
                 <div className="mt-2 text-sm font-bold text-zinc-600 dark:text-white/55">
-                  Ödeme bildirimi oluşturduğunda sistem otomatik sipariş kodu verir.
-                  Havale açıklamasına o kodu yazman önerilir.
+{mismatch?"Tutar değişti. Havale yapmadan önce destek ekibine ulaş.":pending?<strong className="text-lg select-all">{pending.order_code}</strong>:"Havale yapmadan önce aşağıdan kod al."}
+
                 </div>
               </div>
 
-              <div className="mt-5 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.06]">
+{pending && !mismatch && !sent &&               <div className="mt-5 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-white/[0.06]">
                 <div className="text-xs font-black uppercase tracking-wide text-zinc-500 dark:text-white/40">
                   Dekont Yükle
                 </div>
@@ -468,15 +413,15 @@ export default function PaymentClient() {
                     Dekont yüklemek admin onayını hızlandırır.
                   </div>
                 )}
-              </div>
+              </div>}
 
               <button
                 type="button"
-                disabled={creating || uploadingReceipt}
+disabled={creating || uploadingReceipt || sent || !!mismatch || !activeBank}
                 onClick={createPaymentOrder}
                 className="mt-5 flex h-12 w-full items-center justify-center rounded-2xl bg-emerald-500 text-sm font-black text-white transition hover:bg-emerald-600 disabled:opacity-60"
               >
-                {creating || uploadingReceipt ? "Bildirim oluşturuluyor..." : "Ödeme Yaptım / Bildir"}
+{sent?"Bildirim alındı":creating?"İşleniyor…":pending?"Havaleyi yaptım, bildir":"Havale kodu al"}
               </button>
 
               {message ? (

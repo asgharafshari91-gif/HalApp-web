@@ -391,9 +391,6 @@ export default function HiddenClient() {
         ) : rows.length === 0 ? (
           <div className="rounded-2xl border border-black/10 bg-black/5 p-4 text-sm font-semibold text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60">
             Gizlenen ilan yok.
-            <div className="mt-2 text-xs text-black/50 dark:text-white/50">
-              DB’de satır yoksa: ilan kartındaki “Bu ilanı gizle” aksiyonu Supabase’e <b>insert/upsert</b> atmıyor demektir.
-            </div>
           </div>
         ) : (
           <div className="grid gap-3">
@@ -412,13 +409,6 @@ export default function HiddenClient() {
         )}
       </Card>
 
-      <Card title="Kontrol Listesi" subtitle="Gizleme çalışmıyorsa en sık 3 sebep:">
-        <ol className="list-decimal pl-5 space-y-2 text-sm text-black/70 dark:text-white/70">
-          <li>Gizleme butonu sadece <b>localStorage</b> yazıyor (DB’ye insert yok) → Supabase’de satır oluşmaz.</li>
-          <li>RLS policy insert/select/delete yok → insert başarısız olur veya select boş döner.</li>
-          <li>Kayıt yanlış user_id ile atılmış → bu sayfa <code className="font-mono">.eq("user_id", myId)</code> ile çeker.</li>
-        </ol>
-      </Card>
     </div>
   );
 }

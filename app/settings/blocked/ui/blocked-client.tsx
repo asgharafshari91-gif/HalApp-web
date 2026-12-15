@@ -298,9 +298,6 @@ export default function BlockedUsersPage() {
       <Card title={title} desc="Engellediğin satıcılar burada görünür. İstersen engeli kaldırabilirsin.">
         {/* top actions */}
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <div className="text-xs text-black/55 dark:text-white/55">
-            Not: Engel hem DB (<code>user_blocks</code>) hem de local (cihaz) olarak tutulabilir.
-          </div>
 
           {rows.length > 0 ? (
             <button
@@ -413,11 +410,6 @@ export default function BlockedUsersPage() {
           </div>
         )}
 
-        <div className="mt-5 rounded-2xl border border-black/10 bg-black/5 p-4 text-xs text-black/60 dark:border-white/10 dark:bg-white/5 dark:text-white/60 leading-6">
-          <b>Not:</b> Bu sayfa DB’den <code>user_blocks</code> kayıtlarını çeker, ayrıca cihazda tutulan local engelleri
-          (<code>{LS_BLOCK}</code>) de gösterir. Engel kaldırınca ikisi de temizlenir ve{" "}
-          <code>{EVT_LOCAL_UPDATED}</code> olayı tetiklenir.
-        </div>
       </Card>
     </div>
   );
