@@ -34,7 +34,7 @@ export async function POST(req: Request) {
   if(q.tab==="items"&&result.cards.length){
     const ids=result.cards.map((c:any)=>c.id)
     const [feed,media,views]=await Promise.all([
-      sb.from("ha_market_feed").select("id,public_no,post_type,city,district,product_name,quantity,unit,price_per_unit,price,min_price,max_price,view_count,message_count,media_urls,media_types,tier,expires_at").in("id",ids),
+      sb.from("ha_market_feed").select("id,public_no,post_type,created_at,description,city,district,product_name,quantity,unit,price_per_unit,price,min_price,max_price,view_count,message_count,media_urls,media_types,tier,expires_at").in("id",ids),
       sb.from("listing_media").select("listing_id,url,type,media_type,sort_order").in("listing_id",ids).order("sort_order"),
       sb.rpc("get_listing_views",{ids})
     ])

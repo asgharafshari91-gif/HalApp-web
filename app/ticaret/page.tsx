@@ -1,6 +1,6 @@
 "use client";;
-import {Cover,Price} from "@/components/MarketDeck"
-import {Eye,MessageCircle} from "lucide-react"
+import {StockCard} from "@/components/StockCard"
+
 import {HaWord,useAppLanguage,useHaLabel} from "@/components/HaLocale";
 
 import { Trust, Lot } from "../signals/Pulse";
@@ -101,8 +101,8 @@ export default function Exchange() {
     }
   }
   const cards:Obj[]=view?.cards||[]
-  const groups=tab==="items"?[["all",tr("Tümü")],["buy",tr("Alım")],["sell",tr("Satılık")],["offer",t.offer]]:tab==="deals"?[["all",tr("Tümü")],["turn",t.yourTurn],["pending",t.pending],["completed",t.completed]]:[]
-  const matches=(r:Obj,key:string)=>key==="all"|| (key==="buy"?r.product?.post_type==="demand":key==="sell"?r.product&&r.product.post_type!=="demand":key==="offer"?r.actions?.length>0:key==="turn"?r.lines.includes(t.yourTurn):r.tag===t[key])
+  const groups=tab==="items"?[["all",tr("Tümü")],["mine",t.mine],["offer",t.offer]]:tab==="deals"?[["all",tr("Tümü")],["turn",t.yourTurn],["pending",t.pending],["completed",t.completed]]:[]
+  const matches=(r:Obj,key:string)=>key==="all"|| (key==="mine"?r.tag===t.mine:key==="offer"?r.actions?.length>0:key==="turn"?r.lines.includes(t.yourTurn):r.tag===t[key])
   const visible=cards.filter(r=>matches(r,scope))
   const buttons = (r: Obj) =>
     (r.actions || []).map((a: Obj) => (
@@ -214,12 +214,15 @@ export default function Exchange() {
           )}
           <div className="acts">{buttons({ actions: view.buttons })}</div>
           <p>{view.notice}</p>
-          {groups.length>0&&cards.length>0&&<><small>{tr("Bu sayfada")}</small><div className="trade-track">{groups.map(([id,label])=><button key={id} onClick={()=>filter(id)} aria-pressed={scope===id}>{label}<strong>{cards.filter(r=>matches(r,id)).length}</strong></button>)}</div></>}
+          {groups.length>0&&cards.length>0&&<><div className="trade-track">{groups.map(([id,label])=><button key={id} onClick={()=>filter(id)} aria-pressed={scope===id}>{label}<strong>{cards.filter(r=>matches(r,id)).length}</strong></button>)}</div></>}
           {(params.term||params.id)&&<button onClick={()=>P({})}>{tr("Filtreleri temizle")} ×</button>}
-          <div className="cards">
-            {visible.map((r: Obj, i: number) => (
+          <div className={tab==="items"?"stock-shelf":"cards"}>
+            {visible.map((r: Obj, i: number) => tab==="items"?
+              <StockCard key={r.id} x={r.product||{title:r.title,city:r.lines[0],post_type:"product"}} tag={r.tag} score={r.lines.find((line:string)=>line.startsWith("★"))}
+              actions={r.tag===t.mine?<a href="/my-listings">{tr("İlanlarım")}</a>:buttons(r)}
+              extra={r.tag===t.mine?<Lot id={r.id}/>:<Trust id={r.id}/>}/> : (
               <article key={r.id || i} data-tier={r.product?.tier>1}>
-                {r.product&&<Cover x={r.product}/>}
+                
                 {tab === "deals" && (
                   <div className="trade-id">
                     <HaWord label={"HalApp ·"}/> {r.id} · {new Date().toLocaleDateString("tr-TR")}
@@ -227,12 +230,8 @@ export default function Exchange() {
                 )}
                 {r.tag && <b>{r.tag}</b>}
                 <h2>{r.title}</h2>
-                {r.product&&<><Price x={r.product}/><div className="md-code"><bdi>{r.product.public_no}</bdi> · {[r.product.city,r.product.district].filter(Boolean).join(" / ")}</div>
-                <div className="md-meta"><Eye size={15}/>{r.product.view_count} {tr("görüntüleme")} <MessageCircle size={15}/>{r.product.message_count||0} {tr("mesajlaşma")}</div></>}
-                {tab === "items" &&
-                  (r.tag === t.mine ? <Lot id={r.id} /> : <Trust id={r.id} />)}
                 <div className="lines">
-                  {r.lines.filter((v:string)=>!r.product||v.startsWith("★")).map((v: string, j: number) => (
+                  {r.lines.map((v: string, j: number) => (
                     <div key={j}>{v}</div>
                   ))}
                 </div>

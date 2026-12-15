@@ -4,8 +4,10 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import EditListingModel from "./edit-listing-model";
-import {Banner,Find,Cover,Info,Detail,useViews,live,inDate,match,paid} from "@/components/MarketDeck";
+import {Find,useViews,live,inDate,match,paid} from "@/components/MarketDeck";
 import {useHaLabel} from "@/components/HaLocale";
+import {StockCard} from "@/components/StockCard"
+import {Pencil,Plus,Eye,MessageCircle,Star,Layers,CheckCircle2,PauseCircle,Sparkles} from "lucide-react"
 type TabType = "listings" | "create";
 
 export default function MyListingsClient({ initialListings }: { initialListings: any[] }) {
@@ -217,9 +219,12 @@ export default function MyListingsClient({ initialListings }: { initialListings:
   }
 
   return (
-<div className="md-wrap mx-auto max-w-6xl py-6">
-<Banner title="İlanlarım" subtitle="Yayın durumunu, ilgiyi ve kalan süreyi takip et."><button onClick={()=>setActiveTab(activeTab==="create"?"listings":"create")}>{activeTab==="create"?"← "+tr("İlanlarım"):"+ "+tr("Yeni ilan")}</button></Banner>
-{activeTab==="listings"&&<><div className="md-stats">{groups.map(([key,label,count])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{tr(label)}<strong>{count}</strong></button>)}</div>
+<div className="md-wrap vault">
+<header className="vault-head">
+<div><small>HALAPP &nbsp; / &nbsp; {tr("Pazar")}</small><h1>{tr("İlanlarım")}</h1></div>
+<button onClick={()=>setActiveTab(activeTab==="create"?"listings":"create")}>{activeTab==="create"?"← "+tr("İlanlarım"):<><Plus size={18}/>{tr("Yeni ilan")}</>}</button>
+{activeTab==="listings"&&<div className="vault-reach"><span><Eye size={18}/><strong>{items.reduce((n,x)=>n+Number(x.view_count||0)+(views[x.id]||0),0).toLocaleString("tr-TR")}</strong> {tr("görüntüleme")}</span><span><MessageCircle size={17}/><strong>{items.reduce((n,x)=>n+Number(x.message_count||0),0).toLocaleString("tr-TR")}</strong> {tr("mesajlaşma")}</span></div>}</header>
+{activeTab==="listings"&&<><div className="vault-tabs">{groups.map(([key,label,count],i)=>{const Icon=[Layers,CheckCircle2,PauseCircle,Star][i];return <button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}><Icon size={16}/>{tr(label)}<strong>{count}</strong></button>})}</div>
 <div className="md-tools"><Find q={q} setQ={setQ}/><select aria-label={tr("Sıralama")} value={sort} onChange={e=>order(e.target.value)}><option value="new">{tr("En yeni")}</option><option value="interest">{tr("En çok görüntülenen")}</option><option value="end">{tr("Bitiş tarihi yakın")}</option></select></div></>}
 {toast&&<p role="status" className="my-4">{toast.msg}</p>}
 {activeTab === "create" ? (
@@ -277,18 +282,16 @@ export default function MyListingsClient({ initialListings }: { initialListings:
       ) : (
         <>
 {!filtered.length&&<div className="md-empty">{items.length?<button onClick={()=>{setQ("");setFilter("all")}}>{tr("Sonuç yok. Filtreleri temizle")}</button>:<button onClick={()=>setActiveTab("create")}>{tr("İlk ilanını oluştur")} →</button>}</div>}
-<div className="md-grid">{filtered.map(x=><article key={x.id}>
-<Cover x={x}/><div className="md-body">
+<div className="vault-list">{filtered.map(x=><StockCard key={x.id} manage x={x} views={views[x.id]}
+actions={<><button disabled={!!busyId} onClick={()=>openEdit(x)}><Pencil size={15}/>{tr("Düzenle")}</button>
+{live(x)&&!paid(x)&&<button className="vault-boost" disabled={!!busyId} onClick={()=>goPayment(x,"boost_3d")}><Sparkles size={15}/>{tr("Öne çıkar")}</button>}</>}
+extra={<>
 {x.boost_until&&x.is_boosted&&Date.parse(x.boost_until)>Date.now()&&<small>{tr("Öne çıkar")} · {new Date(x.boost_until).toLocaleDateString("tr-TR")}</small>}
-{paid(x)&&<strong className="text-sm text-amber-600">{tr("Öne çıkanlar")}</strong>}
-<Info x={x} views={views[x.id]}/>
-<div className="md-actions"><Detail x={x}/><button className="primary" disabled={!!busyId} onClick={()=>openEdit(x)}>{tr("Düzenle")}</button></div>
-<details><summary>{tr("Yayın ve paketler")}</summary>
 <fieldset disabled={!!busyId}>
 {live(x)&&<><button onClick={()=>goPayment(x,"featured_7d")}>{tr("Vitrin")} · 7 {tr("gün")}</button><button onClick={()=>goPayment(x,"boost_3d")}>{tr("Öne çıkar")} · 3 {tr("gün")}</button></>}
 <button onClick={()=>republish(x.id)}>{tr("Yeniden Paylaş")}</button>
 {inDate(x)&&<button onClick={()=>toggleActive(x.id,!x.is_active)}>{tr(x.is_active?"Yayından Kaldır":"Yayına Al")}</button>}
-<button className="danger" onClick={()=>softDelete(x.id)}>{tr("Sil")}</button></fieldset></details></div></article>)}</div>
+<button className="danger" onClick={()=>softDelete(x.id)}>{tr("Sil")}</button></fieldset></>}/> )}</div>
           <EditListingModel open={editOpen} initial={editing} onClose={closeEdit} onSave={savePatch} />
         </>
       )}
