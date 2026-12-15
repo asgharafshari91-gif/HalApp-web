@@ -182,3 +182,16 @@
     display: none;
   }
 }
+
+.ex.ex .cards .hx-cover button:hover{background:transparent}
+.ex.ex .cards .hx-cover img{transition:transform .28s}.ex.ex .cards .hx-cover button:hover img{transform:scale(1.035)}
+.ex.ex .cards article[data-tier="true"]{border-color:#ccaa60;box-shadow:0 8px 26px #9d773718}
+.ex.ex .cards article summary{cursor:pointer;font-weight:650}
+.ex .trade-track{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.ex .trade-track button{border-radius:24px;padding:8px 15px}
+.ex .trade-track [aria-pressed=true]{background:#dbf3e4;color:#0b463a}
+.ex .trade-track strong{padding-inline-start:7px}
+.ex .shade form input:not([type=checkbox]),.ex .shade form select{width:100%}
+.ex .shade form .acts button{flex:auto}
+.ex .ex-total{padding:14px;background:#60ac870e;border:1px solid var(--edge);border-radius:14px;font-weight:700;margin-top:10px}
+

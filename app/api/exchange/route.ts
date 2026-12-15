@@ -30,7 +30,26 @@ export async function POST(req: Request) {
     admin = (await sb.rpc("halapp_exchange", { cmd: "control" })).data;
     if (!admin) return fail(503);
   }
-  return Response.json(render(data, admin, q.tab, q.lang), {
+  const result=render(data,admin,q.tab,q.lang)
+  if(q.tab==="items"&&result.cards.length){
+    const ids=result.cards.map((c:any)=>c.id)
+    const [feed,media,views]=await Promise.all([
+      sb.from("ha_market_feed").select("id,public_no,post_type,city,district,product_name,quantity,unit,price_per_unit,price,min_price,max_price,view_count,message_count,media_urls,media_types,tier,expires_at").in("id",ids),
+      sb.from("listing_media").select("listing_id,url,type,media_type,sort_order").in("listing_id",ids).order("sort_order"),
+      sb.rpc("get_listing_views",{ids})
+    ])
+    if(feed.error)return fail(503)
+    for(const c of result.cards as any[]){
+      const x=feed.data?.find(a=>a.id===c.id)
+      if(!x){delete c.link;c.actions=[];continue}
+      const m=media.data?.filter(a=>a.listing_id===c.id&&a.url)||[]
+      const v=views.data?.find((a:any)=>a.listing_id===c.id)
+      c.product={...x,title:c.title,media_urls:m.length?m.map(a=>a.url):x.media_urls,media_types:m.length?m.map(a=>a.media_type||a.type):x.media_types,view_count:Number(x.view_count||0)+Number(v?.views??v?.view_count??0)}
+      c.link="/pazar/"+x.public_no
+    }
+  }
+  return Response.json(result, {
     headers: { "Cache-Control": "no-store, private" },
   });
 }
+

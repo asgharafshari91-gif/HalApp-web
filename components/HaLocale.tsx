@@ -2,6 +2,18 @@
 import {createContext,useContext,useEffect,useState,type ReactNode} from "react"
 import base from "./haWords.json"
 const dictionary:Record<string,string>={...base,
+"Yayın durumunu, ilgiyi ve kalan süreyi takip et.":"Track visibility, interest and expiry dates.|تابع النشر والاهتمام وتواريخ الانتهاء.|Следите за публикациями, интересом и сроками.",
+"Fiyat, miktar ve konumu karşılaştırmak için en fazla üç ilan seç.":"Select up to three listings to compare price, quantity and location.|اختر حتى ثلاثة إعلانات لمقارنة السعر والكمية والموقع.|Сравните цену, объём и местоположение до трёх объявлений.",
+"İlanları incele, tekliflerini yönet ve anlaşmalarını takip et.":"Browse listings, manage offers and track deals.|تصفح الإعلانات وأدر العروض وتابع الصفقات.|Смотрите объявления, управляйте предложениями и следите за сделками.",
+"Yayın ve paketler":"Publishing and packages|النشر والباقات|Публикация и пакеты",
+"Bu sayfada":"On this page|في هذه الصفحة|На этой странице",
+"İlk ilanını oluştur":"Create your first listing|أنشئ إعلانك الأول|Создать первое объявление",
+"Sonuç yok. Filtreleri temizle":"No results. Clear filters|لا نتائج. مسح الفلاتر|Нет результатов. Сбросить фильтры",
+"En çok görüntülenen":"Most viewed|الأكثر مشاهدة|По просмотрам",
+"Bitiş tarihi yakın":"Expiring soon|الأقرب للانتهاء|Скоро истекают",
+"Karşılaştır":"Compare|قارن|Сравнить",
+"Çıkar":"Remove|إزالة|Убрать",
+"Ticaret merkezi":"Trade centre|مركز التجارة|Торговый центр",
 "mesajlaşma":"chat contacts|تواصل|обращений",
 "Giriş gerekli":"Sign in required|تسجيل الدخول مطلوب|Требуется вход",
 "Pazarda ara":"Search market|ابحث في السوق|Поиск на рынке",

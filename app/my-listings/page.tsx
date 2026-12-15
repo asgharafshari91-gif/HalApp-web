@@ -13,13 +13,11 @@ export default async function MyListingsPage() {
 
   if (uerr || !user) {
     return (
-      <div className="mx-auto max-w-3xl px-4 py-10">
-        <div className="rounded-3xl border border-black/10 bg-white p-6 shadow-sm dark:border-white/10 dark:bg-zinc-950">
-          <div className="text-lg font-black text-zinc-900 dark:text-zinc-100">Giriş yapmalısın.</div>
-          <div className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-            Bu sayfayı görmek için hesabınla giriş yap.
-          </div>
-        </div>
+      <div className="mx-auto max-w-5xl rounded-3xl bg-[#073a30] p-8 text-white sm:p-12">
+        <small className="font-semibold tracking-widest text-amber-200">HALAPP</small>
+        <h1 className="my-3 text-4xl font-bold">İlanlarım</h1>
+        <p>İlanlarını düzenlemek, yayındaki ürünlerini ve gelen ilgiyi takip etmek için giriş yap.</p>
+        <a href="/auth?next=/my-listings" className="mt-6 inline-block rounded-xl bg-amber-100 px-5 py-3 font-bold text-emerald-950">Giriş yap →</a>
       </div>
     );
   }
@@ -36,7 +34,7 @@ export default async function MyListingsPage() {
     return (
       <div className="mx-auto max-w-3xl px-4 py-10">
         <div className="rounded-3xl border border-red-200 bg-red-50 p-6 text-red-800 shadow-sm dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-200">
-          İlanlar yüklenemedi: {error.message}
+          İlanlar yüklenemedi. Lütfen tekrar dene.
         </div>
       </div>
     );

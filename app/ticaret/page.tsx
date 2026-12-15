@@ -1,5 +1,7 @@
 "use client";;
-import {HaWord} from "@/components/HaLocale";
+import {Cover,Price} from "@/components/MarketDeck"
+import {Eye,MessageCircle} from "lucide-react"
+import {HaWord,useAppLanguage,useHaLabel} from "@/components/HaLocale";
 
 import { Trust, Lot } from "../signals/Pulse";
 import { useState, useEffect, useRef } from "react";
@@ -8,7 +10,8 @@ import "./hub.css";
 type Obj = Record<string, any>;
 export default function Exchange() {
   const [view, V] = useState<Obj>(),
-    [language, L] = useState("tr"),
+    language=useAppLanguage(),tr=useHaLabel(),
+    [scope,filter]=useState("all"),[preview,estimate]=useState(""),
     [tab, T] = useState("deals"),
     [params, P] = useState<Obj>({}),
     [dialog, D] = useState<Obj>(),
@@ -26,7 +29,7 @@ export default function Exchange() {
       else P({id:ref});
     } else if (url.get("tab") === "rooms") T("rooms");
     else if (url.get("tab") === "control") T("control");
-    L(localStorage.getItem("ha-language") || "tr");
+
     const { data } = supabase.auth.onAuthStateChange((ev, s) => {
       if (ev === "SIGNED_OUT") {
         V(undefined);
@@ -38,7 +41,7 @@ export default function Exchange() {
   }, []);
   useEffect(() => {
     const n = ++seq.current;
-    V(undefined);
+    V(undefined);filter("all");
     D(undefined);
     M("");
     if (!auth) return;
@@ -97,13 +100,17 @@ export default function Exchange() {
       B(false);
     }
   }
+  const cards:Obj[]=view?.cards||[]
+  const groups=tab==="items"?[["all",tr("Tümü")],["buy",tr("Alım")],["sell",tr("Satılık")],["offer",t.offer]]:tab==="deals"?[["all",tr("Tümü")],["turn",t.yourTurn],["pending",t.pending],["completed",t.completed]]:[]
+  const matches=(r:Obj,key:string)=>key==="all"|| (key==="buy"?r.product?.post_type==="demand":key==="sell"?r.product&&r.product.post_type!=="demand":key==="offer"?r.actions?.length>0:key==="turn"?r.lines.includes(t.yourTurn):r.tag===t[key])
+  const visible=cards.filter(r=>matches(r,scope))
   const buttons = (r: Obj) =>
     (r.actions || []).map((a: Obj) => (
       <button
         key={a.label}
         onClick={() => {
           M("");
-          D({ a, r });
+          estimate("");D({ a, r });
         }}
       >
         {a.label}
@@ -113,23 +120,10 @@ export default function Exchange() {
     <main className="ex" dir={language === "ar" ? "rtl" : "ltr"}>
       <header>
         <div>
-          <small>HALAPP &nbsp; / &nbsp; TRADE</small>
-          <h1>{t.hub || "Ticaret merkezi"}</h1>
+          <small>HALAPP &nbsp; / &nbsp; LİSTER</small>
+          <h1>{t.hub || tr("Ticaret merkezi")}</h1><p>{tr("İlanları incele, tekliflerini yönet ve anlaşmalarını takip et.")}</p>
         </div>
-        <select
-          aria-label="Language"
-          value={language}
-          onChange={(e) => {
-            L(e.target.value);
-            localStorage.setItem("ha-language", e.target.value);
-          }}
-        >
-          {["tr", "en", "ar", "ru"].map((v, i) => (
-            <option value={v} key={v}>
-              {["Türkçe", "English", "العربية", "Русский"][i]}
-            </option>
-          ))}
-        </select>
+        <a href={auth?"/my-listings":"/auth?next=/ticaret"}>{tr(auth?"İlanlarım":"Giriş Yap")} ↗</a>
       </header>
       {!auth ? (
         <p><HaWord label={"Devam etmek için HalApp hesabına giriş yap."}/></p>
@@ -220,9 +214,12 @@ export default function Exchange() {
           )}
           <div className="acts">{buttons({ actions: view.buttons })}</div>
           <p>{view.notice}</p>
+          {groups.length>0&&cards.length>0&&<><small>{tr("Bu sayfada")}</small><div className="trade-track">{groups.map(([id,label])=><button key={id} onClick={()=>filter(id)} aria-pressed={scope===id}>{label}<strong>{cards.filter(r=>matches(r,id)).length}</strong></button>)}</div></>}
+          {(params.term||params.id)&&<button onClick={()=>P({})}>{tr("Filtreleri temizle")} ×</button>}
           <div className="cards">
-            {view.cards.map((r: Obj, i: number) => (
-              <article key={r.id || i}>
+            {visible.map((r: Obj, i: number) => (
+              <article key={r.id || i} data-tier={r.product?.tier>1}>
+                {r.product&&<Cover x={r.product}/>}
                 {tab === "deals" && (
                   <div className="trade-id">
                     <HaWord label={"HalApp ·"}/> {r.id} · {new Date().toLocaleDateString("tr-TR")}
@@ -230,10 +227,12 @@ export default function Exchange() {
                 )}
                 {r.tag && <b>{r.tag}</b>}
                 <h2>{r.title}</h2>
+                {r.product&&<><Price x={r.product}/><div className="md-code"><bdi>{r.product.public_no}</bdi> · {[r.product.city,r.product.district].filter(Boolean).join(" / ")}</div>
+                <div className="md-meta"><Eye size={15}/>{r.product.view_count} {tr("görüntüleme")} <MessageCircle size={15}/>{r.product.message_count||0} {tr("mesajlaşma")}</div></>}
                 {tab === "items" &&
                   (r.tag === t.mine ? <Lot id={r.id} /> : <Trust id={r.id} />)}
                 <div className="lines">
-                  {r.lines.map((v: string, j: number) => (
+                  {r.lines.filter((v:string)=>!r.product||v.startsWith("★")).map((v: string, j: number) => (
                     <div key={j}>{v}</div>
                   ))}
                 </div>
@@ -280,7 +279,7 @@ export default function Exchange() {
               </article>
             ))}
           </div>
-          {!view.cards.length && <p>{t.empty}</p>}
+          {!visible.length && <div className="md-empty">{t.empty} {tab==="deals"&&<button onClick={()=>{T("items");P({})}}>{t.items} →</button>}</div>}
           <div className="acts">
             {params.skip > 0 && (
               <button onClick={() => P({ ...params, skip: params.skip - 20 })}>
@@ -298,6 +297,12 @@ export default function Exchange() {
           {dialog && (
             <div className="shade">
               <form
+                onChange={e=>{
+                  if(dialog.a.cmd!=="offer")return
+                  const f=new FormData(e.currentTarget),val=(k:string)=>Number(String(f.get(k)).replace(",","."))
+                  const total=val("qty")*val("price")
+                  estimate(val("qty")>0&&val("price")>0&&Number.isFinite(total)?total.toLocaleString(language,{maximumFractionDigits:2})+" "+f.get("currency"):"")
+                }}
                 role="dialog"
                 aria-modal="true"
                 aria-label={dialog.a.label}
@@ -339,7 +344,7 @@ export default function Exchange() {
                     )}
                   </label>
                 ))}
-                <p>{t.noPay}</p>
+                {preview&&<div role="status" className="ex-total">{t.total} · {preview}</div>}<p>{t.noPay}</p>
                 {msg && <p role="alert">{msg}</p>}
                 <div className="acts">
                   <button
@@ -359,3 +364,4 @@ export default function Exchange() {
     </main>
   );
 }
+

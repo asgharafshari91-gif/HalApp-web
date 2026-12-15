@@ -1,57 +1,12 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabaseClient";
 import EditListingModel from "./edit-listing-model";
-import { Lightbox, SquareMedia } from "./listing-card";
-
-type MediaType = "image" | "video";
+import {Banner,Find,Cover,Info,Detail,useViews,live,inDate,match,paid} from "@/components/MarketDeck";
+import {useHaLabel} from "@/components/HaLocale";
 type TabType = "listings" | "create";
-
-function cn(...a: Array<string | false | null | undefined>) {
-  return a.filter(Boolean).join(" ");
-}
-
-function fmtNum(v: any) {
-  if (v == null) return "—";
-  const n = Number(v);
-  if (!Number.isFinite(n)) return "—";
-  return n.toLocaleString("tr-TR");
-}
-
-function fmtDateTime(iso: string | null | undefined) {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return String(iso);
-  return d.toLocaleString("tr-TR");
-}
-
-function isVideoType(t: any): t is "video" {
-  return String(t) === "video";
-}
-
-function fmtPrice(x: any) {
-  const unit = x?.unit ? String(x.unit) : null;
-
-  const ppu = x?.price_per_unit;
-  const price = x?.price;
-  const minP = x?.min_price;
-  const maxP = x?.max_price;
-
-  const hasPPU = ppu != null && Number.isFinite(Number(ppu));
-  const hasPrice = price != null && Number.isFinite(Number(price));
-  const hasMin = minP != null && Number.isFinite(Number(minP));
-  const hasMax = maxP != null && Number.isFinite(Number(maxP));
-
-  if (hasPPU) return { main: fmtNum(ppu), sub: unit ? `/ ${unit}` : "" };
-  if (hasPrice) return { main: fmtNum(price), sub: "Toplam" };
-  if (hasMin && hasMax) return { main: `${fmtNum(minP)} - ${fmtNum(maxP)}`, sub: "Aralık" };
-  if (hasMin) return { main: fmtNum(minP), sub: "Min" };
-  if (hasMax) return { main: fmtNum(maxP), sub: "Max" };
-
-  return { main: "—", sub: "" };
-}
 
 export default function MyListingsClient({ initialListings }: { initialListings: any[] }) {
   const router = useRouter();
@@ -70,13 +25,8 @@ export default function MyListingsClient({ initialListings }: { initialListings:
   const [editOpen, setEditOpen] = useState(false);
   const [editing, setEditing] = useState<any | null>(null);
 
-  const [lbOpen, setLbOpen] = useState(false);
-  const [lbTitle, setLbTitle] = useState("");
-  const [lbUrls, setLbUrls] = useState<string[]>([]);
-  const [lbTypes, setLbTypes] = useState<MediaType[]>([]);
-  const [lbPosters, setLbPosters] = useState<Array<string | null>>([]);
-  const [lbStart, setLbStart] = useState(0);
-
+  const views=useViews(items),tr=useHaLabel();
+  const [sort,order]=useState("new");
   useEffect(() => {
     loadProfile();
   }, []);
@@ -120,33 +70,10 @@ export default function MyListingsClient({ initialListings }: { initialListings:
     }
   }
 
-  const stats = useMemo(() => {
-    const total = items.length;
-    const active = items.filter((x) => x.is_active).length;
-    const inactive = total - active;
-    const boosted = items.filter((x) => x.is_boosted || x.is_featured).length;
-    return { total, active, inactive, boosted };
-  }, [items]);
-
-  const filtered = useMemo(() => {
-    const qq = q.trim().toLowerCase();
-
-    return items
-      .filter((x) => {
-        if (filter === "active" && !x.is_active) return false;
-        if (filter === "inactive" && x.is_active) return false;
-        if (filter === "boosted" && !x.is_boosted && !x.is_featured) return false;
-        return true;
-      })
-      .filter((x) => {
-        if (!qq) return true;
-
-        const hay = `${x.title ?? ""} ${x.description ?? ""} ${x.product_name ?? ""} ${x.product_type ?? ""} ${x.city ?? ""} ${x.district ?? ""} ${x.market_name ?? ""}`.toLowerCase();
-
-        return hay.includes(qq);
-      });
-  }, [items, q, filter]);
-
+  const groups=[["all","Toplam",items.length],["active","Yayında",items.filter(live).length],["inactive","Kapalı",items.filter(x=>!live(x)).length],["boosted","Öne çıkanlar",items.filter(paid).length]] as const
+  const filtered=items.filter(x=>match(x,q)&&(filter==="all"||(filter==="active"?live(x):filter==="inactive"?!live(x):paid(x))))
+  if(sort==="end")filtered.sort((a,b)=>(Date.parse(a.expires_at)||Infinity)-(Date.parse(b.expires_at)||Infinity))
+  if(sort==="interest")filtered.sort((a,b)=>Number(b.view_count||0)+(views[b.id]||0)-Number(a.view_count||0)-(views[a.id]||0))
   function openEdit(row: any) {
     setEditing(row);
     setEditOpen(true);
@@ -155,16 +82,6 @@ export default function MyListingsClient({ initialListings }: { initialListings:
   function closeEdit() {
     setEditOpen(false);
     setEditing(null);
-  }
-
-  function getMedia(x: any): { urls: string[]; types: MediaType[] } {
-    const urls: string[] = Array.isArray(x.media_urls) ? x.media_urls : [];
-    const typesRaw: any[] = Array.isArray(x.media_types) ? x.media_types : [];
-
-    const types: MediaType[] = typesRaw.map((t) => (isVideoType(t) ? "video" : "image"));
-    const len = Math.min(urls.length, types.length);
-
-    return { urls: urls.slice(0, len), types: types.slice(0, len) };
   }
 
   async function savePatch(patch: any) {
@@ -197,7 +114,7 @@ export default function MyListingsClient({ initialListings }: { initialListings:
           media_types: patch.media_types ?? [],
           updated_at: new Date().toISOString(),
         })
-        .eq("id", patch.id);
+        .eq("id", patch.id).select("id").single();
 
       if (error) throw error;
 
@@ -219,7 +136,7 @@ export default function MyListingsClient({ initialListings }: { initialListings:
       const { error } = await supabase
         .from("listings")
         .update({ is_active: value, updated_at: new Date().toISOString() })
-        .eq("id", id);
+        .eq("id", id).select("id").single();
 
       if (error) throw error;
 
@@ -250,7 +167,7 @@ export default function MyListingsClient({ initialListings }: { initialListings:
           last_renewed_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         })
-        .eq("id", id);
+        .eq("id", id).select("id").single();
 
       if (error) throw error;
 
@@ -300,122 +217,11 @@ export default function MyListingsClient({ initialListings }: { initialListings:
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-4 py-8">
-      <Lightbox
-        open={lbOpen}
-        title={lbTitle}
-        urls={lbUrls}
-        types={lbTypes}
-        posters={lbPosters}
-        startIndex={lbStart}
-        onClose={() => setLbOpen(false)}
-      />
-
-      <div className="relative overflow-hidden rounded-[28px] border border-black/10 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-950">
-        <div className="absolute inset-0 opacity-80">
-          <div className="absolute -left-32 -top-32 h-72 w-72 rounded-full bg-gradient-to-tr from-emerald-400/25 to-cyan-400/10 blur-3xl" />
-          <div className="absolute -right-24 -top-32 h-72 w-72 rounded-full bg-gradient-to-tr from-indigo-400/20 to-fuchsia-400/10 blur-3xl" />
-          <div className="absolute -bottom-28 left-1/3 h-72 w-72 rounded-full bg-gradient-to-tr from-amber-400/15 to-rose-400/10 blur-3xl" />
-        </div>
-
-        <div className="relative p-6 md:p-7">
-          <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-            <div className="min-w-0">
-              <div className="text-2xl font-black tracking-tight text-zinc-900 dark:text-zinc-100">
-                İlanlarım
-              </div>
-
-              <div className="mt-1 text-sm text-zinc-600 dark:text-zinc-400">
-                İlanlarını yönet, düzenle, öne çıkar veya yeni ilan oluştur.
-              </div>
-            </div>
-
-            {activeTab === "listings" ? (
-              <div className="flex flex-col gap-3 md:flex-row md:items-center">
-                <input
-                  value={q}
-                  onChange={(e) => setQ(e.target.value)}
-                  placeholder="Ara: başlık, ürün, şehir..."
-                  className="w-[min(560px,92vw)] rounded-2xl border border-black/10 bg-white/80 px-4 py-3 text-sm text-zinc-900 outline-none transition focus:border-black/25 dark:border-white/10 dark:bg-zinc-900/45 dark:text-zinc-100"
-                />
-
-                <select
-                  value={filter}
-                  onChange={(e) => setFilter(e.target.value as any)}
-                  className="rounded-2xl border border-black/10 bg-white/80 px-4 py-3 text-sm font-semibold text-zinc-900 outline-none transition focus:border-black/25 dark:border-white/10 dark:bg-zinc-900/45 dark:text-zinc-100"
-                >
-                  <option value="all">Tümü</option>
-                  <option value="active">Yayında</option>
-                  <option value="inactive">Kapalı</option>
-                  <option value="boosted">Öne Çıkan</option>
-                </select>
-              </div>
-            ) : null}
-          </div>
-
-          <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
-            {[
-              { label: "Toplam", value: stats.total },
-              { label: "Yayında", value: stats.active },
-              { label: "Kapalı", value: stats.inactive },
-              { label: "Öne Çıkan", value: stats.boosted },
-            ].map((s) => (
-              <div
-                key={s.label}
-                className="rounded-2xl border border-black/10 bg-white/70 px-4 py-3 backdrop-blur dark:border-white/10 dark:bg-zinc-900/40"
-              >
-                <div className="text-xs font-semibold text-zinc-600 dark:text-zinc-400">
-                  {s.label}
-                </div>
-                <div className="text-xl font-black text-zinc-900 dark:text-zinc-100">
-                  {s.value}
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="mt-6 grid grid-cols-2 gap-3 rounded-3xl border border-black/10 bg-white/70 p-2 backdrop-blur dark:border-white/10 dark:bg-zinc-900/40">
-            <button
-              type="button"
-              onClick={() => setActiveTab("listings")}
-              className={cn(
-                "rounded-2xl px-5 py-3 text-sm font-black transition",
-                activeTab === "listings"
-                  ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20"
-                  : "text-zinc-600 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/5"
-              )}
-            >
-              📦 İlanlarım
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setActiveTab("create")}
-              className={cn(
-                "rounded-2xl px-5 py-3 text-sm font-black transition",
-                activeTab === "create"
-                  ? "bg-emerald-500 text-white shadow-lg shadow-emerald-500/20"
-                  : "text-zinc-600 hover:bg-black/5 dark:text-zinc-300 dark:hover:bg-white/5"
-              )}
-            >
-              🚀 İlan Ver
-            </button>
-          </div>
-
-          {toast ? (
-            <div
-              className={cn(
-                "mt-4 rounded-2xl border px-4 py-3 text-sm font-semibold",
-                toast.type === "ok"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-900 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-200"
-                  : "border-red-200 bg-red-50 text-red-900 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-200"
-              )}
-            >
-              {toast.msg}
-            </div>
-          ) : null}
-        </div>
-      </div>
+<div className="md-wrap mx-auto max-w-6xl py-6">
+<Banner title="İlanlarım" subtitle="Yayın durumunu, ilgiyi ve kalan süreyi takip et."><button onClick={()=>setActiveTab(activeTab==="create"?"listings":"create")}>{activeTab==="create"?"← "+tr("İlanlarım"):"+ "+tr("Yeni ilan")}</button></Banner>
+{activeTab==="listings"&&<><div className="md-stats">{groups.map(([key,label,count])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{tr(label)}<strong>{count}</strong></button>)}</div>
+<div className="md-tools"><Find q={q} setQ={setQ}/><select aria-label={tr("Sıralama")} value={sort} onChange={e=>order(e.target.value)}><option value="new">{tr("En yeni")}</option><option value="interest">{tr("En çok görüntülenen")}</option><option value="end">{tr("Bitiş tarihi yakın")}</option></select></div></>}
+{toast&&<p role="status" className="my-4">{toast.msg}</p>}
 {activeTab === "create" ? (
         <div className="mt-6">
           {profileLoading ? (
@@ -431,7 +237,7 @@ export default function MyListingsClient({ initialListings }: { initialListings:
               </div>
 
               <h2 className="mt-3 text-4xl font-black text-zinc-900 dark:text-zinc-100">
-                Yeni ilan verebilirsin 🚀
+                Yeni ilan verebilirsin
               </h2>
 
               <p className="mt-3 max-w-2xl text-sm font-semibold leading-relaxed text-zinc-600 dark:text-zinc-400">
@@ -443,7 +249,7 @@ export default function MyListingsClient({ initialListings }: { initialListings:
                 onClick={() => router.push("/create-listing")}
                 className="mt-6 rounded-2xl bg-emerald-500 px-7 py-4 text-sm font-black text-white shadow-lg shadow-emerald-500/25 transition hover:scale-[1.01]"
               >
-                🚀 Yeni İlan Oluştur
+                Yeni İlan Oluştur
               </button>
             </div>
           ) : (
@@ -470,205 +276,19 @@ export default function MyListingsClient({ initialListings }: { initialListings:
         </div>
       ) : (
         <>
-          <div className="mt-6 grid grid-cols-1 gap-4">
-            {filtered.map((x) => {
-              const busy = busyId === x.id;
-              const { urls, types } = getMedia(x);
-              const priceView = fmtPrice(x);
-
-              const statusCls = x.is_active
-                ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-200"
-                : "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-200";
-
-              return (
-                <div
-                  key={x.id}
-                  className="relative overflow-hidden rounded-[28px] border border-black/10 bg-white shadow-sm transition hover:shadow-md dark:border-white/10 dark:bg-zinc-950"
-                >
-                  <div className="grid grid-cols-1 gap-5 p-5 md:grid-cols-[320px_1fr_220px] md:items-start">
-                    <div className="md:sticky md:top-5">
-                      <SquareMedia
-                        title={x.title ?? "İlan"}
-                        urls={urls}
-                        types={types}
-                        onOpen={(startIndex, posters) => {
-                          setLbTitle(x.title ?? "İlan");
-                          setLbUrls(urls);
-                          setLbTypes(types);
-                          setLbPosters(posters);
-                          setLbStart(startIndex);
-                          setLbOpen(true);
-                        }}
-                      />
-
-                      <div className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-500">
-                        İpucu: görsele <span className="font-black">double click</span> → fullscreen
-                      </div>
-                    </div>
-
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <div className="truncate text-lg font-black text-zinc-900 dark:text-zinc-100">
-                          {x.title}<small className="block text-xs font-medium opacity-70">{x.public_no}</small>
-                        </div>
-
-                        <span className={cn("rounded-full border px-3 py-1 text-xs font-black", statusCls)}>
-                          {x.is_active ? "Yayında" : "Kapalı"}
-                        </span>
-
-                        {x.is_boosted || x.is_featured ? (
-                          <span className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-black text-indigo-800 dark:border-indigo-900/40 dark:bg-indigo-950/40 dark:text-indigo-200">
-                            ÖNE ÇIKAN
-                          </span>
-                        ) : null}
-
-                        <span className="rounded-full border border-black/10 bg-white px-3 py-1 text-xs font-black text-zinc-700 dark:border-white/10 dark:bg-zinc-900/40 dark:text-zinc-200">
-                          {urls.length} medya
-                        </span>
-                      </div>
-
-                      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
-                        <div className="rounded-2xl border border-black/10 bg-white/70 p-4 dark:border-white/10 dark:bg-zinc-900/35">
-                          <div className="text-xs font-black text-zinc-600 dark:text-zinc-400">Fiyat</div>
-
-                          <div className="mt-1 flex items-end gap-2">
-                            <div className="text-xl font-black text-zinc-900 dark:text-zinc-100">
-                              {priceView.main}
-                            </div>
-
-                            {priceView.sub ? (
-                              <div className="pb-[2px] text-sm font-black text-zinc-500 dark:text-zinc-400">
-                                {priceView.sub}
-                              </div>
-                            ) : null}
-                          </div>
-
-                          <div className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-                            Ürün:{" "}
-                            <span className="font-black text-zinc-900 dark:text-zinc-100">
-                              {x.product_name ?? x.product_type ?? "—"}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="rounded-2xl border border-black/10 bg-white/70 p-4 dark:border-white/10 dark:bg-zinc-900/35">
-                          <div className="text-xs font-black text-zinc-600 dark:text-zinc-400">Konum</div>
-
-                          <div className="mt-1 text-sm font-black text-zinc-900 dark:text-zinc-100">
-                            {[x.city, x.district, x.neighborhood].filter(Boolean).join(" / ") || "—"}
-                          </div>
-
-                          {x.market_name ? (
-                            <div className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
-                              Hal/Pazar:{" "}
-                              <span className="font-black text-zinc-900 dark:text-zinc-100">
-                                {x.market_name}
-                              </span>
-                            </div>
-                          ) : null}
-                        </div>
-                      </div>
-
-                      <div className="mt-4 rounded-2xl border border-black/10 bg-white/70 p-4 dark:border-white/10 dark:bg-zinc-900/35">
-                        <div className="text-xs font-black text-zinc-600 dark:text-zinc-400">Açıklama</div>
-
-                        {x.description ? (
-                          <div className="mt-2 text-sm text-zinc-700 dark:text-zinc-300">
-                            {x.description}
-                          </div>
-                        ) : (
-                          <div className="mt-2 text-sm text-zinc-500 dark:text-zinc-500">
-                            Açıklama yok
-                          </div>
-                        )}
-
-                        <div className="mt-3 text-[11px] text-zinc-500 dark:text-zinc-500">
-                          Oluşturma: {fmtDateTime(x.created_at)} • Bitiş: {x.expires_at ?? "—"}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="md:sticky md:top-5">
-                      <div className="rounded-3xl border border-black/10 bg-white/70 p-4 shadow-sm backdrop-blur dark:border-white/10 dark:bg-zinc-900/35">
-                        <div className="text-xs font-black text-zinc-600 dark:text-zinc-400">İşlemler</div>
-
-                        <div className="mt-3 grid gap-2">
-                          <button
-                            disabled={busy}
-                            onClick={() => openEdit(x)}
-                            className="w-full rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm font-black text-zinc-900 hover:bg-black/5 disabled:opacity-50 dark:border-white/10 dark:bg-zinc-900/40 dark:text-zinc-100 dark:hover:bg-white/5"
-                          >
-                            Düzenle
-                          </button>
-
-                          <button
-                            disabled={busy}
-                            onClick={() => republish(x.id)}
-                            className="w-full rounded-2xl bg-zinc-900 px-4 py-3 text-sm font-black text-white hover:opacity-90 disabled:opacity-50 dark:bg-white dark:text-zinc-900"
-                          >
-                            {busy ? "İşleniyor..." : "Yeniden Paylaş"}
-                          </button>
-
-                          <button
-                            disabled={busy}
-                            onClick={() => toggleActive(x.id, !x.is_active)}
-                            className={cn(
-                              "w-full rounded-2xl border px-4 py-3 text-sm font-black disabled:opacity-50",
-                              x.is_active
-                                ? "border-amber-200 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-200 dark:hover:bg-amber-900/30"
-                                : "border-emerald-200 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-900/30"
-                            )}
-                          >
-                            {x.is_active ? "Yayından Kaldır" : "Yayına Al"}
-                          </button>
-
-                          <button
-                            disabled={busy}
-                            onClick={() => goPayment(x, "featured_7d")}
-                            className="w-full rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-black text-indigo-900 hover:bg-indigo-100 disabled:opacity-50 dark:border-indigo-900/40 dark:bg-indigo-950/40 dark:text-indigo-200 dark:hover:bg-indigo-900/30"
-                          >
-                            👑 Vitrine Çıkar
-                          </button>
-
-                          <button
-                            disabled={busy}
-                            onClick={() => goPayment(x, "boost_3d")}
-                            className="w-full rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-black text-emerald-900 hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-200 dark:hover:bg-emerald-900/30"
-                          >
-                            🚀 Boost Satın Al
-                          </button>
-
-                          <button
-                            disabled={busy}
-                            onClick={() => softDelete(x.id)}
-                            className="w-full rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-black text-red-800 hover:bg-red-100 disabled:opacity-50 dark:border-red-900/40 dark:bg-red-950/40 dark:text-red-200 dark:hover:bg-red-900/30"
-                          >
-                            Sil
-                          </button>
-                        </div>
-
-                        {x.is_boosted && x.boost_until ? (
-                          <div className="mt-4 rounded-2xl border border-black/10 bg-white/70 p-3 text-[11px] text-zinc-600 dark:border-white/10 dark:bg-zinc-950/40 dark:text-zinc-400">
-                            Boost bitiş:{" "}
-                            <span className="font-mono">
-                              {new Date(x.boost_until).toLocaleString("tr-TR")}
-                            </span>
-                            {typeof x.boost_score === "number" ? (
-                              <>
-                                {" "}
-                                • skor: <span className="font-black">{x.boost_score}</span>
-                              </>
-                            ) : null}
-                          </div>
-                        ) : null}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-
+{!filtered.length&&<div className="md-empty">{items.length?<button onClick={()=>{setQ("");setFilter("all")}}>{tr("Sonuç yok. Filtreleri temizle")}</button>:<button onClick={()=>setActiveTab("create")}>{tr("İlk ilanını oluştur")} →</button>}</div>}
+<div className="md-grid">{filtered.map(x=><article key={x.id}>
+<Cover x={x}/><div className="md-body">
+{x.boost_until&&x.is_boosted&&Date.parse(x.boost_until)>Date.now()&&<small>{tr("Öne çıkar")} · {new Date(x.boost_until).toLocaleDateString("tr-TR")}</small>}
+{paid(x)&&<strong className="text-sm text-amber-600">{tr("Öne çıkanlar")}</strong>}
+<Info x={x} views={views[x.id]}/>
+<div className="md-actions"><Detail x={x}/><button className="primary" disabled={!!busyId} onClick={()=>openEdit(x)}>{tr("Düzenle")}</button></div>
+<details><summary>{tr("Yayın ve paketler")}</summary>
+<fieldset disabled={!!busyId}>
+{live(x)&&<><button onClick={()=>goPayment(x,"featured_7d")}>{tr("Vitrin")} · 7 {tr("gün")}</button><button onClick={()=>goPayment(x,"boost_3d")}>{tr("Öne çıkar")} · 3 {tr("gün")}</button></>}
+<button onClick={()=>republish(x.id)}>{tr("Yeniden Paylaş")}</button>
+{inDate(x)&&<button onClick={()=>toggleActive(x.id,!x.is_active)}>{tr(x.is_active?"Yayından Kaldır":"Yayına Al")}</button>}
+<button className="danger" onClick={()=>softDelete(x.id)}>{tr("Sil")}</button></fieldset></details></div></article>)}</div>
           <EditListingModel open={editOpen} initial={editing} onClose={closeEdit} onSave={savePatch} />
         </>
       )}
