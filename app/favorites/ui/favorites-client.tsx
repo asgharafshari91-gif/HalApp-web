@@ -200,7 +200,7 @@ export default function FavoritesClient() {
         .from("listings")
         .select(
           [
-            "id",
+            "id","public_no",
             "title",
             "description",
             "product_name",
@@ -491,7 +491,7 @@ export default function FavoritesClient() {
                           </button>
 
                           <a
-                            href={`/pazar/${String(x.id)}`}
+                            href={`/pazar/${x.public_no}`}
                             className="block w-full rounded-2xl bg-zinc-900 px-4 py-3 text-center text-sm font-black text-white hover:opacity-90 dark:bg-white dark:text-zinc-900"
                           >
                             <HaWord label={"Detaya Git"}/>
@@ -521,7 +521,7 @@ export default function FavoritesClient() {
 
                           {/* istersen altta küçük id gösterelim (premium küçük) */}
                           <div className="mt-2 text-[11px] text-zinc-500 dark:text-zinc-500">
-                            <HaWord label={"ID:"}/> <span className="font-mono">{String(x.id).slice(0, 8)}…</span>
+                            <HaWord label={"İlan No"}/> <span className="font-mono">{x.public_no}</span>
                           </div>
                         </div>
 

@@ -3,7 +3,7 @@ import {HaWord,useHaLabel} from "@/components/HaLocale";
 
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 
 type Ticket = {
@@ -251,7 +251,8 @@ export default function SupportCenterClient() {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [authed, setAuthed] = useState(false);
 
-  const [selectedTopicId, setSelectedTopicId] = useState("premium");
+  const dialog=useRef<HTMLDialogElement>(null)
+  const [selectedTopicId, setSelectedTopicId] = useState("");
 
   const [subject, setSubject] = useState("");
   const [category, setCategory] = useState("general");
@@ -435,7 +436,7 @@ export default function SupportCenterClient() {
       {!authed && !loading ? (
         <section className="mt-8 rounded-[34px] border border-orange-500/20 bg-orange-500/10 p-6">
           <div className="text-xl font-black text-zinc-950 dark:text-white">
-            <HaWord label={"Akıllı destek ve ticket geçmişi için giriş yapmalısın."}/>
+            <HaWord label={"Destek taleplerini görmek ve yeni talep oluşturmak için giriş yap."}/>
           </div>
 
           <Link
@@ -447,13 +448,13 @@ export default function SupportCenterClient() {
         <>
           <section className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {smartTopics.map((topic) => {
-              const active = topic.id === selectedTopic.id;
+              const active = topic.id === selectedTopicId;
 
               return (
                 <button
                   key={topic.id}
                   type="button"
-                  onClick={() => setSelectedTopicId(topic.id)}
+                  aria-haspopup="dialog" onClick={() => {setSelectedTopicId(topic.id);dialog.current?.showModal();if(dialog.current)dialog.current.scrollTop=0}}
                   className={[
                     "group relative overflow-hidden rounded-[30px] border p-5 text-left shadow-[0_20px_80px_rgba(0,0,0,.055)] backdrop-blur-xl transition hover:-translate-y-1",
                     active
@@ -487,9 +488,9 @@ export default function SupportCenterClient() {
 
           <HalAppAcademy />
 
-          <section className="mt-6 grid gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-5">
-              <div className="sticky top-24 rounded-[34px] border border-black/10 bg-white/80 p-6 shadow-[0_24px_90px_rgba(0,0,0,.06)] backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.045]">
+          <dialog ref={dialog} aria-labelledby="guide-title" className="ha-guide rounded-[26px] bg-white text-zinc-950 dark:bg-zinc-900 dark:text-white" onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
+              <div className="p-6">
+                <button className="float-end rounded-full bg-zinc-500/10 size-10 text-xl" aria-label="Kapat" onClick={()=>dialog.current?.close()}>×</button>
                 <div className="flex items-start gap-4">
                   <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-3xl bg-emerald-500/10 text-3xl">
                     {selectedTopic.icon}
@@ -500,7 +501,7 @@ export default function SupportCenterClient() {
                       <HaWord label={"Akıllı çözüm önerisi"}/>
                     </div>
 
-                    <h2 className="mt-1 text-2xl font-black text-zinc-950 dark:text-white">
+                    <h2 id="guide-title" className="mt-1 text-2xl font-black text-zinc-950 dark:text-white">
                       <HaWord label={String(selectedTopic.title)} />
                     </h2>
                   </div>
@@ -529,15 +530,15 @@ export default function SupportCenterClient() {
 
                 <button
                   type="button"
-                  onClick={() => applySmartTopic(selectedTopic)}
+                  onClick={() => {dialog.current?.close();applySmartTopic(selectedTopic)}}
                   className="mt-5 h-13 w-full rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-black text-black shadow-[0_20px_60px_rgba(34,197,94,.22)] transition hover:bg-emerald-400"
                 >
                   <HaWord label={"Çözülmedi,"}/> <HaWord label={String(selectedTopic.cta)} />
                 </button>
               </div>
-            </div>
-
-            <div className="space-y-6 lg:col-span-7">
+            </dialog>
+          <section className="mt-6 mx-auto max-w-3xl">
+            <div className="space-y-6">
               <form
                 id="ticket-form"
                 onSubmit={createTicket}

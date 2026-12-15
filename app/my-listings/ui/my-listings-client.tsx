@@ -296,7 +296,7 @@ export default function MyListingsClient({ initialListings }: { initialListings:
   }
 
   function goPayment(item: any, productCode: "boost_24h" | "boost_3d" | "featured_7d") {
-    router.push(`/payment?product_code=${productCode}&listing_id=${item.id}&source=my_listings`);
+    router.push(`/payment?product_code=${productCode}&listing_id=${item.public_no}&source=my_listings`);
   }
 
   return (
@@ -509,7 +509,7 @@ export default function MyListingsClient({ initialListings }: { initialListings:
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
                         <div className="truncate text-lg font-black text-zinc-900 dark:text-zinc-100">
-                          {x.title}
+                          {x.title}<small className="block text-xs font-medium opacity-70">{x.public_no}</small>
                         </div>
 
                         <span className={cn("rounded-full border px-3 py-1 text-xs font-black", statusCls)}>

@@ -244,7 +244,7 @@ function productEmoji(productName: string) {
   return PRODUCTS.find((p) => normalize(p.name) === normalize(productName))?.emoji || "🧺";
 }
 
-export default function CreateListingClient() {
+export default function CreateListingClient({embedded=false}:{embedded?:boolean}={}) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -290,7 +290,7 @@ export default function CreateListingClient() {
     } = await supabase.auth.getUser();
 
     if (!user) {
-      router.push("/auth");
+      if(!embedded)router.push("/auth?next=/create-listing");
       return;
     }
 
@@ -354,81 +354,15 @@ export default function CreateListingClient() {
     });
   }
 
-  const demandScore = useMemo(() => {
-    let score = 60;
-    const quantity = Number(form.quantity || 0);
-    const price = Number(form.price || 0);
-
-    if (quantity > 1000) score += 8;
-    if (quantity > 5000) score += 8;
-    if (price > 0) score += 5;
-    if (form.cold_chain) score += 6;
-    if (form.transport_included) score += 6;
-    if (mediaFiles.length > 0) score += 5;
-
-    return Math.min(score, 99);
-  }, [form.quantity, form.price, form.cold_chain, form.transport_included, mediaFiles.length]);
-
-  const listingScore = useMemo(() => {
-    let score = 0;
-
-    if (form.product_name.trim()) score += 15;
-    if (form.title.trim()) score += 15;
-    if (form.description.trim().length > 100) score += 20;
-    if (mediaFiles.length > 0) score += 20;
-    if (mediaFiles.some((file) => file.type.startsWith("video/"))) score += 10;
-    if (form.city.trim()) score += 10;
-    if (form.price.trim()) score += 10;
-
-    return Math.min(score, 100);
-  }, [form, mediaFiles]);
-
-  const priceAnalysis = useMemo(() => {
-    const price = Number(form.price || 0);
-
-    if (!price) return { label: "Fiyat giriniz", color: "text-zinc-500" };
-    if (price < 50) return { label: "Piyasa ortalamasının altında", color: "text-orange-500" };
-    if (price < 150) return { label: "Piyasa ile uyumlu", color: "text-emerald-600" };
-
-    return { label: "Piyasa ortalamasının üzerinde", color: "text-red-500" };
-  }, [form.price]);
-
-  const premiumPackages = [
-    {
-      code: "boost_24h",
-      title: "⭐ Boost 24 Saat",
-      price: "₺499",
-      desc: "24 saat boyunca üst sıralarda görün.",
-    },
-    {
-      code: "boost_3d",
-      title: "🚀 Boost 3 Gün",
-      price: "₺999",
-      desc: "3 gün boyunca ekstra görünürlük.",
-    },
-    {
-      code: "featured_7d",
-      title: "👑 Vitrin 7 Gün",
-      price: "₺2.999",
-      desc: "Ana sayfa vitrin alanında gösterim.",
-    },
-  ];
-
-  function generateAITitle() {
-    const product = form.product_name || "Ürün";
-    update("title", `${productEmoji(product)} İhracat Kalitesinde ${product} Satılık`);
-  }
-
-  function generateAIDescription() {
-    const product = form.product_name || "ürün";
-    const city = form.city || "Türkiye";
-
-    update(
-      "description",
-      `${city} bölgesinde bulunan yüksek kaliteli ${product}. Düzenli sevkiyat yapılabilir. İhracata ve iç piyasaya uygundur. Talebe göre özel paketleme yapılabilir. Soğuk zincir ve lojistik desteği sunulabilir.`
-    );
-  }
-
+  const [preview,setPreview]=useState<string[]>([])
+  const [published,done]=useState("")
+  const [issue,warn]=useState("")
+  useEffect(()=>{
+    const urls=mediaFiles.map(file=>URL.createObjectURL(file))
+    setPreview(urls)
+    return ()=>urls.forEach(url=>URL.revokeObjectURL(url))
+  },[mediaFiles])
+  const ready=[form.product_name,form.title,form.city].filter(x=>x.trim()).length
   async function uploadMediaFiles(): Promise<UploadedMediaResult> {
     if (mediaFiles.length === 0) return { mediaUrls: [], mediaTypes: [] };
 
@@ -496,6 +430,12 @@ export default function CreateListingClient() {
         return;
       }
 
+      warn("")
+      if([form.quantity,form.price,form.min_quantity].some(v=>v&&(!Number.isFinite(Number(v))||Number(v)<=0))){
+        warn("Miktar ve fiyat girildiğinde sıfırdan büyük olmalı.");return
+      }
+      if(form.quantity&&Number(form.min_quantity)>Number(form.quantity)){warn("Minimum sipariş toplam miktarı geçemez.");return}
+      if((form.quantity||form.min_quantity)&&!form.unit.trim()){warn("Miktar için birim gir.");return}
       const uploaded = await uploadMediaFiles();
 
       const { data: listing, error } = await supabase
@@ -530,7 +470,7 @@ export default function CreateListingClient() {
           is_featured: false,
           showcase_plus: false,
         })
-        .select("id")
+        .select("id,public_no")
         .single();
 
       if (error) throw error;
@@ -550,57 +490,36 @@ export default function CreateListingClient() {
         if (mediaError) console.warn("listing_media insert error:", mediaError);
       }
 
-      const goPremium = window.confirm(
-        "🚀 İlan başarıyla yayınlandı.\n\nŞimdi vitrine çıkarmak ister misin?"
-      );
-
-      if (goPremium) {
-        router.push(`/payment?product_code=featured_7d&listing_id=${listingId}`);
-        return;
-      }
-
-      router.push(`/listing/${listingId}`);
+      done(listing.public_no);
+      if(embedded)document.querySelector(".ha-draft")?.scrollTo(0,0)
+      else window.scrollTo(0,0)
     } catch (err: unknown) {
       console.error(err);
-      alert(err instanceof Error ? err.message : "İlan oluşturulamadı");
+      warn(String((err as any)?.message).includes("KYC")?"İlan vermek için kimlik doğrulamanı tamamla.":"İlan oluşturulamadı. Bilgileri ve bağlantını kontrol edip tekrar dene.");
     } finally {
       setLoading(false);
     }
   }
 
+  if(published)return <div role="status" className="grid gap-4 p-4 text-center">
+    <strong>İlanın yayınlandı</strong><span>{published}</span>
+    <a className="rounded-xl bg-emerald-800 p-3 text-white" href={"/pazar/"+published}>İlanı gör</a>
+    <a href={"/payment?product_code=featured_7d&listing_id="+published}>Vitrin paketlerini incele</a>
+  </div>
   return (
-    <main className="min-h-screen bg-gradient-to-b from-zinc-50 via-white to-zinc-100 dark:from-black dark:via-zinc-950 dark:to-black">
-      <div className="mx-auto max-w-7xl px-4 py-8">
-        <div className="relative overflow-hidden rounded-[40px] border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 via-white to-green-500/10 p-8 dark:from-emerald-500/10 dark:via-zinc-950 dark:to-green-950/20">
-          <div className="absolute right-0 top-0 h-72 w-72 rounded-full bg-emerald-500/10 blur-3xl" />
-          <div className="absolute bottom-0 left-0 h-72 w-72 rounded-full bg-green-500/10 blur-3xl" />
-
-          <div className="relative z-10">
-            <div className="inline-flex items-center rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-xs font-black uppercase tracking-[0.25em] text-emerald-600">
-              <HaWord label={"HALAPP MARKET INTELLIGENCE"}/>
-            </div>
-
-            <h1 className="mt-5 max-w-4xl text-5xl font-black tracking-tight text-zinc-950 dark:text-white">
-              <HaWord label={"Akıllı İlan Oluştur"}/>
-            </h1>
-
-            <p className="mt-4 max-w-3xl text-lg leading-relaxed text-zinc-600 dark:text-white/60">
-              <HaWord label={"Ürününü listeden seç, adresi JSON verisinden doldur, ilanını yayınla ve vitrine çıkar."}/>
-            </p>
-
-            <div className="mt-8 grid gap-4 md:grid-cols-4">
-              <HeroStat label="TALEP SKORU" value={String(demandScore)} />
-              <HeroStat label="KALİTE" value={`${listingScore}/100`} />
-              <HeroStat label="TREND" value="Yükselişte" green />
-              <HeroStat label="GÖRÜNÜRLÜK" value="Premium" />
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-8 grid gap-8 xl:grid-cols-[1fr_420px]">
+    <div className="ha-compose">
+      <div className="mx-auto max-w-6xl">
+        <header>
+          <small>HALAPP · PAZAR</small>
+          <h1>İlan oluştur</h1>
+          <p>Ürün, başlık ve şehir zorunlu. Alıcıların teklif verebilmesi için miktar ve fiyatı da ekleyebilirsin.</p>
+          <div className="mt-4 flex gap-1" aria-hidden>{[1,2,3].map(i=><i key={i} className={"h-1 flex-1 rounded "+(ready>=i?"bg-lime-300":"bg-white/25")}/>)}</div>
+          <div className="mt-2 text-xs">{ready}/3 zorunlu alan tamamlandı</div>
+        </header>
+        <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_360px]">
           <div className="space-y-8">
             <section className="rounded-[32px] border bg-white p-8 shadow-sm dark:border-white/10 dark:bg-zinc-950">
-              <SectionHead eyebrow="ÜRÜN" title="Ürün Bilgileri" />
+              <SectionHead eyebrow="01 · ÜRÜN" title="Ne satıyorsun?" />
 
               <div className="mt-8 grid gap-5 md:grid-cols-2">
                 <SelectBox
@@ -648,33 +567,34 @@ export default function CreateListingClient() {
                     value: neighborhood,
                   }))}
                 />
+                <Input className="md:col-span-2" placeholder="İlan başlığı" value={form.title} onChange={v=>update("title",v)}/>
               </div>
             </section>
 
             <section className="rounded-[32px] border bg-white p-8 shadow-sm dark:border-white/10 dark:bg-zinc-950">
-              <SectionHead eyebrow="TİCARET" title="Ticari Bilgiler" />
+              <SectionHead eyebrow="02 · TİCARET" title="Ticari Bilgiler" />
 
               <div className="mt-8 grid gap-5 md:grid-cols-2">
                 <Input type="number" value={form.quantity} onChange={(v) => update("quantity", v)} placeholder="Toplam Miktar" />
                 <Input type="number" value={form.min_quantity} onChange={(v) => update("min_quantity", v)} placeholder="Minimum Sipariş" />
                 <Input value={form.unit} onChange={(v) => update("unit", v)} placeholder="kg / ton / kasa" />
-                <Input type="number" value={form.price} onChange={(v) => update("price", v)} placeholder="Fiyat" />
+                <Input type="number" value={form.price} onChange={(v) => update("price", v)} placeholder="Toplam fiyat (₺)" />
                 <Input value={form.packaging_type} onChange={(v) => update("packaging_type", v)} placeholder="Paketleme Şekli" className="md:col-span-2" />
               </div>
 
               <div className="mt-6 rounded-2xl border border-emerald-500/20 bg-emerald-500/5 p-5">
                 <div className="text-xs font-black uppercase tracking-[0.2em] text-emerald-600">
-                  <HaWord label={"FİYAT ANALİZİ"}/>
+                  Toplam ilan bedeli
                 </div>
-                <div className={`mt-2 text-lg font-black ${priceAnalysis.color}`}>
-                  {priceAnalysis.label}
+                <div className="mt-2 text-lg font-bold">
+                  {Number(form.price)>0?Number(form.price).toLocaleString("tr-TR")+" ₺":"Fiyat sor"}
                 </div>
               </div>
             </section>
 
             <section className="rounded-[32px] border bg-white p-8 shadow-sm dark:border-white/10 dark:bg-zinc-950">
               <div className="flex items-center justify-between gap-4">
-                <SectionHead eyebrow="MEDYA" title="Fotoğraf & Video" />
+                <SectionHead eyebrow="03 · MEDYA" title="Fotoğraf & Video" />
                 <div className="rounded-2xl bg-emerald-500/10 px-4 py-2 text-sm font-black text-emerald-600">
                   {mediaFiles.length} <HaWord label={"Dosya"}/>
                 </div>
@@ -720,7 +640,7 @@ export default function CreateListingClient() {
               {mediaFiles.length > 0 && (
                 <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                   {mediaFiles.map((file, index) => {
-                    const url = URL.createObjectURL(file);
+                    const url = preview[index];
                     const isVideo = file.type.startsWith("video/");
                     const isCover = coverIndex === index;
 
@@ -770,28 +690,10 @@ export default function CreateListingClient() {
             </section>
 
             <section className="rounded-[32px] border bg-gradient-to-br from-emerald-500/10 via-white to-green-500/10 p-8 dark:from-emerald-950/20 dark:via-zinc-950 dark:to-green-950/20">
-              <SectionHead eyebrow="HALAPP AI" title="Yapay Zeka Yardımcısı" />
-
-              <p className="mt-3 text-sm font-semibold text-zinc-500">
-                <HaWord label={"Başlık ve açıklamayı tek tıkla profesyonel hale getir."}/>
-              </p>
-
-              <div className="mt-6 flex flex-wrap gap-3">
-                <button type="button" onClick={generateAITitle} className="rounded-2xl bg-emerald-500 px-5 py-3 font-black text-white">
-                  <HaWord label={"✨ AI Başlık Oluştur"}/>
-                </button>
-
-                <button type="button" onClick={generateAIDescription} className="rounded-2xl border border-emerald-500 px-5 py-3 font-black text-emerald-600">
-                  <HaWord label={"🤖 AI Açıklama Oluştur"}/>
-                </button>
-              </div>
-            </section>
-
-            <section className="rounded-[32px] border bg-white p-8 shadow-sm dark:border-white/10 dark:bg-zinc-950">
-              <SectionHead eyebrow="DETAY" title="Ürün Açıklaması" />
+              <SectionHead eyebrow="04 · DETAY" title="Ürün Açıklaması" />
 
               <textarea
-                rows={10}
+                aria-label="Ürün açıklaması" rows={5}
                 value={form.description}
                 onChange={(e) => update("description", e.target.value)}
                 placeholder="Ürün detayları, kalite bilgileri, ihracat durumu, hasat tarihi, sevkiyat bilgileri..."
@@ -806,13 +708,13 @@ export default function CreateListingClient() {
           </div>
 
           <div className="space-y-6">
-            <section className="sticky top-6 overflow-hidden rounded-[36px] border bg-white shadow-xl dark:border-white/10 dark:bg-zinc-950">
+            <section className="overflow-hidden rounded-[36px] border bg-white shadow-xl dark:border-white/10 dark:bg-zinc-950">
               <div className="h-52 overflow-hidden bg-zinc-100 dark:bg-zinc-900">
                 {mediaFiles.length > 0 ? (
                   mediaFiles[coverIndex]?.type.startsWith("video/") ? (
-                    <video src={URL.createObjectURL(mediaFiles[coverIndex])} className="h-full w-full object-cover" />
+                    <video src={preview[coverIndex]} className="h-full w-full object-cover" />
                   ) : (
-                    <img src={URL.createObjectURL(mediaFiles[coverIndex])} className="h-full w-full object-cover" alt="" />
+                    <img src={preview[coverIndex]} className="h-full w-full object-cover" alt="" />
                   )
                 ) : (
                   <div className="flex h-full items-center justify-center text-6xl">📦</div>
@@ -860,38 +762,6 @@ export default function CreateListingClient() {
             </section>
 
             <section className="rounded-[32px] border bg-gradient-to-br from-emerald-500/10 to-green-500/10 p-6">
-              <SectionHead eyebrow="MARKET INTELLIGENCE" title="Talep Analizi" />
-              <div className="mt-5 space-y-4">
-                <InfoCard label="TALEP SKORU" value={String(demandScore)} big />
-                <InfoCard label="KALİTE SKORU" value={`${listingScore}/100`} big />
-                <InfoCard label="FİYAT ANALİZİ" value={priceAnalysis.label} valueClass={priceAnalysis.color} />
-                <InfoCard label="EN GÜÇLÜ PAZAR" value="İstanbul" />
-              </div>
-            </section>
-
-            <section className="overflow-hidden rounded-[32px] border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 to-green-500/10 p-6">
-              <SectionHead eyebrow="GELİR MOTORU" title="İlanını Öne Çıkar" />
-
-              <p className="mt-3 text-sm font-semibold text-zinc-600 dark:text-white/60">
-                <HaWord label={"Premium paketlerle daha fazla görüntülenme, daha fazla mesaj ve daha fazla satış."}/>
-              </p>
-
-              <div className="mt-6 space-y-4">
-                {premiumPackages.map((pkg) => (
-                  <div key={pkg.code} className="rounded-2xl border bg-white/80 p-4 dark:bg-black/20">
-                    <div className="flex items-center justify-between gap-4">
-                      <div>
-                        <div className="font-black">{pkg.title}</div>
-                        <div className="mt-1 text-sm font-semibold text-zinc-500">{pkg.desc}</div>
-                      </div>
-                      <div className="text-xl font-black text-emerald-600">{pkg.price}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className="rounded-[32px] border border-emerald-500/20 bg-gradient-to-br from-emerald-500/10 to-green-500/10 p-6">
               <SectionHead eyebrow="YAYINA HAZIR" title="Son Kontrol" />
 
               <div className="mt-5 space-y-3 text-sm">
@@ -902,13 +772,14 @@ export default function CreateListingClient() {
                 <ReadyRow label="Medya" ok={mediaFiles.length > 0} warn />
               </div>
 
+              {issue&&<p role="alert" className="mt-4 text-sm text-red-600">{issue}</p>}
               <button
                 type="button"
-                disabled={loading || uploadingMedia}
+                disabled={loading || uploadingMedia || ready!==3 || !userId}
                 onClick={publishListing}
                 className="mt-6 w-full rounded-[24px] bg-gradient-to-r from-emerald-500 to-green-600 px-6 py-5 text-lg font-black text-white shadow-xl transition hover:scale-[1.01] disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {loading || uploadingMedia ? "⏳ İlan Yayınlanıyor..." : "🚀 İlanı Yayınla"}
+                {loading || uploadingMedia ? "Yayınlanıyor…" : "İlanı yayınla"}
               </button>
 
               <p className="mt-4 text-center text-xs font-semibold text-zinc-500">
@@ -918,7 +789,7 @@ export default function CreateListingClient() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -939,7 +810,7 @@ function SectionHead({ eyebrow, title }: { eyebrow: string; title: string }) {
       <div className="text-xs font-black tracking-[0.25em] text-emerald-600">
         {eyebrow}
       </div>
-      <h2 className="mt-2 text-3xl font-black">{title}</h2>
+      <h2 className="mt-2 text-2xl font-black">{title}</h2>
     </div>
   );
 }
@@ -958,13 +829,13 @@ function Input({
   className?: string;
 }) {
   return (
-    <input
+    <label className={"grid gap-1 text-xs font-semibold "+className}>{placeholder}<input
       type={type}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       placeholder={placeholder}
       className={`rounded-2xl border p-4 outline-none transition focus:border-emerald-500 dark:border-white/10 dark:bg-white/[0.04] ${className}`}
-    />
+    /></label>
   );
 }
 
@@ -984,7 +855,7 @@ function SelectBox({
   className?: string;
 }) {
   return (
-    <select
+    <label className={"grid gap-1 text-xs font-semibold "+className}>{placeholder}<select
       value={value}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
@@ -996,7 +867,7 @@ function SelectBox({
           {x.label}
         </option>
       ))}
-    </select>
+    </select></label>
   );
 }
 

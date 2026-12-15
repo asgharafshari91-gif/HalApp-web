@@ -1,4 +1,6 @@
-"use client";;
+"use client";
+import ListingChat from "@/components/ListingChat";
+import {Eye,MessageCircle as ChatIcon} from "lucide-react";;
 import {HaWord,useHaLabel} from "@/components/HaLocale";
 
 
@@ -327,14 +329,6 @@ async function fetchListingViews(listingIds: string[]) {
   return map;
 }
 
-async function bumpView(listingId: string) {
-  try {
-    await supabase.rpc("increment_listing_view", { listing_id: listingId });
-  } catch {
-    // sessiz
-  }
-}
-
 async function fetchMyFavoriteIds(userId: string) {
   const { data, error } = await supabase
     .from("listing_favorites")
@@ -578,7 +572,7 @@ export default function PazarClient({
         let req = supabase
           .from("ha_market_feed")
           .select(
-            "id,title,product_name,product_type,post_type,city,district,neighborhood,unit,price_per_unit,price,min_price,max_price,min_quantity,quantity,tier,valid_until,expires_at,created_at,seller_id,media_urls,media_types,export_ready",
+            "id,public_no,view_count,message_count,title,product_name,product_type,post_type,city,district,neighborhood,unit,price_per_unit,price,min_price,max_price,min_quantity,quantity,tier,valid_until,expires_at,created_at,seller_id,media_urls,media_types,export_ready",
           )
           ;
         if (kind) req = req.eq("post_type", kind);
@@ -589,7 +583,8 @@ export default function PazarClient({
         if (unit) req = req.eq("unit", unit);
         if (exportOnly) req = req.eq("export_ready", true);
         if (onlyFeatured) req = req.gte("tier",2);
-        const words = q
+        const byCode=/^HA-[A-F0-9]{14}$/i.test(q.trim()); if(byCode)req=req.eq("public_no",q.trim().toUpperCase());
+        const words = (byCode?"":q)
           .replace(/[^\p{L}\p{N}]+/gu, " ")
           .trim()
           .split(/\s+/)
@@ -871,7 +866,7 @@ export default function PazarClient({
             stats = sellerStats.get(x.seller_id);
           const demand = x.post_type === "demand",
             title = x.title || x.product_name || "İlan",
-            link = "/pazar/" + x.id;
+            link = "/pazar/" + x.public_no;
           return (
             <article key={x.id} data-paid={x.tier>1}>
               <div className="hx-cover">
@@ -914,7 +909,7 @@ export default function PazarClient({
                   {[x.city, x.district].filter(Boolean).join(" · ") ||
                     "Konum belirtilmedi"}
                 </small>
-                <Link href={link} onClick={() => bumpView(x.id)}>
+                <Link href={link}>
                   <h2>{title}</h2>
                 </Link>
                 <div className="hx-facts">
@@ -929,9 +924,10 @@ export default function PazarClient({
                     </span>
                   )}
                 </div>
-                <small>
-                  {fmtDate(x.created_at)} · {fmtNum(viewsMap.get(x.id))}{" "}
-                  <HaWord label={"görüntüleme"}/> {x.export_ready ? " · "+tr("İhracata hazır") : ""}
+                <small className="flex-wrap tabular-nums">
+                  <span>{fmtDate(x.created_at)}</span> · <span dir="ltr">{x.public_no}</span>
+                  <span className="flex w-full flex-wrap items-center gap-1"><Eye size={14}/> {fmtNum(Number(x.view_count||0)+Number(viewsMap.get(x.id)||0))} <HaWord label="görüntüleme"/>
+                  <ChatIcon size={14} className="ms-2"/> {fmtNum(x.message_count||0)} <HaWord label="mesajlaşma"/>{x.export_ready?" · "+tr("İhracata hazır"):""}</span>
                 </small>
                 <div className="ha-merchant"><SellerChip
                   compact
@@ -950,14 +946,11 @@ export default function PazarClient({
                     .join(" · ")}
                 />
                 </div><div className="hx-links">
-                  <Link href={link} onClick={() => bumpView(x.id)}>
+                  <Link href={link}>
                     {tr("Detay")} <ChevronRight size={16} />
                   </Link>
                   {x.seller_id && me !== x.seller_id && (
-                    <Link href={"/chat/user/" + x.seller_id}>
-                      <MessagesSquare size={16} />
-                      {tr("Mesaj")}
-                    </Link>
+                    <ListingChat seller={x.seller_id} id={x.id} code={x.public_no}/>
                   )}
                 </div>
               </div>

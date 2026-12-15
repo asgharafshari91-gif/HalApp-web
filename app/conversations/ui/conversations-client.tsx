@@ -1,4 +1,5 @@
-"use client";;
+"use client";
+import ChatTools from "@/components/ChatTools";;
 import {HaWord,useHaLabel} from "@/components/HaLocale";
 
 
@@ -28,6 +29,7 @@ import { useToast } from "@/components/ui/toast";
 import { groupThreads } from "@/lib/group-threads";
 
 type VConv = {
+  blocked?:boolean;
   conversation_id: string;
   viewer_id: string;
   peer_id: string | null;
@@ -211,7 +213,7 @@ export default function ConversationsClient({
       const data: VConv[] = [];
       for (let start = 0; ; start += 500) {
         const { data: batch, error } = await supabase
-          .from("v_conversations")
+          .from("ha_web_threads")
           .select("*")
           .eq("viewer_id", uid)
           .order("last_created_at", { ascending: false, nullsFirst: false })
@@ -248,6 +250,11 @@ export default function ConversationsClient({
     }
   }
 
+  useEffect(()=>{
+    function refresh(){scheduleReload()}
+    window.addEventListener("ha-inbox",refresh)
+    return ()=>window.removeEventListener("ha-inbox",refresh)
+  },[myId])
   async function upsertSetting(
     peerId: string,
     patch: Partial<Pick<VConv, "archived" | "pinned" | "muted">>,
@@ -540,7 +547,7 @@ export default function ConversationsClient({
                     <button onClick={() => openChat(r)}>
                       <span className="hx-avatar">
                         {avatar ? (
-                          <img loading="lazy" src={avatar} alt="" />
+                          <img loading="lazy" width={43} height={43} src={avatar} alt="" />
                         ) : (
                           initials(name)
                         )}
@@ -595,6 +602,7 @@ export default function ConversationsClient({
                           {r.archived ? "Arşivden çıkar" : "Arşivle"}
                         </button>
                       </div>
+                      {myId&&<ChatTools uid={myId} peer={id} blocked={r.blocked} threads={r.threads.map(t=>t.conversation_id)} changed={()=>{setMenu("");if(selected?.peer_id===id)select(null)}}/>}
                       {r.threads.length > 1 &&
                         r.threads.map((t) => (
                           <button

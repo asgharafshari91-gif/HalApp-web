@@ -26,6 +26,8 @@ import { supabase } from "@/lib/supabaseClient";
 import { PLAY_STORE } from "@/lib/play-store";
 import { useMe } from "@/lib/me";
 
+const PhoneMarket=dynamic(()=>import("./PhoneMarket"),{ssr:false})
+const PhoneForm=dynamic(()=>import("../create-listing/CreateListingClient"),{ssr:false})
 const TurkeyHeatMap = dynamic(() => import("@/components/map/TurkeyHeatMap"), {
   loading: () => (
     <p role="status" className="py-8">
@@ -35,6 +37,7 @@ const TurkeyHeatMap = dynamic(() => import("@/components/map/TurkeyHeatMap"), {
 });
 
 type Listing = {
+  public_no?:string;
   id: string;
   created_at?: string;
   quantity?:number; min_quantity?:number; seller_id?:string; tier?:number;
@@ -81,7 +84,7 @@ function ListingCard({ item }: { item: Listing }) {
   const title = item.product_name || item.title || "İlan";
   return (
     <Link
-      href={`/pazar/${item.id}`}
+      href={`/pazar/${item.public_no||item.id}`}
       className="group min-w-0 overflow-hidden rounded-2xl border border-black/10 bg-white shadow-sm transition hover:shadow-md dark:border-white/10 dark:bg-white/5"
     >
       <div className="relative grid aspect-[1.5] place-items-center overflow-hidden bg-[#e0edda]">
@@ -145,7 +148,7 @@ function useMarket() {
       const next:Listing[]=result.data;
       if(next.length){
         const {data}=await supabase.from("ha_market_feed")
-          .select("id,quantity,min_quantity,seller_id,tier,verified_seller,export_ready,cold_chain,packaging_type,transport_included,seller_type")
+          .select("id,public_no,quantity,min_quantity,seller_id,tier,verified_seller,export_ready,cold_chain,packaging_type,transport_included,seller_type")
           .in("id",next.map(x=>x.id));
         if(data?.length){
           const ids=Array.from(new Set(data.map(x=>x.seller_id).filter(Boolean)));
@@ -385,6 +388,9 @@ function PhoneMockup3D({
   items,
   notice,
 }: Pick<ReturnType<typeof useMarket>, "items" | "notice">) {
+  const [panel,show]=useState<"feed"|"market"|"create"|"map">("feed")
+  const me=useMe()
+  const [draft,begin]=useState(false)
   const [index, select] = useState(0);
   const n = items?.length || 0;
   const active = n ? items?.[index % n] : null;
@@ -404,7 +410,7 @@ function PhoneMockup3D({
   const [paused, pause] = useState(false);
   useEffect(() => {
     if (
-      n < 2 ||
+      n < 2 || panel!=="feed" ||
       paused ||
       stopped ||
       !!notice ||
@@ -415,7 +421,7 @@ function PhoneMockup3D({
       if (!document.hidden) move(1);
     }, 6000);
     return () => clearInterval(timer);
-  }, [n, paused, stopped, notice]);
+  }, [n, paused, stopped, notice,panel]);
   return (
     <div
       className="relative flex h-[500px] items-center justify-center sm:h-[576px] lg:h-[620px]"
@@ -447,6 +453,7 @@ function PhoneMockup3D({
           <div
             className="-mt-10 overflow-hidden px-3 [touch-action:pan-y]"
             onTouchStart={(e) => {
+              if(panel!=="feed")return;
               touch.current = e.touches[0].clientX;
             }}
             onTouchEnd={(e) => {
@@ -460,7 +467,7 @@ function PhoneMockup3D({
               {notice && (
                 <Link
                   key={notice.id}
-                  href={"/pazar/" + notice.id}
+                  href={"/pazar/" + (notice.public_no||notice.id)}
                   className="ha-alert absolute inset-x-2 top-8 z-20 flex items-center gap-2 rounded-2xl border border-white/90 bg-white/95 p-3 shadow-xl backdrop-blur-md"
                 >
                   <PhoneEmblem size={34}/>
@@ -478,6 +485,7 @@ function PhoneMockup3D({
                 </Link>
               )}
             </div>
+            <div hidden={panel!=="feed"}>
             {active ? (
               <div key={active.id} className={"ha-slide grid gap-2 "+(reverse?"ha-back":"")}>
                 <PhoneRow item={active}/>
@@ -516,20 +524,23 @@ function PhoneMockup3D({
                 </>
               )}
             </div>
-            <div className="flex items-center justify-around border-t border-zinc-200 pt-3 text-xs font-semibold">
-              <Link href="/pazar">
-                <Store className="mx-auto mb-1" /> <HaWord label={"Pazar"}/> </Link>
-              <Link
-                href="/create-listing"
-                aria-label="İlan ver"
-                className="rounded-full bg-emerald-700 p-3 text-white"
-              >
-                <Plus />
-              </Link>
-              <a href="#live-map">
-                <Map className="mx-auto mb-1" />
-                <HaWord label={"Harita"}/>
-              </a>
+            </div>
+            {panel!=="feed"&&<div className="ha-mini">
+              <div className="flex items-center justify-between border-b border-black/5 px-2">
+                <button className="p-2 text-emerald-800" onClick={()=>show("feed")}><HaWord label="← Geri"/></button>
+                <strong><HaWord label={panel==="map"?"Harita":panel==="market"?"Pazar":"İlan ver"}/></strong>
+              </div>
+              {panel!=="create"&&<PhoneMarket key={panel} map={panel==="map"}/>}
+              {panel==="create"&&!me.userId&&<div className="grid gap-4 px-4 pt-16 text-center" role="status">
+                <PhoneEmblem size={42}/><strong><HaWord label={me.loading?"Yükleniyor…":"Giriş gerekli"}/></strong>
+                {!me.loading&&<Link href="/auth?next=%2Fcreate-listing" className="rounded-xl bg-emerald-800 p-3 text-white"><HaWord label="Giriş Yap"/></Link>}
+              </div>}
+            </div>}
+            {draft&&me.userId&&<div key={me.userId} hidden={panel!=="create"} className="ha-draft"><PhoneForm embedded/></div>}
+            <div className="ha-dock">
+              <button aria-pressed={panel==="market"} onClick={()=>show("market")}><Store/><HaWord label="Pazar"/></button>
+              <button aria-label="İlan ver" aria-pressed={panel==="create"} onClick={()=>{begin(true);show("create")}}><Plus/></button>
+              <button aria-pressed={panel==="map"} onClick={()=>show("map")}><Map/><HaWord label="Harita"/></button>
             </div>
           </div>
         </div>
@@ -560,7 +571,7 @@ function PhoneRow({item:x}:{item:Listing}){
   }
   const src=x.listing_media?.map(m=>m.thumb_url||(m.media_type!=="video"&&m.url)).find(Boolean)||x.media_urls?.find((_,i)=>x.media_types?.[i]!=="video");
   const buyer=["demand","request"].includes(x.post_type||"");
-  const href="/pazar/"+x.id;
+  const href="/pazar/"+(x.public_no||x.id);
   const qty=x.quantity??x.min_quantity;
   const days=(d:Date)=>d.toLocaleDateString("tr-TR",{timeZone:"Europe/Istanbul"});
   const date=new Date(x.created_at||"");

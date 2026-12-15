@@ -221,15 +221,15 @@ export const marketLinks=unstable_cache(async()=>{
   const pairs=new Map<string,{path:string;product:string;city:string}>();
   for(let offset=0;offset<30000;offset+=500){
     const {data,error}=await supabase.from("listings")
-      .select("id,title,city,product_name,product_type,updated_at,published_at,created_at")
+      .select("id,public_no,title,city,product_name,product_type,updated_at,published_at,created_at")
       .eq("is_active",true).eq("status","active").is("deleted_at",null)
-      .or("expires_at.is.null,expires_at.gt."+new Date().toISOString())
+      .is("archived_at",null).or("expires_at.is.null,expires_at.gte."+new Date(Date.now()+10800000).toISOString().slice(0,10))
       .order("id").range(offset,offset+499);
     if(error || !data)throw new Error("Pazar verileri alınamadı");
     for(const row of data){
       const product=String(row.product_name||row.product_type||"").trim();
       const city=String(row.city||"").trim();
-      listings.push({id:row.id,title:row.title||product,updated:row.updated_at||row.published_at||row.created_at});
+      listings.push({id:row.public_no,title:row.title||product,updated:row.updated_at||row.published_at||row.created_at});
       const a=marketProduct(product),b=keyFor(city);
       if(!a || !CITY_SLUGS.includes(b))continue;
       const path="/urun/"+a+"/"+b;
@@ -238,4 +238,4 @@ export const marketLinks=unstable_cache(async()=>{
     if(data.length<500)break;
   }
   return {listings,pairs:Array.from(pairs.values())};
-},["halapp-visible-market-v1"],{revalidate:900});
+},["halapp-visible-market-v2"],{revalidate:900});

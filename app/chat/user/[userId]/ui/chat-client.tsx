@@ -1,4 +1,5 @@
-"use client";;
+"use client";
+import ChatTools from "@/components/ChatTools";;
 import {HaWord} from "@/components/HaLocale";
 
 
@@ -126,6 +127,13 @@ export default function ChatClient({
   const [peer, setPeer] = useState<ProfileMini | null>(null);
   const [convId, setConvId] = useState<string | null>(null);
 
+  const [blocked,setBlocked]=useState(false)
+  useEffect(()=>{
+    if(!myId)return
+    let live=true
+    void supabase.from("user_blocks").select("blocked_id").eq("blocker_id",myId).eq("blocked_id",userId).maybeSingle().then(({data})=>{if(live)setBlocked(!!data)})
+    return ()=>{live=false}
+  },[myId,userId])
   const [findText, setFindText]=useState("");
   const [scope,setScope]=useState("all");
   const [messages, setMessages] = useState<Msg[]>([]);
@@ -397,22 +405,13 @@ export default function ChatClient({
       return;
     }
 
-    const oldMessages = messages;
-    setMessages((prev) => prev.filter((m) => m.id !== messageId));
-
-    try {
-      const deletedFor = Array.isArray(target.deleted_for)
-        ? Array.from(new Set([...target.deleted_for, uid]))
-        : [uid];
-
-      const { error } = await supabase
-        .from("messages")
-        .update({ deleted_for: deletedFor })
-        .eq("id", messageId);
-
-      if (error) throw error;
-    } catch (e: any) {
-      setMessages(oldMessages);
+    if(!convId||!window.confirm("Bu mesaj yalnızca senden silinecek. Devam edilsin mi?"))return
+    try{
+      const {error}=await supabase.rpc("ha_hide_chat",{p_threads:[convId],p_message:messageId})
+      if(error)throw error
+      setMessages(prev=>prev.filter(m=>m.id!==messageId))
+      window.dispatchEvent(new Event("ha-inbox"))
+    }catch(e:any){
       toast({
         variant: "error",
         title: "Mesaj silinemedi",
@@ -492,8 +491,7 @@ export default function ChatClient({
 
   async function loadMessagesFirst(conversationId: string, uid: string) {
     const { data, error } = await supabase
-      .from("messages")
-      .select(MESSAGE_SELECT)
+      .from("ha_web_messages").select(MESSAGE_SELECT)
       .eq("conversation_id", conversationId)
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
@@ -529,8 +527,7 @@ export default function ChatClient({
 
     try {
       const { data, error } = await supabase
-        .from("messages")
-        .select(MESSAGE_SELECT)
+        .from("ha_web_messages").select(MESSAGE_SELECT)
         .eq("conversation_id", cid)
         .is("deleted_at", null)
         .lt("created_at", oldest)
@@ -597,6 +594,7 @@ export default function ChatClient({
     const uid = myId;
     const cid = convId;
     const peerId = userId;
+    if(blocked){toast({variant:"error",title:"Kullanıcı engelli",message:"Göndermek için engeli kaldır."});return}
 
     if (!uid || !cid || !peerId) return;
 
@@ -702,6 +700,7 @@ export default function ChatClient({
     const uid = myId;
     const cid = convId;
     const peerId = userId;
+    if(blocked){toast({variant:"error",title:"Kullanıcı engelli",message:"Göndermek için engeli kaldır."});return}
     const content = text.trim();
 
     if (!uid || !cid || !peerId || !content) return;
@@ -1083,7 +1082,7 @@ export default function ChatClient({
           )}
 
           <div className="flex min-w-0 items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl bg-white/60 ring-1 ring-black/10 dark:bg-black/30 dark:ring-white/10">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/60 ring-1 ring-black/10 dark:bg-black/30 dark:ring-white/10">
               {peer?.avatar_url ? (
                 <img
                   src={peer.avatar_url}
@@ -1135,6 +1134,12 @@ export default function ChatClient({
         )}
       </div>
 
+      {convId&&myId&&<details className="ha-chat-menu"><summary>{blocked?"Engelli · ":""}Sohbet seçenekleri</summary>
+        <ChatTools uid={myId} peer={userId} threads={[convId]} blocked={blocked} changed={a=>{
+          if(a==="clear"){setMessages([]);if(onClose)onClose();else router.replace("/conversations")}
+          if(a==="block")setBlocked(!blocked)
+        }}/>
+      </details>}
       {pinnedMsg ? (
         <div className="rounded-[22px] border border-black/10 bg-amber-50/80 p-3 dark:border-white/10 dark:bg-white/[0.06]">
           <div className="flex items-start justify-between gap-3">
@@ -1352,7 +1357,7 @@ export default function ChatClient({
                           </div>
 
                           <div
-                            className={`flex items-center gap-2 ${
+                            className={`flex flex-wrap items-center gap-2 ${
                               mine ? "justify-end" : "justify-start"
                             }`}
                           >
@@ -1392,12 +1397,13 @@ export default function ChatClient({
 
                             <button
                               type="button"
-                              onClick={() => deleteMessage(m.id)}
+                              aria-label="Mesajı benden sil" onClick={() => deleteMessage(m.id)}
                               className="rounded-xl border border-red-500/20 bg-red-500/10 px-2 py-1 text-[11px] font-black text-red-700 hover:bg-red-500/20"
                             >
                               🗑️
                             </button>
 
+                            {!mine&&convId&&myId&&m.id>0&&<ChatTools uid={myId} peer={userId} threads={[convId]} message={m.id}/>}
                             {mine ? (
                               <span className="text-[11px] font-black opacity-70">
                                 {tickLabel(m)}

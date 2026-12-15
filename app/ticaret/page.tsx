@@ -21,7 +21,9 @@ export default function Exchange() {
     const url = new URLSearchParams(location.search);
     if (url.get("id")) {
       T("items");
-      P({ id: url.get("id") });
+      const ref=url.get("id")!;
+      if(ref.startsWith("HA-"))void supabase.from("ha_market_feed").select("id").eq("public_no",ref).maybeSingle().then(({data})=>{if(data)P({id:data.id});else M("İlan bulunamadı")});
+      else P({id:ref});
     } else if (url.get("tab") === "rooms") T("rooms");
     else if (url.get("tab") === "control") T("control");
     L(localStorage.getItem("ha-language") || "tr");

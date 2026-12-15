@@ -2,6 +2,10 @@
 import {createContext,useContext,useEffect,useState,type ReactNode} from "react"
 import base from "./haWords.json"
 const dictionary:Record<string,string>={...base,
+"mesajlaşma":"chat contacts|تواصل|обращений",
+"Giriş gerekli":"Sign in required|تسجيل الدخول مطلوب|Требуется вход",
+"Pazarda ara":"Search market|ابحث في السوق|Поиск на рынке",
+"← Geri":"← Back|رجوع|← Назад",
 "Hakkımızda":"About us|من نحن|О нас",
 "Premium üyelerden":"From Premium members|من الأعضاء المميزين|От участников Premium",
 "Vitrin":"Showcase|واجهة العرض|Витрина",

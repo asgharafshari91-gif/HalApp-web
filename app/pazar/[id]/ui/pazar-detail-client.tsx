@@ -1,4 +1,6 @@
 "use client";
+import ListingChat from "@/components/ListingChat";
+import {Eye,MessageCircle as ChatIcon} from "lucide-react";
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -17,6 +19,8 @@ type SellerProfile = {
 };
 
 type ListingRow = {
+  public_no:string;view_count:number;message_count:number;call_count:number;tier:number;
+  post_type:string;packaging_type:string;transport_included:boolean;cold_chain:boolean;export_ready:boolean;
   id: string;
   seller_id: string | null;
 
@@ -221,7 +225,7 @@ function fmtDateTime(d: any) {
   const s = String(d ?? "").trim();
   if (!s) return "—";
 
-  const dt = new Date(s);
+  const dt = new Date(s.slice(0,10)+"T23:59:59.999+03:00");
   if (Number.isNaN(dt.getTime())) return s;
 
   return dt.toLocaleString("tr-TR", {
@@ -237,7 +241,7 @@ function daysLeft(expiresAt: any) {
   const s = String(expiresAt ?? "").trim();
   if (!s) return null;
 
-  const dt = new Date(s);
+  const dt = new Date(s.slice(0,10)+"T23:59:59.999+03:00");
   if (Number.isNaN(dt.getTime())) return null;
 
   const now = new Date();
@@ -358,14 +362,6 @@ async function fetchViews(listingId: string) {
     return Number.isFinite(v) ? v : 0;
   } catch {
     return null;
-  }
-}
-
-async function bumpView(listingId: string) {
-  try {
-    await supabase.rpc("increment_listing_view", { listing_id: listingId });
-  } catch {
-    // sessiz
   }
 }
 
@@ -541,11 +537,11 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
         setMe(user?.id ?? null);
 
         const { data, error } = await supabase
-          .from("listings")
+          .from("ha_market_feed")
           .select(
             [
               "id",
-              "seller_id",
+              "seller_id","public_no","view_count","message_count","call_count","tier","post_type","packaging_type","transport_included","cold_chain","export_ready",
               "title",
               "description",
               "product_name",
@@ -572,7 +568,7 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
               "deleted_at",
             ].join(",")
           )
-          .eq("id", id)
+          .eq("public_no", id)
           .maybeSingle();
 
         if (cancelled) return;
@@ -609,18 +605,21 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
           setSeller(null);
         }
 
-        const v = await fetchViews(String(listing.id));
-
-        if (cancelled) return;
-
-        setViews(v);
-
-        // Görüntüleme sayacı mevcut şekilde korunur.
-        void bumpView(String(listing.id));
-
-        // Tek konum takip isteği.
-        // GPS beklenirken sayfa kapanırsa kayıt gönderilmez.
-        void trackListingView(String(listing.id), () => cancelled);
+        const v=await fetchViews(listing.id);
+        if(cancelled)return;
+        const base=Number(listing.view_count||0)+Number(v||0);
+        setViews(base);
+        if(user?.id!==listing.seller_id){
+          let count=true;
+          try{const key="ha-view:"+id;
+            count=Date.now()-Number(sessionStorage.getItem(key)||0)>1800000;
+            if(count)sessionStorage.setItem(key,String(Date.now()))
+          }catch{}
+          if(count){
+            void supabase.rpc("increment_listing_view",{listing_id:listing.id}).then(({error})=>{if(!error&&!cancelled)setViews(base+1)});
+            void trackListingView(listing.id,()=>cancelled)
+          }
+        }
 
         if (user?.id) {
           try {
@@ -735,7 +734,7 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
   }, [row?.city, row?.district]);
 
   const isPremiumSeller = !!seller?.is_premium;
-  const isBoosted = !!row?.is_boosted;
+  const isBoosted = Number(row?.tier)>=2;
   const score = Number(row?.boost_score ?? 0) || 0;
 
   const productLabel = row?.product_name ?? row?.product_type ?? "—";
@@ -886,18 +885,18 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-[30px] border border-black/10 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-950">
+      <div className="ha-detail overflow-hidden rounded-[30px] border border-black/10 bg-white shadow-sm dark:border-white/10 dark:bg-zinc-950">
         <div className="p-5 md:p-7">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <div className="text-2xl font-black tracking-tight text-zinc-900 dark:text-zinc-100">
-                  {row.title ?? "İlan"}
-                </div>
+                <div className="w-full">
+                  <div className="mb-2 text-xs font-bold tracking-wider text-emerald-700 dark:text-emerald-300">{row.post_type==="demand"?"ALIM TALEBİ":"SATILIK"} · {row.public_no}</div>
+                  <h1 className="text-2xl sm:text-3xl font-bold tracking-tight break-words">{row.title||productLabel}</h1></div>
 
                 {isBoosted ? (
                   <span className="rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-[11px] font-black text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-200">
-                    🚀 Boost
+                    {row.tier===4?"Vitrin Plus":row.tier===3?"Vitrin":"Öne çıkan"}
                   </span>
                 ) : null}
 
@@ -936,26 +935,16 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
                   📍 {locStr}
                 </span>
 
-                <span className="rounded-full border border-black/10 bg-white px-3 py-1 text-[12px] font-black text-zinc-700 dark:border-white/10 dark:bg-zinc-900/40 dark:text-zinc-200">
-                  👁️ {views == null ? "—" : fmtNum(views)}
-                </span>
+                <div className="flex w-full flex-wrap items-center gap-2 text-xs tabular-nums mt-2">
+                  <Eye size={16}/> {views==null?"—":fmtNum(views)} görüntüleme
+                  <ChatIcon size={15}/> {fmtNum(row.message_count||0)} mesajlaşma
+                  <span>· {fmtNum(row.call_count||0)} arama</span></div>
               </div>
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Link
-                prefetch={false}
-                href={row.seller_id ? `/chat/user/${String(row.seller_id)}` : "#"}
-                className={cn(
-                  "rounded-2xl px-4 py-3 text-sm font-black",
-                  row.seller_id
-                    ? "bg-zinc-900 text-white hover:opacity-90 dark:bg-white dark:text-zinc-900"
-                    : "border border-black/10 bg-zinc-50 text-zinc-400 dark:border-white/10 dark:bg-zinc-900/20 dark:text-zinc-500"
-                )}
-              >
-                💬 Satıcıya Mesaj
-              </Link>
-              <Link href={`/ticaret?id=${row.id}`} className="rounded-2xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white">Teklif ve işlemler</Link>
+              {row.seller_id!==me && <ListingChat seller={row.seller_id} id={row.id} code={row.public_no}/>} 
+              <Link href={`/ticaret?id=${row.public_no}`} className="rounded-2xl bg-emerald-800 px-4 py-3 text-sm font-bold text-white">Teklif ve işlemler</Link>
 
               {mapHref ? (
                 <a
@@ -964,7 +953,7 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
                   rel="noreferrer"
                   className="rounded-2xl border border-black/10 bg-white px-4 py-3 text-sm font-black text-zinc-900 hover:bg-black/5 dark:border-white/10 dark:bg-zinc-950/40 dark:text-zinc-100 dark:hover:bg-white/5"
                 >
-                  🗺️ Harita
+                  Harita
                 </a>
               ) : null}
             </div>
@@ -983,7 +972,7 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
               title={row.title ?? "İlan"}
               urls={urls}
               types={types}
-              isBoosted={!!row.is_boosted}
+              isBoosted={isBoosted}
               isPremiumSeller={isPremiumSeller}
               onOpen={(startIndex) => {
                 setLbTitle(row.title ?? "İlan");
@@ -1002,7 +991,7 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
                 </div>
 
                 <div className="mt-1 font-mono text-sm font-black text-zinc-900 dark:text-zinc-100">
-                  {String(row.id).slice(0, 8)}…
+                  {row.public_no}
                 </div>
               </div>
 
@@ -1053,11 +1042,11 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
               <div className="mt-4 grid grid-cols-2 gap-2">
                 <div className="rounded-2xl border border-black/10 bg-white p-3 dark:border-white/10 dark:bg-zinc-950/35">
                   <div className="text-[11px] font-black text-zinc-600 dark:text-zinc-400">
-                    Min. Miktar
+                    Minimum sipariş
                   </div>
 
                   <div className="mt-1 text-lg font-black text-zinc-900 dark:text-zinc-100">
-                    {fmtNum(row.min_quantity)}
+                    {fmtNum(row.min_quantity)} {row.unit}
                   </div>
                 </div>
 
@@ -1067,12 +1056,15 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
                   </div>
 
                   <div className="mt-1 text-lg font-black text-zinc-900 dark:text-zinc-100">
-                    {fmtNum(row.quantity)}
+                    {fmtNum(row.quantity)} {row.unit}
                   </div>
                 </div>
               </div>
 
-              {row.boost_until ? (
+              <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
+        {[row.market_name,row.packaging_type,row.export_ready&&"İhracata hazır",row.cold_chain&&"Soğuk zincir",row.transport_included&&"Nakliye dahil"].filter(Boolean).map((v,i)=><span className="rounded-xl bg-emerald-600/10 px-3 py-2" key={i}>{v}</span>)}
+      </div>
+              {isBoosted && row.boost_until ? (
                 <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-sm font-semibold text-amber-900 dark:border-amber-900/40 dark:bg-amber-950/40 dark:text-amber-200">
                   🚀 Boost bitiş:{" "}
                   <span className="font-black">
@@ -1104,22 +1096,7 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
               </div>
 
               <div className="mt-4 grid grid-cols-2 gap-2">
-                <Link
-                  prefetch={false}
-                  href={
-                    row.seller_id
-                      ? `/chat/user/${String(row.seller_id)}`
-                      : "#"
-                  }
-                  className={cn(
-                    "rounded-2xl px-4 py-3 text-center text-sm font-black",
-                    row.seller_id
-                      ? "bg-zinc-900 text-white hover:opacity-90 dark:bg-white dark:text-zinc-900"
-                      : "border border-black/10 bg-zinc-50 text-zinc-400 dark:border-white/10 dark:bg-zinc-900/20 dark:text-zinc-500"
-                  )}
-                >
-                  💬 Mesaj
-                </Link>
+                {row.seller_id!==me && <ListingChat seller={row.seller_id} id={row.id} code={row.public_no}/>} 
 
                 <button
                   onClick={toggleFavorite}
@@ -1161,7 +1138,7 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
                     rel="noreferrer"
                     className="rounded-2xl border border-black/10 bg-white px-4 py-2 text-sm font-black text-zinc-900 hover:bg-black/5 dark:border-white/10 dark:bg-zinc-950/35 dark:text-zinc-100 dark:hover:bg-white/5"
                   >
-                    🗺️ Haritada aç
+                    Haritada aç
                   </a>
                 ) : null}
 
@@ -1206,27 +1183,12 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
               Pazara dön
             </Link>
 
-            <Link
-              prefetch={false}
-              href={row.seller_id ? `/chat/user/${String(row.seller_id)}` : "#"}
-              className={cn(
-                "rounded-2xl px-4 py-3 text-sm font-black",
-                row.seller_id
-                  ? "bg-zinc-900 text-white hover:opacity-90 dark:bg-white dark:text-zinc-900"
-                  : "border border-black/10 bg-zinc-50 text-zinc-400 dark:border-white/10 dark:bg-zinc-900/20 dark:text-zinc-500"
-              )}
-            >
-              💬 Satıcıya mesaj
-            </Link>
+            {row.seller_id!==me && <ListingChat seller={row.seller_id} id={row.id} code={row.public_no}/>} 
           </div>
         </div>
       </div>
 
-      <div className="mt-4 text-center text-xs font-semibold text-zinc-500 dark:text-zinc-500">
-        İlan ID: <span className="font-mono font-black">{String(row.id)}</span>{" "}
-        • Güncellendi:{" "}
-        <span className="font-black">{fmtDateTime(row.created_at)}</span>
-      </div>
+      
     </div>
   );
 }

@@ -110,7 +110,7 @@ export default function PaymentClient() {
     const { data, error } = await supabase
       .from("listings")
       .select("id,title,product_name,city,district,price,price_per_unit,unit,media_urls")
-      .eq("id", params.listingId)
+      .eq(params.listingId.startsWith("HA-")?"public_no":"id",params.listingId)
       .maybeSingle();
 
     if (!error && data) setListing(data as ListingRow);
@@ -174,11 +174,11 @@ export default function PaymentClient() {
 
     try {
       if(!pending){
-        const args={p_product_code:selectedPackage.code,p_bank_account_id:activeBank.id,p_listing_id:params.listingId||null};
+        const args={p_product_code:selectedPackage.code,p_bank_account_id:activeBank.id,p_listing_id:listing?.id||null};
         const {data:order,error}=await supabase.rpc("create_payment_order",args);
         if(error) {
           const {data:prior}=await supabase.from("payment_orders").select("id,order_code,amount,product_code,listing_id,bank_account_id").eq("user_id",user.id).eq("status","pending").eq("product_code",selectedPackage.code).eq("bank_account_id",activeBank.id).order("created_at",{ascending:false}).limit(100);
-          const match=prior?.find(x=>(x.listing_id||"")===params.listingId);
+          const match=prior?.find(x=>(x.listing_id||"")===(listing?.id||""));
           if(!match) throw error;
           setPending(match);
         } else setPending(order);

@@ -622,3 +622,52 @@ body > div {
 .ha-device .ha-alert{animation:haDrop 4.8s both;box-shadow:0 10px 35px #04271b3d;color:#163b30}
 @keyframes haDrop{0%,100%{opacity:0;transform:translateY(-130%) scale(.77)}9%{transform:translateY(4px)}13%,91%{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.ha-device .ha-alert,.ha-device .ha-slide{animation:none}}
+
+/* Interactive handset */
+.ha-mini,.ha-draft{position:absolute;inset:82px 9px 80px;background:white;color:#12392e;border-radius:20px;overflow:auto;overscroll-behavior:contain;font-size:13px;box-shadow:0 4px 16px #0a422516}
+.ha-draft{top:123px;border-radius:0 0 20px 20px}
+.ha-device:focus-within{rotate:0deg}
+.ha-dock{position:absolute;inset:auto 0 0;display:flex;align-items:center;justify-content:space-around;height:76px;background:#fff;border-top:1px solid #14362717;font-size:12px;font-weight:600}
+.ha-dock button{display:grid;justify-items:center;gap:3px;width:65px;min-height:46px;place-content:center;color:#49655b}
+.ha-dock [aria-pressed=true]{color:#006d4c;background:#e6f8ee;border-radius:16px}
+.ha-dock button:nth-child(2){width:48px;height:48px;border-radius:50%;background:linear-gradient(140deg,#138c60,#004637);color:white;box-shadow:0 5px 12px #00634338}
+.phone-browser{display:grid;gap:8px;padding:10px;grid-template-columns:minmax(0,1fr)}
+.phone-browser :is(input,select),.ha-guide :is(textarea,select){border-radius:12px;min-width:0;width:100%;padding:10px;border:1px solid #899a9366;background:transparent}
+.ha-guide{margin:auto;width:min(92vw,510px);max-height:82dvh;overscroll-behavior:contain;border-radius:24px;background:white;color:#13342b;text-align:start;box-shadow:0 18px 88px #03211f35}
+.ha-guide::backdrop{background:#021c18a6;backdrop-filter:blur(6px)}
+.dark .ha-guide,.dark .ha-guide option{background:#16241e;color:#eefbf6}
+.ha-guide form button{padding:11px 14px;border-radius:14px;background:#87989420;font-weight:600;font-size:13px}
+.ha-guide form button[type=submit]{background:#075e47;color:white}
+.hx .hx-avatar{width:44px;height:44px;flex:0 0 44px;aspect-ratio:1;grid-template:44px/44px}
+.hx .hx-avatar img,.hx-chat img[alt=avatar]{display:block;width:44px!important;height:44px!important;object-fit:cover!important;object-position:center;border-radius:50%}
+.ha-chat-menu{font-size:12px;padding:8px 16px;border-bottom:1px solid #85948844;cursor:pointer;font-weight:600}
+.ha-chat-tools{display:flex;gap:6px;flex-wrap:wrap;padding-top:8px}
+.ha-chat-tools button{border:1px solid #ae624653;color:#bc463b;font-size:12px;font-weight:650;padding:8px;border-radius:11px}
+.dark .ha-chat-tools button{color:#ffb1a1}
+.ha-contact{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#102f29;color:white;padding:12px 18px;font-weight:650;font-size:14px;border-radius:16px}
+.bazaar .ha-contact{flex:1;min-width:0;font-size:12px;padding:6px;border-radius:11px;background:var(--mint);color:var(--green)}
+.ha-contact:hover{background:#076d52;color:white}
+.ha-detail{overflow-wrap:anywhere;box-shadow:0 15px 55px #00311f0c}
+.ha-detail>div:first-child{background:linear-gradient(110deg,#13b07f11,transparent);border-top:4px solid #0b7657}
+.ha-detail .lg\:col-span-5>div:first-child{background:linear-gradient(130deg,#e3f7ed,#fcfdf7);border:1px solid #0a835628;color:#0b593e}
+.dark .ha-detail .lg\:col-span-5>div:first-child{background:#113228;color:#cdf3df}
+.ha-detail .lg\:col-span-5 .flex{flex-wrap:wrap}
+.ha-compose{overflow-wrap:anywhere}
+.ha-compose header{padding:clamp(20px,4vw,40px);border-radius:28px;color:white;background:radial-gradient(ellipse at right top,#28836b,transparent 60%),#09372e}
+.ha-compose header small{letter-spacing:.2em;color:#dcfba9;font-weight:700}
+.ha-compose h1{font-size:clamp(26px,4vw,40px);font-weight:750;letter-spacing:-.04em;margin:6px 0}
+.ha-compose header p{font-size:14px;max-width:60ch;color:#d5eae3}
+.ha-compose section{padding:clamp(16px,2vw,26px);border-radius:23px;border-color:#80968938;box-shadow:0 8px 30px #01281308}
+.ha-compose :is(label,input,select,textarea,.grid>*){min-width:0}
+.ha-compose :is(input:not([type=file]),select,textarea){border:1px solid #7e968b66;font-size:15px;font-weight:450;padding:12px;width:100%;border-radius:13px;grid-column:auto}
+.ha-compose :is(input,select,textarea):focus{outline:3px solid #14957033;border-color:#077554}
+.ha-compose .space-y-8>section{margin-bottom:18px}
+.ha-draft .ha-compose .grid{grid-template-columns:minmax(0,1fr);gap:9px}
+.ha-draft .ha-compose .grid>*{grid-column:auto}
+.ha-draft .ha-compose :is(section,header,.p-6,.p-10){padding:11px;border-radius:14px}
+.ha-draft .ha-compose :is(section,input,textarea,select){color:#132c23;background:#fff}
+.ha-draft .ha-compose :is(h1,h2,h3,.text-4xl){font-size:17px}
+.ha-draft .ha-compose .flex{flex-wrap:wrap}
+.ha-draft .ha-compose button{font-size:13px;padding:10px}
+.ha-draft .ha-compose :is(.mt-8,.mt-6,.mt-5){margin-top:10px}
+.ha-draft .ha-compose header p{display:none}

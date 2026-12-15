@@ -435,9 +435,14 @@ export default function Navbar() {
     };
   }, []);
 
+  useEffect(()=>{
+    const refresh=()=>{if(myId)void loadUnreadCount(myId)}
+    window.addEventListener("ha-inbox",refresh)
+    return ()=>window.removeEventListener("ha-inbox",refresh)
+  },[myId])
   async function loadUnreadCount(uid: string) {
     const { count, error } = await supabase
-      .from("messages")
+      .from("ha_web_messages")
       .select("id", {
         count: "exact",
         head: true,
@@ -992,3 +997,4 @@ export default function Navbar() {
     </>
   );
 }
+
