@@ -54,10 +54,10 @@ const smartTopics: SmartTopic[] = [
     steps: [
       "Profil > Paketlerim alanından paket durumunu kontrol et.",
       "Ödeme yaptıysan ödeme geçmişinde onay durumuna bak.",
-      "Dekont yüklediysen admin onayı birkaç dakika sürebilir.",
-      "Paket aktif değilse ticket oluştur, destek ekibi kontrol etsin.",
+      "Dekontu yüklediğinde ekip havaleyi kontrol eder. Paket, ödeme onayından sonra etkinleşir.",
+      "Paket aktif değilse destek talebi oluştur, destek ekibi kontrol etsin.",
     ],
-    cta: "Premium ticket hazırla",
+    cta: "Premium talebi hazırla",
   },
   {
     id: "kyc",
@@ -66,7 +66,7 @@ const smartTopics: SmartTopic[] = [
     category: "kyc",
     subject: "KYC onayım bekliyor",
     messageTemplate:
-      "Merhaba, KYC/hayat kimlik doğrulama başvurum bekliyor. Belgelerimi ve profilimi kontrol eder misiniz?",
+      "Merhaba, kimlik doğrulama başvurum bekliyor. Belgelerimi ve profilimi kontrol eder misiniz?",
     summary:
       "Kimlik, selfie veya firma bilgileri okunaklı değilse inceleme uzayabilir.",
     steps: [
@@ -75,7 +75,7 @@ const smartTopics: SmartTopic[] = [
       "Firma hesabıysa vergi/hal kayıt bilgilerini doldur.",
       "Red aldıysan açıklamadaki eksikleri tamamlayıp tekrar gönder.",
     ],
-    cta: "KYC ticket hazırla",
+    cta: "KYC talebi hazırla",
   },
   {
     id: "listing",
@@ -93,7 +93,7 @@ const smartTopics: SmartTopic[] = [
       "İlan süresi dolduysa uzatma paketi gerekebilir.",
       "KYC gerekli alanlarda onay yoksa ilan kısıtlanabilir.",
     ],
-    cta: "İlan ticket hazırla",
+    cta: "İlan talebi hazırla",
   },
   {
     id: "messages",
@@ -109,9 +109,9 @@ const smartTopics: SmartTopic[] = [
       "Oturumunun açık olduğundan emin ol.",
       "Profil bilgilerinin tamamlandığını kontrol et.",
       "KYC gerekiyorsa profil sayfasından onay sürecini tamamla.",
-      "Hâlâ açılmıyorsa ticket oluştur.",
+      "Hâlâ açılmıyorsa destek talebi oluştur.",
     ],
-    cta: "Mesaj ticket hazırla",
+    cta: "Mesaj talebi hazırla",
   },
   {
     id: "qr",
@@ -129,7 +129,7 @@ const smartTopics: SmartTopic[] = [
       "QR kodu 2 dakika içinde okut.",
       "Mobilde onay verdikten sonra web sayfasında birkaç saniye bekle.",
     ],
-    cta: "QR ticket hazırla",
+    cta: "QR talebi hazırla",
   },
   {
     id: "payment",
@@ -145,9 +145,9 @@ const smartTopics: SmartTopic[] = [
       "Ödeme geçmişinde sipariş durumunu kontrol et.",
       "Dekontun net yüklendiğinden emin ol.",
       "Banka açıklamasında kullanıcı/firma bilgisinin yazılı olması işleri hızlandırır.",
-      "Onay bekliyorsa ticket oluştur.",
+      "Onay bekliyorsa destek talebi oluştur.",
     ],
-    cta: "Ödeme ticket hazırla",
+    cta: "Ödeme talebi hazırla",
   },
 ];
 
@@ -409,17 +409,15 @@ export default function SupportCenterClient() {
         <div className="relative grid gap-8 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8">
             <div className="inline-flex rounded-full border border-emerald-500/20 bg-emerald-500/10 px-4 py-2 text-xs font-black text-emerald-700 dark:text-emerald-200">
-              <HaWord label={"HALAPP AKILLI DESTEK MERKEZİ"}/>
+              <HaWord label={"HALAPP · DESTEK MERKEZİ"}/>
             </div>
 
             <h1 className="mt-5 text-4xl font-black tracking-tight text-zinc-950 dark:text-white sm:text-6xl">
-              <HaWord label={"Ticket açmadan önce çözümü birlikte bulalım."}/>
+              <HaWord label={"Nasıl yardımcı olabiliriz?"}/>
             </h1>
 
             <p className="mt-4 max-w-3xl text-sm font-semibold leading-relaxed text-zinc-600 dark:text-white/60 sm:text-lg">
-              Premium, KYC, ilan, ödeme, QR giriş ve mesaj sorunları için önce
-              hızlı çözüm önerilerini gösteririz. Çözülmezse ticket oluşturup
-              cevabı canlı takip edebilirsin.
+              Konunu seç, çözüm adımlarını hemen gör. Yardıma hâlâ ihtiyacın varsa talebini aynı konuyla oluştur.
             </p>
           </div>
 
@@ -433,19 +431,6 @@ export default function SupportCenterClient() {
         </div>
       </section>
 
-      {!authed && !loading ? (
-        <section className="mt-8 rounded-[34px] border border-orange-500/20 bg-orange-500/10 p-6">
-          <div className="text-xl font-black text-zinc-950 dark:text-white">
-            <HaWord label={"Destek taleplerini görmek ve yeni talep oluşturmak için giriş yap."}/>
-          </div>
-
-          <Link
-            href={`/auth?next=${encodeURIComponent("/support")}`}
-            className="mt-5 inline-flex rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-black text-black"
-          > <HaWord label={"Giriş Yap"}/> </Link>
-        </section>
-      ) : (
-        <>
           <section className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {smartTopics.map((topic) => {
               const active = topic.id === selectedTopicId;
@@ -486,7 +471,7 @@ export default function SupportCenterClient() {
             })}
           </section>
 
-          <HalAppAcademy />
+
 
           <dialog ref={dialog} aria-labelledby="guide-title" className="ha-guide rounded-[26px] bg-white text-zinc-950 dark:bg-zinc-900 dark:text-white" onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
               <div className="p-6">
@@ -530,17 +515,30 @@ export default function SupportCenterClient() {
 
                 <button
                   type="button"
-                  onClick={() => {dialog.current?.close();applySmartTopic(selectedTopic)}}
+                  onClick={() => {dialog.current?.close();if(authed)applySmartTopic(selectedTopic);else window.location.assign("/auth?next=%2Fsupport")}}
                   className="mt-5 h-13 w-full rounded-2xl bg-emerald-500 px-5 py-3 text-sm font-black text-black shadow-[0_20px_60px_rgba(34,197,94,.22)] transition hover:bg-emerald-400"
                 >
-                  <HaWord label={"Çözülmedi,"}/> <HaWord label={String(selectedTopic.cta)} />
+                  <HaWord label={authed?"Destek talebi hazırla":"Destek talebi için giriş yap"} />
                 </button>
               </div>
             </dialog>
+      {!authed ? (
+        <section className="mt-8 rounded-[34px] border border-orange-500/20 bg-orange-500/10 p-6">
+          <div className="text-xl font-black text-zinc-950 dark:text-white">
+            <HaWord label={"Destek taleplerini görmek ve yeni talep oluşturmak için giriş yap."}/>
+          </div>
+
+          <Link
+            href={`/auth?next=${encodeURIComponent("/support")}`}
+            className="mt-5 inline-flex rounded-2xl bg-emerald-500 px-6 py-3 text-sm font-black text-black"
+          > <HaWord label={"Giriş Yap"}/> </Link>
+        </section>
+      ) : (
+        <>
           <section className="mt-6 mx-auto max-w-3xl">
             <div className="space-y-6">
               <form
-                id="ticket-form"
+                style={{scrollMarginTop:100}} id="ticket-form"
                 onSubmit={createTicket}
                 className="rounded-[34px] border border-black/10 bg-white/80 p-6 shadow-[0_24px_90px_rgba(0,0,0,.06)] dark:border-white/10 dark:bg-white/[0.045]"
               >
@@ -551,7 +549,7 @@ export default function SupportCenterClient() {
                     </h2>
 
                     <p className="mt-1 text-sm font-semibold text-zinc-500">
-                      <HaWord label={"Akıllı öneri çözmediyse ticket oluştur."}/>
+                      <HaWord label={"Sorunu tarif et. Şifre veya doğrulama kodu paylaşma."}/>
                     </p>
                   </div>
 
@@ -623,7 +621,7 @@ export default function SupportCenterClient() {
                   </h2>
 
                   <div className="rounded-full bg-black/5 px-3 py-1 text-xs font-black text-zinc-500 dark:bg-white/10">
-                    {tickets.length} <HaWord label={"ticket"}/>
+                    {tickets.length} <HaWord label={"talep"}/>
                   </div>
                 </div>
 
@@ -637,7 +635,7 @@ export default function SupportCenterClient() {
                       <div className="text-4xl">🎫</div>
 
                       <div className="mt-3 font-black text-zinc-950 dark:text-white">
-                        <HaWord label={"Henüz ticket yok"}/>
+                        <HaWord label={"Henüz destek talebin yok"}/>
                       </div>
 
                       <div className="mt-1 text-sm text-zinc-500">
@@ -697,6 +695,7 @@ export default function SupportCenterClient() {
           </section>
         </>
       )}
+      <HalAppAcademy />
     </main>
   );
 }
@@ -716,7 +715,7 @@ function HalAppAcademy() {
 
           <p className="mt-2 max-w-2xl text-sm font-semibold leading-relaxed text-zinc-500 dark:text-white/55">
             Satıcılar, alıcılar ve firma hesapları için kısa eğitim rehberleri.
-            Ticket açmadan önce bu eğitimlerden hızlıca çözüm bulabilirsin.
+            Talep açmadan önce bu eğitimlerden hızlıca çözüm bulabilirsin.
           </p>
         </div>
 

@@ -720,11 +720,11 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
   );
 
   const sellerName = useMemo(() => {
-    const sid = String(row?.seller_id ?? "");
+    
 
     return (
       seller?.full_name?.trim() ||
-      (sid ? `Kullanıcı • ${sid.slice(0, 6)}…` : "Kullanıcı")
+      "Kullanıcı"
     );
   }, [seller, row?.seller_id]);
 
@@ -1017,7 +1017,7 @@ export default function PazarDetailClient({ id, preview }: { id: string; preview
 
                   <div className="mt-2 flex items-end gap-2">
                     <div className="text-3xl font-black tracking-tight text-zinc-900 dark:text-zinc-100">
-                      {priceView.main}
+                      {priceView.main==="—"?"Fiyat sor":priceView.main+" ₺"}
                     </div>
 
                     {priceView.sub ? (

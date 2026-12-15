@@ -737,7 +737,7 @@ export default function PazarClient({
           <input
             type="search"
             value={q}
-            placeholder={tr("Ürün, il veya ilçe ara")}
+            placeholder={tr("Ürün, il veya ilçe ara")+" · HA-…"}
             aria-label={tr("İlanlarda ara")}
             onChange={(e) => setQ(e.target.value)}
             maxLength={100}
