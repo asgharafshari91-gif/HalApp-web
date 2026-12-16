@@ -26,7 +26,7 @@ export default function About(){
  <p className="max-w-lg text-lg leading-relaxed text-emerald-50">{t[1]}</p>
  <Link href="/pazar" className="mt-8 inline-flex items-center gap-3 rounded-full bg-[#daf3aa] px-6 py-3 font-bold text-emerald-950">{t[10]} <ArrowUpRight size={19}/></Link>
  </header>
- <section className="my-10 grid items-start gap-7 px-2 md:grid-cols-[220px_1fr]">
+ <section id="asghar-afshari" className="my-10 grid items-start gap-7 px-2 md:grid-cols-[220px_1fr]">
  <figure className="flex items-center gap-4 md:block"><img src="/halapp-kurucu.webp" width="144" height="180" alt="Asghar Afshari" className="w-24 shrink-0 rounded-2xl border border-amber-500/40 shadow-md md:w-36"/><figcaption className="mt-3"><strong className="text-lg">Asghar Afshari</strong><p className="text-sm opacity-75">{story[0]}</p></figcaption></figure>
  <div className="space-y-4 leading-7"><h2 className="text-3xl font-bold tracking-tight">{story[1]}</h2><p>{story[2]}</p><p>{story[3]}</p><p className="border-s-2 border-amber-500 ps-4 font-semibold">{t[3].split('. Our')[0].split('. Soğuk')[0].split('. Опыт')[0].split('. من خبرتنا')[0]}.</p></div></section>
  <section className="grid gap-4 md:grid-cols-3">{[Sprout,BarChart3,MessagesSquare].map((Icon,i)=><div key={i} className="rounded-3xl border border-emerald-700/20 bg-emerald-500/5 p-6"><Icon className="text-emerald-600"/><h2 className="mb-2 mt-5 text-xl font-bold">{t[4+i*2]}</h2><p>{t[5+i*2]}</p></div>)}</section>

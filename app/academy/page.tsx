@@ -83,7 +83,7 @@ const academyItems: AcademyItem[] = [
 
 export const metadata = {
   alternates: { canonical: "/academy" },
-  title: "HalApp Akademi | Dijital Hal Kullanım Rehberi",
+  title: "Akademi · Dijital Hal Kullanım Rehberi",
   description:
     "HalApp Akademi ile ilan oluşturma, KYC, premium, vitrin, alıcı talebi, market intelligence ve güvenli ticaret adımlarını öğrenin.",
 };

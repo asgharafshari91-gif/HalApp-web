@@ -1,3 +1,4 @@
+import { listingPath } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
@@ -8,7 +9,7 @@ const SITE_URL = "https://halapp.app";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/meyve-sebze-ilanlari" },
-  title: "Meyve Sebze İlanları | Toptan Meyve Sebze Pazarı | HalApp",
+  title: "Meyve Sebze İlanları ve Toptan Pazar",
   description:
     "Türkiye'nin dijital toptancı hali. Güncel meyve sebze ilanları, üreticiler, tüccarlar ve ihracatçılar HalApp'te.",
 };
@@ -17,9 +18,12 @@ async function getListings() {
   const { data } = await supabase
     .from("listings")
     .select(
-      "id,title,product_name,city,district,price,price_per_unit,unit,media_urls,published_at"
+      "id,public_no,title,product_name,city,district,price,price_per_unit,unit,media_urls,published_at"
     )
     .eq("is_active", true)
+    .eq("status", "active")
+    .is("archived_at", null)
+    .or("expires_at.is.null,expires_at.gte."+new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}))
     .is("deleted_at", null)
     .order("published_at", { ascending: false })
     .limit(100);
@@ -82,7 +86,7 @@ export default async function MeyveSebzePage() {
           {listings.map((item: any) => (
             <Link
               key={item.id}
-              href={`/pazar/${item.id}`}
+              href={listingPath(item)}
               className="overflow-hidden rounded-[30px] border bg-white shadow-sm hover:shadow-lg"
             >
               <div className="h-52 bg-zinc-100">

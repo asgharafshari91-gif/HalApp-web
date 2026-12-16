@@ -1,3 +1,6 @@
+import { listingPath } from "@/lib/seo";
+import { cache } from "react";
+import { notFound } from "next/navigation";
 import { marketProduct } from "@/lib/public-market-links";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,6 +12,7 @@ const SITE_URL = "https://halapp.app";
 
 type Listing = {
   id: string;
+  public_no: string | null;
   title: string | null;
   description: string | null;
   product_name: string | null;
@@ -124,18 +128,9 @@ const CITY_NAMES: Record<string, string> = {
 };
 
 function titleCaseSlug(slug?: string | null) {
-  const safeSlug = String(slug || "").trim();
-
-  if (!safeSlug) return "Türkiye";
-
-  return (
-    CITY_NAMES[safeSlug] ||
-    safeSlug
-      .split("-")
-      .filter(Boolean)
-      .map((x) => x.charAt(0).toLocaleUpperCase("tr-TR") + x.slice(1))
-      .join(" ")
-  );
+  const key = String(slug || "").trim();
+  if (!Object.hasOwn(CITY_NAMES, key)) notFound();
+  return CITY_NAMES[key];
 }
 
 function fmtNum(value: unknown) {
@@ -160,12 +155,13 @@ function priceText(item: Listing) {
 
 function productSlug(name: string) {return marketProduct(name)}
 
-async function getCityListings(cityName: string) {
+const getCityListings = cache(async function getCityListings(cityName: string) {
   const { data, error } = await supabase
     .from("listings")
     .select(
       [
         "id",
+        "public_no",
         "title",
         "description",
         "product_name",
@@ -192,7 +188,8 @@ async function getCityListings(cityName: string) {
     )
     .eq("is_active", true)
     .eq("status", "active")
-    .or("expires_at.is.null,expires_at.gt."+new Date().toISOString())
+    .or("expires_at.is.null,expires_at.gte."+new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}))
+    .is("archived_at", null)
     .is("deleted_at", null)
     .ilike("city", `%${cityName}%`)
     .order("is_featured", { ascending: false })
@@ -202,11 +199,11 @@ async function getCityListings(cityName: string) {
 
   if (error) {
     console.error("city listings error:", error.message);
-    return [];
+    throw new Error("İlan verileri alınamadı");
   }
 
   return Array.isArray(data) ? (data as unknown as Listing[]) : [];
-}
+});
 
 export async function generateMetadata({
   params,
@@ -215,12 +212,15 @@ export async function generateMetadata({
   const citySlug = resolvedParams?.city || "";
   const cityName = titleCaseSlug(citySlug);
 
+  const listings = await getCityListings(cityName);
+
   const title = `${cityName} Hal İlanları | ${cityName} Meyve Sebze Pazarı`;
   const description = `${cityName} hal ilanları, toptan meyve sebze ürünleri, üretici ve tüccar ilanları HalApp dijital toptancı halinde.`;
 
   return {
     title,
     description,
+    robots: { index: listings.length > 0, follow: true },
     alternates: {
       canonical: `${SITE_URL}/sehir/${citySlug}`,
     },
@@ -229,6 +229,7 @@ export async function generateMetadata({
       description,
       url: `${SITE_URL}/sehir/${citySlug}`,
       siteName: "HalApp",
+      images: ["/og-image.png"],
       locale: "tr_TR",
       type: "website",
     },
@@ -370,7 +371,7 @@ function ListingCard({ item }: { item: Listing }) {
 
   return (
     <Link
-  href={`/pazar/${item.id}`}
+  href={listingPath(item)}
 >
       <div className="h-52 overflow-hidden bg-zinc-100 dark:bg-zinc-900">
         {img ? (

@@ -1,3 +1,6 @@
+import { listingPath } from "@/lib/seo";
+import { cache } from "react";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
@@ -8,6 +11,7 @@ const SITE_URL = "https://halapp.app";
 
 type Listing = {
   id: string;
+  public_no: string | null;
   title: string | null;
   description: string | null;
   product_name: string | null;
@@ -254,42 +258,15 @@ const CITY_NAMES: Record<string, string> = {
   duzce: "Düzce",
 };
 function productFromSlug(slug?: string | null): ProductInfo {
-  const safeSlug = String(slug || "").trim();
-
-  if (!safeSlug) {
-    return {
-      name: "Ürün",
-      emoji: "🧺",
-      type: "Ürün",
-    };
-  }
-
-  return (
-    PRODUCT_MAP[safeSlug] ?? {
-      name: safeSlug
-        .split("-")
-        .filter(Boolean)
-        .map((x) => x.charAt(0).toLocaleUpperCase("tr-TR") + x.slice(1))
-        .join(" "),
-      emoji: "🧺",
-      type: "Ürün",
-    }
-  );
+  const key = String(slug || "").trim();
+  if (!Object.hasOwn(PRODUCT_MAP, key)) notFound();
+  return PRODUCT_MAP[key];
 }
 
 function cityFromSlug(slug?: string | null) {
-  const safeSlug = String(slug || "").trim();
-
-  if (!safeSlug) return "Türkiye";
-
-  return (
-    CITY_NAMES[safeSlug] ||
-    safeSlug
-      .split("-")
-      .filter(Boolean)
-      .map((x) => x.charAt(0).toLocaleUpperCase("tr-TR") + x.slice(1))
-      .join(" ")
-  );
+  const key = String(slug || "").trim();
+  if (!Object.hasOwn(CITY_NAMES, key)) notFound();
+  return CITY_NAMES[key];
 }
 
 function fmtNum(value: unknown) {
@@ -332,12 +309,13 @@ function locationText(item: Listing) {
     .join(" / ");
 }
 
-async function getProductCityListings(productName: string, cityName: string) {
+const getProductCityListings = cache(async function getProductCityListings(productName: string, cityName: string) {
   const { data, error } = await supabase
     .from("listings")
     .select(
       [
         "id",
+        "public_no",
         "title",
         "description",
         "product_name",
@@ -365,7 +343,8 @@ async function getProductCityListings(productName: string, cityName: string) {
     )
     .eq("is_active", true)
     .eq("status", "active")
-    .or("expires_at.is.null,expires_at.gt."+new Date().toISOString())
+    .or("expires_at.is.null,expires_at.gte."+new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}))
+    .is("archived_at", null)
     .is("deleted_at", null)
     .or(
       `product_name.ilike.%${productName}%,product_type.ilike.%${productName}%,title.ilike.%${productName}%`
@@ -378,11 +357,11 @@ async function getProductCityListings(productName: string, cityName: string) {
 
   if (error) {
     console.error("product city listings error:", error.message);
-    return [];
+    throw new Error("İlan verileri alınamadı");
   }
 
   return Array.isArray(data) ? (data as unknown as Listing[]) : [];
-}
+});
 
 export async function generateMetadata({
   params,
@@ -393,12 +372,15 @@ export async function generateMetadata({
   const product = productFromSlug(slug);
   const cityName = cityFromSlug(citySlug);
 
+  const listings = await getProductCityListings(product.name, cityName);
+
   const title = `${cityName} Toptan ${product.name} İlanları`;
   const description = `${cityName} ${product.name} ilanları, toptan ${product.name} alım-satım, üretici ve tüccar ürünleri. ${cityName} ${product.name} fiyatları ve pazar hareketleri HalApp'ta.`;
 
   return {
     title,
     description,
+    robots: { index: listings.length > 0, follow: true },
     alternates: {
       canonical: `${SITE_URL}/urun/${slug}/${citySlug}`,
     },
@@ -407,11 +389,13 @@ export async function generateMetadata({
       description,
       url: `${SITE_URL}/urun/${slug}/${citySlug}`,
       siteName: "HalApp",
+      images: ["/og-image.png"],
       locale: "tr_TR",
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
+      images: ["/og-image.png"],
       title,
       description,
     },
@@ -458,7 +442,7 @@ export default async function ProductCitySeoPage({ params }: PageProps) {
       "@type":"ItemList",
       itemListElement: listings.slice(0,12).map((item,i)=>({
         "@type":"ListItem", position:i+1, name:item.title || item.product_name,
-        url: SITE_URL+"/pazar/"+item.id,
+        url: SITE_URL+listingPath(item),
       })),
     },
   };
@@ -724,7 +708,7 @@ function ListingCard({
 
   return (
     <Link
-      href={`/pazar/${item.id}`}
+      href={listingPath(item)}
       className="group overflow-hidden rounded-[32px] border border-zinc-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-zinc-950"
     >
       <div className="h-52 overflow-hidden bg-zinc-100 dark:bg-zinc-900">

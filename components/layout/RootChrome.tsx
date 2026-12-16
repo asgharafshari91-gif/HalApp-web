@@ -3,6 +3,7 @@ import {HaWord} from "@/components/HaLocale";
 
 
 import { usePathname } from "next/navigation";
+import Link from "next/link";
 import { PLAY_STORE } from "@/lib/play-store";
 import Navbar from "@/components/layout/Navbar";
 import CookieConsent from "@/components/CookieConsent";
@@ -36,17 +37,26 @@ export default function RootChrome({ children }: { children: React.ReactNode }) 
             </div>
           </div>
 
+          <nav aria-label="HalApp keşif bağlantıları" className="mt-4 flex flex-wrap gap-x-5 gap-y-3 border-t border-emerald-700/10 pt-4 text-xs font-semibold dark:border-white/10">
+            <Link prefetch={false} href="/pazar"><HaWord label="Pazar"/></Link>
+            <Link prefetch={false} href="/map"><HaWord label="Harita"/></Link>
+            <Link prefetch={false} href="/hal-fiyatlari"><HaWord label="Hal Fiyatları"/></Link>
+            <Link prefetch={false} href="/signals"><HaWord label="Piyasa Zekası"/></Link>
+            <Link prefetch={false} href="/features"><HaWord label="Özellikler"/></Link>
+            <Link prefetch={false} href="/academy"><HaWord label="Akademi"/></Link>
+            <Link prefetch={false} href="/blog">Blog</Link>
+          </nav>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
             <a href={PLAY_STORE} className="font-bold text-emerald-800 dark:text-emerald-300"><HaWord label={"Android uygulamasını indir"}/></a>
-            <a href="/hakkimizda" className="font-bold"><HaWord label="Hakkımızda"/></a>
-            <a href="/support" className="font-bold"><HaWord label={"Destek"}/></a>
+            <Link prefetch={false} href="/hakkimizda" className="font-bold"><HaWord label="Hakkımızda"/></Link>
+            <Link prefetch={false} href="/support" className="font-bold"><HaWord label={"Destek"}/></Link>
             <button onClick={() => window.dispatchEvent(new Event("halapp-open-cookie-consent"))} className="font-bold"><HaWord label={"Çerez tercihleri"}/></button>
-            <a href="/privacy" className="font-extrabold text-black/70 hover:text-black dark:text-white/70 dark:hover:text-white">
+            <Link prefetch={false} href="/privacy" className="font-extrabold text-black/70 hover:text-black dark:text-white/70 dark:hover:text-white">
               KVKK & Çerez Politikası
-            </a>
-            <a href="/terms" className="font-extrabold text-black/70 hover:text-black dark:text-white/70 dark:hover:text-white">
+            </Link>
+            <Link prefetch={false} href="/terms" className="font-extrabold text-black/70 hover:text-black dark:text-white/70 dark:hover:text-white">
               <HaWord label={"Kullanım Koşulları"}/>
-            </a>
+            </Link>
           </div>
         </div>
       </footer>

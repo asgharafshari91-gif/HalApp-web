@@ -1,4 +1,5 @@
 import { HaLocale } from "@/components/HaLocale";
+import { organizationJsonLd, websiteJsonLd, serializeJsonLd } from "@/lib/seo";
 // app/layout.tsx
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
@@ -209,31 +210,6 @@ export default function RootLayout({
 })();
 `;
 
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    name: "HalApp",
-    url: SITE_URL,
-
-    description:
-      "Türkiye'nin dijital toptancı hali. Meyve, sebze ve tarım ürünleri için ilan, alım-satım ve pazar istihbaratı platformu.",
-
-    potentialAction: {
-      "@type": "SearchAction",
-      target: `${SITE_URL}/pazar?q={search_term_string}`,
-      "query-input": "required name=search_term_string",
-    },
-  };
-
-  const organizationLd = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    name: "HalApp",
-    url: SITE_URL,
-    logo: `${SITE_URL}/halapp-logo.png`,
-    sameAs: [SITE_URL],
-  };
-
   return (
     <html lang="tr" suppressHydrationWarning>
       <head>
@@ -264,14 +240,14 @@ export default function RootLayout({
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(jsonLd),
+            __html: serializeJsonLd(websiteJsonLd),
           }}
         />
 
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify(organizationLd),
+            __html: serializeJsonLd(organizationJsonLd),
           }}
         />
       </head>

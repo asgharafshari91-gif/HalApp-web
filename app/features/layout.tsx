@@ -1,5 +1,5 @@
 export const metadata = {
-  "title": "HalApp Özellikleri",
+  "title": "Özellikler ve Ticaret Araçları",
   "description": "Toptan pazar, harita, mesajlaşma ve piyasa analizi araçlarını keşfedin.",
   "alternates": {
     "canonical": "/features"

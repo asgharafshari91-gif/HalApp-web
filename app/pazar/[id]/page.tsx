@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import PazarDetailClient from "./ui/pazar-detail-client";
-import { notFound,redirect } from "next/navigation";
+import { notFound,permanentRedirect } from "next/navigation";
 export const dynamic = "force-dynamic";
 type Props={params:Promise<{id:string}>};
 const previewFor=cache(async(id:string)=>{
@@ -10,7 +10,8 @@ const previewFor=cache(async(id:string)=>{
     .eq(id.startsWith("HA-")?"public_no":"id",id).maybeSingle();
   if(error)throw new Error("İlan bilgileri alınamadı");
   if(!data)notFound();
-  if(data.public_no!==id)redirect("/pazar/"+data.public_no);
+  if(!data.public_no)notFound();
+  if(data.public_no!==id)permanentRedirect("/pazar/"+data.public_no);
   const place=[data.district,data.city].filter(Boolean).join(", ");
   const title=[data.title||data.product_name||"Toptan ilan",place].filter(Boolean).join(" · ").slice(0,100);
   const description=[title,data.description||"İlanın miktar ve fiyat bilgilerini inceleyin, ilan sahibiyle görüşün."].join(" — ").replace(/\s+/g," ").slice(0,160);

@@ -2,6 +2,10 @@
 import {createContext,useContext,useEffect,useState,type ReactNode} from "react"
 import base from "./haWords.json"
 const dictionary:Record<string,string>={...base,
+"Piyasa Zekâsı ve Belediye Hal Fiyatları":"Market Intelligence and Municipal Wholesale Prices|ذكاء السوق وأسعار الجملة البلدية|Аналитика рынка и муниципальные оптовые цены",
+"Ürün ve şehir bazında ilan eğilimlerini, mevcut belediye hal bültenlerini ve toptan fiyatları inceleyin. Karşılaştırma yaparken ürün çeşidini, ölçü birimini ve verinin tarihini dikkate alın; ilan fiyatları gerçekleşen satış fiyatı değildir.":"Explore listing trends, available municipal bulletins and wholesale prices by product and city. Compare the variety, unit and date; asking prices are not completed sale prices.|اطّلع على اتجاهات الإعلانات والنشرات البلدية المتاحة وأسعار الجملة حسب المنتج والمدينة. راعِ الصنف والوحدة والتاريخ عند المقارنة؛ أسعار الإعلانات ليست أسعار صفقات مكتملة.|Изучайте объявления, доступные муниципальные бюллетени и оптовые цены по товарам и городам. Учитывайте сорт, единицу и дату: цены в объявлениях отличаются от цен заключённых сделок.",
+"Hal Fiyatları":"Wholesale prices|أسعار الجملة|Оптовые цены",
+"Akademi":"Guides|الأدلة|Руководства",
 "ÖZEL LİSTEN":"YOUR SHORTLIST|قائمتك الخاصة|ВАША ПОДБОРКА",
 "Yayında değil":"Not live|غير منشور|Не опубликовано",
 "Tüm şehirler":"All cities|كل المدن|Все города",

@@ -1,4 +1,11 @@
 import TurkeyHeatMap from "@/components/map/TurkeyHeatMap";
+import { pageMetadata } from "@/lib/seo";
+
+export const metadata = pageMetadata(
+  "Türkiye İlan Haritası ve Bölgesel Pazar",
+  "Türkiye haritasında şehir bazlı meyve, sebze ve tarım ilanlarını keşfedin. Bölgesel ilan yoğunluğunu inceleyin ve toptan pazara ulaşın.",
+  "/map",
+);
 
 export default function MapPage() {
   return (
@@ -14,7 +21,8 @@ export default function MapPage() {
           </h1>
 
           <p className="mt-5 max-w-3xl text-lg leading-8 text-zinc-600 dark:text-zinc-300">
-            Şehir bazlı ilan yoğunluğu, pazar hareketi ve canlı ticaret sinyallerini takip edin.
+            Şehir bazlı ilan yoğunluğu, pazar hareketi ve canlı ticaret
+            sinyallerini takip edin.
           </p>
         </div>
 

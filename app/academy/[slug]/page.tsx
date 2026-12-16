@@ -234,7 +234,7 @@ export async function generateMetadata({
 
   return {
     alternates: { canonical: `/academy/${encodeURIComponent(slug)}` },
-    title: item ? `${item.title} | HalApp Akademi` : "HalApp Akademi",
+    title: item ? `${item.title} · Akademi` : "HalApp Akademi",
     description: item?.subtitle ?? "HalApp Akademi kullanım rehberleri.",
   };
 }

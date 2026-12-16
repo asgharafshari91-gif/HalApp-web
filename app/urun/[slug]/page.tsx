@@ -1,3 +1,6 @@
+import { listingPath } from "@/lib/seo";
+import { cache } from "react";
+import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
@@ -6,6 +9,7 @@ export const dynamic = "force-dynamic";
 
 type Listing = {
   id: string;
+  public_no: string | null;
   title: string | null;
   description: string | null;
   product_name: string | null;
@@ -171,21 +175,9 @@ const PRODUCT_MAP: Record<string, ProductInfo> = {
 };
 
 function productFromSlug(slug?: string | null): ProductInfo {
-  const safeSlug = String(slug || "").trim();
-
-  if (!safeSlug) return { name: "Ürün", emoji: "🧺", type: "Ürün" };
-
-  return (
-    PRODUCT_MAP[safeSlug] ?? {
-      name: safeSlug
-        .split("-")
-        .filter(Boolean)
-        .map((x) => x.charAt(0).toLocaleUpperCase("tr-TR") + x.slice(1))
-        .join(" "),
-      emoji: "🧺",
-      type: "Ürün",
-    }
-  );
+  const key = String(slug || "").trim();
+  if (!Object.hasOwn(PRODUCT_MAP, key)) notFound();
+  return PRODUCT_MAP[key];
 }
 
 function citySlug(city: string) {
@@ -232,12 +224,13 @@ function avgPrice(listings: Listing[]) {
   const total = prices.reduce((a, b) => a + b, 0);
   return `₺${fmtNum(Math.round(total / prices.length))}`;
 }
-async function getListings(productName: string) {
+const getListings = cache(async function getListings(productName: string) {
   const { data, error } = await supabase
     .from("listings")
     .select(
       [
         "id",
+        "public_no",
         "title",
         "description",
         "product_name",
@@ -268,7 +261,8 @@ async function getListings(productName: string) {
     )
     .eq("is_active", true)
     .eq("status", "active")
-    .or("expires_at.is.null,expires_at.gt."+new Date().toISOString())
+    .or("expires_at.is.null,expires_at.gte."+new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}))
+    .is("archived_at", null)
     .is("deleted_at", null)
     .or(`product_name.ilike.%${productName}%,product_type.ilike.%${productName}%,title.ilike.%${productName}%`)
     .order("is_featured", { ascending: false })
@@ -278,11 +272,11 @@ async function getListings(productName: string) {
 
   if (error) {
     console.error("urun listings error:", error.message);
-    return [];
+    throw new Error("İlan verileri alınamadı");
   }
 
   return Array.isArray(data) ? (data as unknown as Listing[]) : [];
-}
+});
 
 export async function generateMetadata({
   params,
@@ -291,12 +285,15 @@ export async function generateMetadata({
   const slug = resolvedParams?.slug || "";
   const product = productFromSlug(slug);
 
+  const listings = await getListings(product.name);
+
   const title = `Toptan ${product.name} İlanları ve Fiyatları`;
   const description = `${product.name} için güncel toptan ilanları, üretici, tüccar, hal ve ihracat ürünleri. ${product.name} fiyatları ve şehir bazlı pazar hareketleri HalApp'ta.`;
 
   return {
     title,
     description,
+    robots: { index: listings.length > 0, follow: true },
     alternates: {
       canonical: `${SITE_URL}/urun/${slug}`,
     },
@@ -305,11 +302,13 @@ export async function generateMetadata({
       description,
       url: `${SITE_URL}/urun/${slug}`,
       siteName: "HalApp",
+      images: ["/og-image.png"],
       locale: "tr_TR",
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
+      images: ["/og-image.png"],
       title,
       description,
     },
@@ -353,7 +352,7 @@ export default async function ProductSeoPage({ params }: PageProps) {
       "@type":"ItemList",
       itemListElement: listings.slice(0,12).map((item,i)=>({
         "@type":"ListItem", position:i+1, name:item.title || item.product_name,
-        url: SITE_URL+"/pazar/"+item.id,
+        url: SITE_URL+listingPath(item),
       })),
     },
   };
@@ -606,7 +605,7 @@ function ListingCard({
 
   return (
     <Link
-      href={`/pazar/${item.id}`}
+      href={listingPath(item)}
       className="group overflow-hidden rounded-[32px] border border-zinc-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-zinc-950"
     >
       <div className="h-52 overflow-hidden bg-zinc-100 dark:bg-zinc-900">

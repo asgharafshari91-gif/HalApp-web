@@ -1,5 +1,13 @@
 import { Suspense } from "react";
 import WebClient from "./ui/web-client";
+import { pageMetadata } from "@/lib/seo";
+
+// This legacy entry page describes the same web platform as the main landing page.
+export const metadata = pageMetadata(
+  "HalApp Web · Dijital Toptancı Hali",
+  "HalApp web üzerinden meyve, sebze ve tarım ilanlarını takip edin; üreticiler ve alıcılarla doğrudan iletişim kurun.",
+  "/",
+);
 
 export const dynamic = "force-dynamic";
 

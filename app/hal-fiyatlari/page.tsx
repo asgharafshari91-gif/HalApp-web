@@ -1,3 +1,4 @@
+import { listingPath } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 const SITE_URL = "https://halapp.app";
 
 export const metadata: Metadata = {
-  title: "Türkiye Güncel Hal Fiyatları | Meyve Sebze Fiyatları | HalApp",
+  title: "Güncel Hal Fiyatları ve Toptan Meyve Sebze Fiyatları",
   description:
     "Türkiye güncel hal fiyatları, toptan meyve sebze fiyatları ve şehir bazlı pazar ilanları HalApp dijital toptancı halinde.",
   alternates: { canonical: `${SITE_URL}/hal-fiyatlari` },
@@ -23,6 +24,7 @@ export const metadata: Metadata = {
 
 type Listing = {
   id: string;
+  public_no: string | null;
   title: string | null;
   product_name: string | null;
   city: string | null;
@@ -73,9 +75,12 @@ async function getListings() {
   const { data, error } = await supabase
     .from("listings")
     .select(
-      "id,title,product_name,city,district,price,price_per_unit,min_price,max_price,unit,quantity,media_urls,is_boosted,is_featured,vitrin_until,boost_until,verified_seller,cold_chain,transport_included,packaging_type,published_at"
+      "id,public_no,title,product_name,city,district,price,price_per_unit,min_price,max_price,unit,quantity,media_urls,is_boosted,is_featured,vitrin_until,boost_until,verified_seller,cold_chain,transport_included,packaging_type,published_at"
     )
     .eq("is_active", true)
+    .eq("status", "active")
+    .is("archived_at", null)
+    .or("expires_at.is.null,expires_at.gte."+new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}))
     .is("deleted_at", null)
     .order("published_at", { ascending: false })
     .limit(80);
@@ -109,7 +114,7 @@ export default async function HalFiyatlariPage() {
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-white via-emerald-50/30 to-white px-4 py-8 text-zinc-950 dark:from-black dark:via-emerald-950/10 dark:to-black dark:text-white">
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }} />
 
       <section className="mx-auto max-w-7xl">
         <div className="relative overflow-hidden rounded-[42px] border border-emerald-500/20 bg-white/85 p-8 shadow-[0_30px_120px_rgba(0,0,0,.08)] dark:bg-zinc-950/80">
@@ -190,7 +195,7 @@ function ListingCard({ item }: { item: Listing }) {
   const loc = [item.city, item.district].filter(Boolean).join(" / ");
 
   return (
-    <Link href={`/pazar/${item.id}`} className="group overflow-hidden rounded-[32px] border border-zinc-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-zinc-950">
+    <Link href={listingPath(item)} className="group overflow-hidden rounded-[32px] border border-zinc-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-zinc-950">
       <div className="h-48 overflow-hidden bg-zinc-100 dark:bg-zinc-900">
         {img ? <img src={img} alt={item.title || "Hal fiyatı"} className="h-full w-full object-cover transition duration-500 group-hover:scale-105" /> : <div className="flex h-full items-center justify-center text-6xl">📊</div>}
       </div>

@@ -1,5 +1,5 @@
 export const metadata = {
-  "title": "Toptan Meyve Sebze Pazarı ve Hal Fiyatları",
+  "title": { absolute: "HalApp | Toptan Meyve Sebze Pazarı ve Hal Fiyatları" },
   "description": "HalApp’ta üretici ve tüccarların meyve sebze ilanlarına ulaşın. Şehre göre toptan fiyatları karşılaştırın, alıcı ve satıcılarla doğrudan görüşün.",
   "alternates": {
     "canonical": "/"

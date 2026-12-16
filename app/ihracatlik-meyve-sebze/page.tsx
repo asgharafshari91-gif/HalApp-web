@@ -1,3 +1,4 @@
+import { listingPath } from "@/lib/seo";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { supabase } from "@/lib/supabaseClient";
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 const SITE_URL = "https://halapp.app";
 
 export const metadata: Metadata = {
-  title: "İhracatlık Meyve Sebze İlanları | HalApp",
+  title: "İhracatlık Meyve Sebze İlanları",
   description:
     "İhracata uygun meyve ve sebze ilanları. Soğuk zincir, paketleme, ihracat kalitesi ve toptan ürün fırsatlarını HalApp üzerinden keşfedin.",
   alternates: {
@@ -26,6 +27,7 @@ export const metadata: Metadata = {
 
 type Listing = {
   id: string;
+  public_no: string | null;
   title: string | null;
   product_name: string | null;
   city: string | null;
@@ -65,9 +67,13 @@ async function getListings() {
   const { data, error } = await supabase
     .from("listings")
     .select(
-      "id,title,product_name,city,district,price,price_per_unit,unit,media_urls,cold_chain,packaging_type,published_at"
+      "id,public_no,title,product_name,city,district,price,price_per_unit,unit,media_urls,cold_chain,packaging_type,published_at"
     )
     .eq("is_active", true)
+    .eq("status", "active")
+    .eq("post_type", "product")
+    .is("archived_at", null)
+    .or("expires_at.is.null,expires_at.gte."+new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Istanbul"}))
     .is("deleted_at", null)
     .order("published_at", { ascending: false })
     .limit(100);
@@ -111,25 +117,21 @@ export default async function IhracatlikPage() {
     description:
       "İhracata uygun meyve sebze ilanları, soğuk zincirli ürünler ve paketlemeye hazır partiler.",
     url: `${SITE_URL}/ihracatlik-meyve-sebze`,
-    mainEntity: listings.slice(0, 12).map((item) => ({
-      "@type": "Product",
-      name: item.title || item.product_name || "İhracatlık Ürün",
-      image: item.media_urls?.[0] || undefined,
-      offers: {
-        "@type": "Offer",
-        priceCurrency: "TRY",
-        price: item.price_per_unit || item.price || undefined,
-        availability: "https://schema.org/InStock",
-        url: `${SITE_URL}/pazar/${item.id}`,
-      },
-    })),
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: listings.slice(0, 12).map((item, index) => ({
+        "@type": "ListItem", position: index + 1,
+        name: item.title || item.product_name || "İhracatlık Ürün",
+        url: `${SITE_URL}${listingPath(item)}`,
+      })),
+    },
   };
 
   return (
     <main className="min-h-screen bg-gradient-to-b from-white via-blue-50/30 to-white px-4 py-8 text-zinc-950 dark:from-black dark:via-blue-950/10 dark:to-black dark:text-white">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
 
       <section className="mx-auto max-w-7xl">
@@ -268,7 +270,7 @@ function ListingCard({ item }: { item: Listing }) {
 
   return (
     <Link
-      href={`/pazar/${item.id}`}
+      href={listingPath(item)}
       className="group overflow-hidden rounded-[32px] border border-zinc-200 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-xl dark:border-white/10 dark:bg-zinc-950"
     >
       <div className="h-52 overflow-hidden bg-zinc-100 dark:bg-zinc-900">
