@@ -4,15 +4,12 @@ import Image from "next/image";
 import QRCode from "qrcode";
 import {
   Suspense,
-  useCallback,
   useEffect,
   useMemo,
-  useRef,
   useState,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
-import { supabase } from "@/lib/supabaseClient";
 
 type QrStatus =
   | "loading"
@@ -31,245 +28,64 @@ function safeNext(raw: string | null) {
   if (!v) return "/";
   if (v.startsWith("http://") || v.startsWith("https://")) return "/";
   if (v.startsWith("//")) return "/";
-  if (!v.startsWith("/")) return "/";
+  if (!v.startsWith("/") || v.includes("\\") || /[\x00-\x1f]/.test(v)) return "/";
   return v;
-}
-
-function makeToken() {
-  const arr = new Uint8Array(32);
-
-  if (typeof window !== "undefined" && window.crypto) {
-    window.crypto.getRandomValues(arr);
-  } else {
-    for (let i = 0; i < arr.length; i++) {
-      arr[i] = Math.floor(Math.random() * 256);
-    }
-  }
-
-  return Array.from(arr)
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
 }
 
 function QrLoginContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-
   const next = useMemo(() => safeNext(searchParams.get("next")), [searchParams]);
-
-  const [token, setToken] = useState("");
   const [qrUrl, setQrUrl] = useState("");
+  const [code, setCode] = useState("");
   const [status, setStatus] = useState<QrStatus>("loading");
   const [secondsLeft, setSecondsLeft] = useState(120);
   const [message, setMessage] = useState("QR oturumu hazırlanıyor...");
-
-  const consumedRef = useRef(false);
-
-  const qrPayload = useMemo(() => {
-    if (!token) return "";
-    return `halapp://web-login?token=${token}`;
-  }, [token]);
-
-  const completeQrLogin = useCallback(
-    async (silent = false) => {
-      if (!token) return false;
-      if (consumedRef.current) return false;
-
-      consumedRef.current = true;
-
-      try {
-        if (!silent) {
-          setStatus("approved");
-          setMessage("Mobil onay alındı. Web oturumu hazırlanıyor...");
-        }
-
-        const res = await fetch("/api/auth/qr-complete", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
-        });
-
-        const j = await res.json().catch(() => ({}));
-
-        if (!res.ok) {
-          consumedRef.current = false;
-
-          if (j?.error === "qr_not_approved") return false;
-
-          if (!silent) {
-            setStatus("error");
-            setMessage(j?.error ?? "Web oturumu oluşturulamadı.");
-          }
-
-          return false;
-        }
-
-        setStatus("approved");
-        setMessage("Giriş tamamlandı. Yönlendiriliyorsun...");
-
-        window.setTimeout(() => {
-        window.location.replace(next);
-        }, 600);
-
-        return true;
-      } catch (e: any) {
-        consumedRef.current = false;
-
-        if (!silent) {
-          setStatus("error");
-          setMessage(e?.message ?? "Web oturumu oluşturulamadı.");
-        }
-
-        return false;
-      }
-    },
-    [token, next, router]
-  );
-
   useEffect(() => {
-    setToken(makeToken());
-  }, []);
-
-  useEffect(() => {
-    if (!token || !qrPayload) return;
-
-    let alive = true;
-
+    let alive = true, busy = false;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    let clock: ReturnType<typeof setInterval> | undefined;
+    const abort = new AbortController();
     async function boot() {
       try {
-        consumedRef.current = false;
-        setStatus("loading");
-        setSecondsLeft(120);
-        setMessage("QR oturumu hazırlanıyor...");
-
-        const expiresAt = new Date(Date.now() + 2 * 60 * 1000).toISOString();
-
-        const { error } = await supabase.from("web_qr_login_sessions").insert({
-          token,
-          status: "pending",
-          expires_at: expiresAt,
-          device_label: "HalApp Web",
-          user_agent:
-            typeof navigator !== "undefined" ? navigator.userAgent : "web",
-        });
-
-        if (error) throw error;
-
-        const qr = await QRCode.toDataURL(qrPayload, {
-          margin: 2,
-          width: 340,
-          color: {
-            dark: "#111827",
-            light: "#FFFFFF",
-          },
-        });
-
+        const res = await fetch("/api/auth/qr-start", { method: "POST", signal: abort.signal });
+        const j = await res.json();
+        if (!res.ok || !j.token || !j.code) throw new Error("start");
+        const qr = await QRCode.toDataURL(`https://halapp.app/qr-login?v=2&token=${j.token}`, { margin: 2, width: 340 });
         if (!alive) return;
-
-        setQrUrl(qr);
-        setStatus("pending");
-        setMessage("HalApp mobil uygulamasından QR kodu okut.");
-      } catch (e) {
-        console.error("QR LOGIN BOOT ERROR:", e);
-        if (!alive) return;
-        setStatus("error");
-        setMessage("QR oluşturulamadı. Sayfayı yenile.");
+        setQrUrl(qr); setCode(j.code); setStatus("pending");
+        setMessage("Telefonundaki QR ile Web Girişi bölümünden okut ve bu ekrandaki kodu telefona gir.");
+        const deadline = Date.now() + j.expiresIn * 1000;
+        clock = setInterval(() => {
+          const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+          setSecondsLeft(left);
+          if (!left) { clearInterval(clock); clearInterval(timer); setStatus("expired"); setMessage("QR süresi doldu. Yeni QR oluştur."); }
+        }, 500);
+        timer = setInterval(async () => {
+          if (!alive || busy || Date.now() >= deadline) return;
+          busy = true;
+          try {
+            const result = await fetch("/api/auth/qr-complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({token:j.token}), signal:abort.signal });
+            if (!alive || result.status === 202) return;
+            const data = await result.json();
+            if (result.ok && data.ok) {
+              clearInterval(timer); clearInterval(clock);
+              setStatus("approved"); setMessage("Giriş tamamlandı.");
+              window.location.replace(next);
+            } else if (result.status !== 503) {
+              clearInterval(timer); clearInterval(clock);
+              setStatus("error"); setMessage("Giriş tamamlanamadı. Yeni QR oluştur veya normal giriş yap.");
+            }
+          } catch { /* transient connection; retry within TTL */ }
+          finally { busy = false; }
+        }, 2000);
+      } catch {
+        if (alive) { setStatus("error"); setMessage("QR oluşturulamadı. Lütfen tekrar dene."); }
       }
     }
-
     boot();
-
-    return () => {
-      alive = false;
-    };
-  }, [token, qrPayload]);
-
-  useEffect(() => {
-    if (!token) return;
-
-    const channel = supabase
-      .channel(`qr-login-${token}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "UPDATE",
-          schema: "public",
-          table: "web_qr_login_sessions",
-          filter: `token=eq.${token}`,
-        },
-        async (payload) => {
-          const row = payload.new as { status?: string };
-
-          if (row.status === "approved") {
-            await completeQrLogin(false);
-          }
-
-          if (row.status === "cancelled") {
-            setStatus("cancelled");
-            setMessage("QR giriş isteği mobil uygulamada iptal edildi.");
-          }
-
-          if (row.status === "expired") {
-            setStatus("expired");
-            setMessage("QR süresi doldu. Sayfayı yenile.");
-          }
-
-          if (row.status === "used") {
-            setStatus("approved");
-            setMessage("Giriş tamamlandı. Yönlendiriliyorsun...");
-            window.setTimeout(() => {
-            window.location.replace(next);
-            }, 600);
-          }
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [token, next, router, completeQrLogin]);
-
-  useEffect(() => {
-    if (!token) return;
-    if (status !== "pending" && status !== "loading") return;
-
-    const timer = window.setInterval(() => {
-      completeQrLogin(true);
-    }, 1500);
-
-    return () => window.clearInterval(timer);
-  }, [token, status, completeQrLogin]);
-
-  useEffect(() => {
-    if (status !== "pending" && status !== "loading") return;
-
-    const timer = window.setInterval(() => {
-      setSecondsLeft((s) => {
-        if (s <= 1) {
-          window.clearInterval(timer);
-          setStatus("expired");
-          setMessage("QR süresi doldu. Yeni QR almak için sayfayı yenile.");
-
-          if (token) {
-            supabase
-              .from("web_qr_login_sessions")
-              .update({ status: "expired" })
-              .eq("token", token)
-              .eq("status", "pending")
-              .then(() => {});
-          }
-
-          return 0;
-        }
-
-        return s - 1;
-      });
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [status, token]);
-
+    return () => { alive = false; abort.abort(); clearInterval(timer); clearInterval(clock); };
+  }, [next]);
   const progress = Math.max(0, Math.min(100, (secondsLeft / 120) * 100));
 
   const statusText =
@@ -379,6 +195,7 @@ function QrLoginContent() {
               </div>
             </div>
 
+            {code && status === "pending" && <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-center"><div className="text-xs font-semibold text-emerald-800">Bu kodu telefonuna gir</div><div className="mt-1 text-2xl font-black tracking-[.22em] text-emerald-950">{code}</div></div>}
             <div className="mb-5 rounded-3xl border border-slate-200 bg-slate-50 p-4">
               <div className="flex items-start gap-3">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/12 text-emerald-700">
