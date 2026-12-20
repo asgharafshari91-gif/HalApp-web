@@ -3,6 +3,7 @@ import {HaWord} from "@/components/HaLocale";
 
 
 import { PLAY_STORE } from "@/lib/play-store";
+import SocialChannels from "@/components/layout/SocialChannels";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -988,6 +989,9 @@ export default function Navbar() {
               )}
             </div>
 
+            <div className="mt-6 border-t border-black/10 pt-4 dark:border-white/10">
+              <SocialChannels />
+            </div>
             <div className="mt-6 text-xs text-black/55 dark:text-white/50">
               <HaWord label={"HalApp • Dijital Toptancı Hali"}/>
             </div>
