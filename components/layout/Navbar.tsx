@@ -14,6 +14,7 @@ import { useMe } from "@/lib/me";
 import { supabase } from "@/lib/supabaseClient";
 
 const nav = [
+  { href: "/tv", label: "HalApp TV" },
   { href: "/signals", label: "Piyasa Zekası" },
   { href: "/ticaret", label: "Ticaret" },
   { href: "/features", label: "Özellikler" },
@@ -577,7 +578,7 @@ export default function Navbar() {
             {!isAuthPage && (
               <nav className="hidden items-center gap-1 xl:flex">
                 {nav.map((x) => (
-                  <a key={x.href} href={getNavHref(onHome, x.href)} className={desktopLinkCls}>
+                  <a key={x.href} href={getNavHref(onHome, x.href)} className={clsx(desktopLinkCls, x.href === "/tv" && "text-emerald-800 dark:text-emerald-300")}>
                     <HaWord label={x.label}/>
                   </a>
                 ))}

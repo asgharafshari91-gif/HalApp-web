@@ -21,6 +21,7 @@ import {
   Leaf,
   Smartphone,
   Store,
+  Tv,
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { PLAY_STORE } from "@/lib/play-store";
@@ -756,6 +757,11 @@ export default function HomeClient() {
           <PhoneMockup3D items={market.items} notice={market.notice} />
         </div>
       </section>
+      <Link href="/tv" className="group mt-5 flex flex-wrap items-center gap-4 overflow-hidden rounded-2xl border border-emerald-800/20 bg-[#0b3028] p-4 text-white shadow-sm hover:bg-[#124337] sm:gap-6 sm:p-5">
+        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#eacc8c] text-[#123a30]"><Tv size={26} aria-hidden /></div>
+        <div className="min-w-0 flex-1"><h2 className="text-xl font-black tracking-tight">HalApp TV</h2><p className="mt-1 text-sm text-white/80"><HaWord label="Tarım haberleri, piyasa analizi ve yayın akışı"/></p></div>
+        <span className="inline-flex items-center gap-2 font-bold text-[#eacc8c]"><HaWord label="HalApp TV’yi aç"/><ArrowRight size={18} aria-hidden/></span>
+      </Link>
       <MarketFeed {...market} />
       <section id="trust" className="mt-14">
         <div className="grid gap-5 md:grid-cols-3">

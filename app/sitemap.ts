@@ -9,6 +9,7 @@ const paths = [
   "/hakkimizda",
   "/map",
   "/blog",
+  "/tv",
   "/signals",
   "/features",
   "/academy",

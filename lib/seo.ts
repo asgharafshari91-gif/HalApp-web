@@ -9,6 +9,7 @@ export const SOCIAL_IMAGE = `${SITE_URL}/og-image.png`;
 export const OFFICIAL_SOCIAL_PROFILES = {
   instagram: "https://www.instagram.com/halapp.turkiye/",
   facebook: "https://www.facebook.com/profile.php?id=61597946335928",
+  youtube: "https://www.youtube.com/@HalAppTVTurkiye",
 } as const;
 
 export function listingPath(listing: {

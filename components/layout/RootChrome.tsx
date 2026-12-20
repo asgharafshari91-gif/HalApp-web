@@ -45,6 +45,7 @@ export default function RootChrome({ children }: { children: React.ReactNode }) 
             <Link prefetch={false} href="/signals"><HaWord label="Piyasa Zekası"/></Link>
             <Link prefetch={false} href="/features"><HaWord label="Özellikler"/></Link>
             <Link prefetch={false} href="/academy"><HaWord label="Akademi"/></Link>
+            <Link prefetch={false} href="/tv" className="font-extrabold text-emerald-800 dark:text-emerald-300">HalApp TV</Link>
             <Link prefetch={false} href="/blog">Blog</Link>
           </nav>
           <div className="mt-5 border-t border-emerald-700/10 pt-4 dark:border-white/10">
