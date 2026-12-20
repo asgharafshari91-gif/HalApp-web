@@ -11,6 +11,7 @@ function clsx(...a: (string | false | null | undefined)[]) {
 
 const nav = [
   { href: "/admin", label: "📊 Dashboard", desc: "Genel operasyon" },
+  { href: "/admin/tv", label: "📺 HalApp TV", desc: "Yayın ve yorum denetimi" },
   { href: "/admin/users", label: "👤 Kullanıcılar", desc: "Profil ve yetki" },
   { href: "/admin/kyc", label: "🪪 KYC Merkezi", desc: "Kimlik doğrulama" },
   { href: "/admin/support", label: "🎫 Destek", desc: "Ticket yönetimi" },

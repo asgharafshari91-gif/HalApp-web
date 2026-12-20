@@ -1,14 +1,19 @@
 import { pageMetadata } from "@/lib/seo";
+import { supabaseServer } from "@/lib/admin";
 import TVClient from "./TVClient";
 
 export const dynamic = "force-dynamic";
 export const metadata = pageMetadata(
-  "HalApp TV – Tarım, Piyasa ve Ticaret",
-  "HalApp TV yayınlarını üyelik olmadan izleyin. Tarım haberleri, hal piyasası, ihracat ve ithalat gündemi, uzman programları ve planlanan yayın akışı.",
-  "/tv",
+ "HalApp TV – Tarım, Piyasa ve Ticaret",
+ "HalApp TV yayınlarını üyelik olmadan izleyin. Tarım haberleri, hal piyasası, ihracat ve ithalat gündemi, uzman programları ve planlanan yayın akışı.",
+ "/tv",
 );
-
-export default function TVPage() {
-  const id = process.env.HALAPP_TV_VIDEO_ID?.trim();
-  return <TVClient videoId={id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : undefined} />;
+export default async function TVPage() {
+ let id = process.env.HALAPP_TV_VIDEO_ID?.trim();
+ try {
+  const sb=await supabaseServer();
+  const {data,error}=await sb.from("tv_chat_settings").select("youtube_video_id").eq("id",1).maybeSingle();
+  if(!error && data) id=data.youtube_video_id || undefined;
+ } catch { /* TV remains public during a database interruption */ }
+ return <TVClient videoId={id && /^[A-Za-z0-9_-]{11}$/.test(id) ? id : undefined}/>;
 }

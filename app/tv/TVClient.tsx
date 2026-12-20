@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import TVChat from "./TVChat";
 import Link from "next/link";
 import { ArrowUpRight, CalendarClock, Clock3, Globe2, Mic2, Play, Radio, Sprout, TrendingUp, Tv, Users, Youtube } from "lucide-react";
 import { useAppLanguage } from "@/components/HaLocale";
@@ -74,39 +75,42 @@ export default function TVClient({videoId}: {videoId?:string}) {
  const t = copy[lang] || copy.tr;
  const [activated, setActivated] = useState(false);
  const playerUrl = videoId
-   ? "https://www.youtube-nocookie.com/embed/" + videoId + "?autoplay=1&rel=0"
-   : "https://www.youtube.com/embed/live_stream?channel=" + CHANNEL + "&autoplay=1&rel=0";
+   ? "https://www.youtube-nocookie.com/embed/" + videoId + "?autoplay=1&rel=0&playsinline=1&controls=1"
+   : "https://www.youtube.com/embed/live_stream?channel=" + CHANNEL + "&autoplay=1&rel=0&playsinline=1&controls=1";
  const topics = [[Sprout,t.news],[TrendingUp,t.markets],[Globe2,t.trade],[Users,t.talk]] as const;
  return (
  <div dir={lang==="ar"?"rtl":undefined} className="mx-auto max-w-6xl space-y-7 sm:space-y-10">
-  <section className="overflow-hidden rounded-[28px] border border-emerald-900/20 bg-[#0a2521] text-white shadow-xl">
-   <div className="flex flex-wrap items-center justify-between gap-4 px-5 pb-5 pt-6 sm:px-8 sm:pt-8">
+  <section className="overflow-hidden rounded-[24px] border border-emerald-900/20 bg-[#0a2521] text-white shadow-xl sm:rounded-[28px]">
+   <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-4 pt-5 sm:px-7 sm:pt-7">
     <div>
      <p className="flex items-center gap-2 text-xs font-semibold text-emerald-200"><Tv size={17} aria-hidden/> {t.open}</p>
-     <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-5xl">HalApp <span className="text-[#eacc8c]">TV</span></h1>
-     <p className="mt-2 text-lg font-semibold text-emerald-100 sm:text-xl">{t.tagline}</p>
+     <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">HalApp <span className="text-[#eacc8c]">TV</span></h1>
+     <p className="mt-1 text-base font-semibold text-emerald-100 sm:text-xl">{t.tagline}</p>
      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/70 sm:text-base">{t.intro}</p>
     </div>
     {!videoId && <span className="flex items-center gap-2 rounded-full border border-amber-200/30 bg-amber-200/10 px-3 py-2 text-xs font-bold text-amber-100"><span className="h-2 w-2 rounded-full bg-amber-200"/>{t.status}</span>}
    </div>
-   <div className="mx-3 overflow-hidden rounded-2xl border border-white/15 bg-black sm:mx-7">
-    <div className="relative aspect-video w-full">
+   <div className="grid min-w-0 gap-3 px-2 pb-3 sm:px-5 sm:pb-5 lg:grid-cols-[minmax(0,1fr)_minmax(290px,340px)] xl:gap-5">
+   <div className="min-w-0 overflow-hidden rounded-2xl border border-white/15 bg-black">
+    <div className="relative mx-auto aspect-video w-full overflow-hidden bg-black" style={{maxWidth:"min(100%, calc(76svh * 1.7777778))"}}>
      {activated ? <iframe title={t.player} src={playerUrl} className="absolute inset-0 h-full w-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/> :
      <>
-      <img src="/tv/halapp-tv-poster.webp" alt="HalApp TV" className="absolute inset-0 h-full w-full object-cover" fetchPriority="high"/>
+      <img src="/tv/halapp-tv-poster.webp" alt="HalApp TV" className="absolute inset-0 h-full w-full object-contain" fetchPriority="high"/>
       <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/5 to-transparent"/>
-      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 p-3 text-center sm:p-6">
-       <button type="button" className="inline-flex items-center gap-2 rounded-xl bg-[#edcf90] px-5 py-3 text-sm font-extrabold text-[#102d25] hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:text-base" onClick={()=>setActivated(true)}><Play size={20} fill="currentColor" aria-hidden/>{t.watch}</button>
+      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 p-2 text-center sm:p-5">
+       <button type="button" className="inline-flex items-center gap-2 min-h-11 rounded-xl bg-[#edcf90] px-4 py-2 text-sm font-extrabold text-[#102d25] hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:text-base" onClick={()=>setActivated(true)}><Play size={20} fill="currentColor" aria-hidden/>{t.watch}</button>
       </div>
      </>}
     </div>
-   </div>
-   <div className="space-y-3 px-5 py-5 sm:px-8">
+   <div className="space-y-3 px-3 py-4 sm:px-5">
     <p className="text-xs leading-relaxed text-white/70">{activated?t.unavailable:t.privacy}</p>
     <div className="flex flex-wrap gap-2.5">
      <a href={OFFICIAL_SOCIAL_PROFILES.youtube} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/20"><Youtube size={19} aria-hidden/>{t.channel}<ArrowUpRight size={15} aria-hidden/></a>
      <a href={LIVE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-3 text-sm font-semibold text-emerald-100 hover:bg-white/10">{t.live}<ArrowUpRight size={15} aria-hidden/></a>
     </div>
+   </div>
+   </div>
+   <TVChat videoId={videoId}/>
    </div>
   </section>
   <section aria-labelledby="schedule-title" className="rounded-[26px] border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5 sm:p-7">
