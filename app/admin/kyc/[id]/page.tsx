@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 type Params = Promise<{ id: string }>;
 
 const KYC_BUCKET = "kyc";
-const SIGNED_URL_SECONDS = 60 * 10;
+const SIGNED_URL_SECONDS = 60 * 2;
 
 function safeId(v: any) {
   return String(v ?? "").trim();
@@ -22,30 +22,20 @@ function isUuid(v: string) {
 function storagePathFromValue(v: any) {
   const raw = String(v ?? "").trim();
   if (!raw) return null;
-
-  if (!/^https?:\/\//i.test(raw)) {
-    return raw.replace(/^\/+/, "");
-  }
-
   try {
-    const u = new URL(raw);
-    const marker = `/storage/v1/object/public/${KYC_BUCKET}/`;
-    const idx = u.pathname.indexOf(marker);
-
-    if (idx >= 0) {
-      return decodeURIComponent(u.pathname.slice(idx + marker.length));
+    let path = raw.replace(/^\/+/, "");
+    if (/^https?:\/\//i.test(raw)) {
+      const url = new URL(raw);
+      const trusted = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!);
+      if (url.protocol !== "https:" || url.origin !== trusted.origin || url.username || url.password) return null;
+      const match = url.pathname.match(/^\/storage\/v1\/object\/(?:public|sign|authenticated)\/kyc\/(.+)$/);
+      if (!match) return null;
+      path = decodeURIComponent(match[1]);
     }
-
-    const signedMarker = `/storage/v1/object/sign/${KYC_BUCKET}/`;
-    const signedIdx = u.pathname.indexOf(signedMarker);
-
-    if (signedIdx >= 0) {
-      return decodeURIComponent(u.pathname.slice(signedIdx + signedMarker.length));
-    }
-
-    return raw;
+    return path.split("/").every(seg => seg && seg !== "." && seg !== ".." && !/[\\?#:]/.test(seg))
+      ? path : null;
   } catch {
-    return raw;
+    return null;
   }
 }
 
@@ -53,14 +43,12 @@ async function signedUrl(sb: any, v: any) {
   const path = storagePathFromValue(v);
   if (!path) return null;
 
-  if (/^https?:\/\//i.test(path)) return path;
-
   const { data, error } = await sb.storage
     .from(KYC_BUCKET)
     .createSignedUrl(path, SIGNED_URL_SECONDS);
 
   if (error) {
-    console.error("KYC signed url error:", error.message, path);
+    console.error("KYC signed URL could not be created");
     return null;
   }
 

@@ -96,7 +96,7 @@ export async function requireAdminOrRedirect(
 
   const { data: p, error: pe } = await sb
     .from("profiles")
-    .select("id,is_admin")
+    .select("id,is_admin,is_banned,deleted_at,banned_until")
     .eq("id", uid)
     .maybeSingle();
 
@@ -108,7 +108,8 @@ export async function requireAdminOrRedirect(
     };
   }
 
-  const isAdmin = Boolean((p as any)?.is_admin);
+  const isAdmin = p?.is_admin === true && !p.deleted_at && p.is_banned !== true &&
+    (!p.banned_until || new Date(p.banned_until).getTime() <= Date.now());
 
   if (!isAdmin) {
     return {
