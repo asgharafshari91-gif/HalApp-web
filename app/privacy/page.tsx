@@ -33,6 +33,7 @@ export default function PrivacyPage() {
       }
     >
       <PrivacyClient />
+      <div className="mx-auto w-full max-w-4xl px-4 pb-8"><a className="underline" href="/tv/youtube-privacy">HalApp TV – YouTube yorum paylaşımı, izinler ve gizlilik</a></div>
     </Suspense>
   );
 }

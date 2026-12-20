@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import YoutubeShare from "./YoutubeShare";
 import { ArrowUpRight, MessageCircle, Send, Youtube } from "lucide-react";
 import { useAppLanguage } from "@/components/HaLocale";
 import { supabase } from "@/lib/supabaseClient";
@@ -13,7 +14,7 @@ const labels={
  ar:{title:"دردشة البث",halapp:"HalApp",youtube:"YouTube",open:"الدردشة مفتوحة",closed:"الدردشة مغلقة",loading:"جارٍ تحميل التعليقات…",unavailable:"الدردشة غير متاحة مؤقتًا.",empty:"لا توجد تعليقات تمت الموافقة عليها بعد.",login:"المشاهدة دون حساب. سجل الدخول للتعليق.",signIn:"تسجيل الدخول",rules:"تظهر التعليقات للجميع بعد الموافقة. لا تشارك معلومات الهوية أو الهاتف أو البيانات الخاصة.",placeholder:"اكتب تعليقًا…",send:"إرسال",sent:"تعليقك قيد المراجعة.",slow:"انتظر قليلًا قبل المحاولة.",limit:"بلغت الحد الأقصى للتعليقات في الساعة.",blocked:"تعذر الإرسال. تحقق من الحساب والدردشة.",ytExplain:"تستخدم دردشة يوتيوب حساب Google الخاص بك. لم تتم مزامنة تعليقات HalApp مع يوتيوب بعد.",ytLoad:"فتح دردشة يوتيوب",ytLink:"الدردشة على يوتيوب",ytWaiting:"تتوفر دردشة يوتيوب عند بدء البث.",ytMobile:"على الهاتف والجهاز اللوحي افتح الدردشة في يوتيوب.",prelive:"دردشة ما قبل البث"},
  ru:{title:"Чат трансляции",halapp:"HalApp",youtube:"YouTube",open:"Чат открыт",closed:"Чат закрыт",loading:"Загрузка комментариев…",unavailable:"Чат временно недоступен.",empty:"Одобренных комментариев пока нет.",login:"Для просмотра аккаунт не нужен. Войдите, чтобы написать.",signIn:"Войти",rules:"Комментарии публикуются после модерации. Не сообщайте личные данные и номера телефонов.",placeholder:"Напишите комментарий…",send:"Отправить",sent:"Ваш комментарий ожидает модерации.",slow:"Подождите немного перед повторной попыткой.",limit:"Достигнут часовой лимит комментариев.",blocked:"Отправка не удалась. Проверьте аккаунт и состояние чата.",ytExplain:"Чат YouTube требует вашего аккаунта Google. Комментарии HalApp пока не синхронизируются с YouTube.",ytLoad:"Открыть чат YouTube",ytLink:"Чат на YouTube",ytWaiting:"Чат YouTube станет доступен после начала трансляции.",ytMobile:"На телефонах и планшетах открывайте чат в YouTube.",prelive:"Чат до трансляции"}
 } as const;
-export default function TVChat({videoId}:{videoId?:string}){
+export default function TVChat({videoId,youtubeEnabled}:{videoId?:string;youtubeEnabled?:boolean}){
  const lang=useAppLanguage(), t=labels[lang];
  const me=useMe();
  const [tab,setTab]=useState<"halapp"|"youtube">("halapp");
@@ -82,9 +83,10 @@ export default function TVChat({videoId}:{videoId?:string}){
     {feedback&&<p role="status" className="mt-2 text-xs font-semibold text-amber-100">{feedback}</p>}
    </div>
   </>:<div className="flex min-h-[180px] flex-1 flex-col gap-3 p-4 text-sm">
-   <p className="leading-relaxed text-white/75">{t.ytExplain}</p>
+   <p className="leading-relaxed text-white/75">{youtubeEnabled?t.ytExplain.split(/(?<=\.)\s+/)[0]:t.ytExplain}</p>
    {!videoId?<p className="text-white/65">{t.ytWaiting}</p>:desktop&&domain?(youtube?<iframe title={t.youtube+" "+t.title} src={"https://www.youtube.com/live_chat?v="+videoId+"&embed_domain="+encodeURIComponent(domain)} className="min-h-[300px] w-full flex-1 rounded-xl bg-white" referrerPolicy="strict-origin-when-cross-origin"/>:<button type="button" onClick={()=>setYoutube(true)} className="min-h-11 rounded-xl bg-white/10 px-3 py-2 font-bold">{t.ytLoad}</button>):<p className="text-xs text-white/75">{t.ytMobile}</p>}
    <a href={ytUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-white/10 px-3 font-bold"><Youtube size={18} aria-hidden/>{t.ytLink}<ArrowUpRight size={15} aria-hidden/></a>
   </div>}
+  {youtubeEnabled&&videoId&&me.authed&&me.userId&&open===true&&<YoutubeShare key={me.userId+":"+videoId} videoId={videoId}/>}
  </section>;
 }

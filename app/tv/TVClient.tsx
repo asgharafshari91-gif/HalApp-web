@@ -70,7 +70,7 @@ const copy = {
  }
 } as const;
 
-export default function TVClient({videoId}: {videoId?:string}) {
+export default function TVClient({videoId,youtubeEnabled}: {videoId?:string;youtubeEnabled?:boolean}) {
  const lang = useAppLanguage();
  const t = copy[lang] || copy.tr;
  const [activated, setActivated] = useState(false);
@@ -110,7 +110,7 @@ export default function TVClient({videoId}: {videoId?:string}) {
     </div>
    </div>
    </div>
-   <TVChat videoId={videoId}/>
+   <TVChat videoId={videoId} youtubeEnabled={youtubeEnabled}/>
    </div>
   </section>
   <section aria-labelledby="schedule-title" className="rounded-[26px] border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5 sm:p-7">
