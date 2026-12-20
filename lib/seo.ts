@@ -6,6 +6,11 @@ export const WEBSITE_ID = `${SITE_URL}/#website`;
 export const FOUNDER_ID = `${SITE_URL}/hakkimizda#asghar-afshari`;
 export const SOCIAL_IMAGE = `${SITE_URL}/og-image.png`;
 
+export const OFFICIAL_SOCIAL_PROFILES = {
+  instagram: "https://www.instagram.com/halapp.turkiye/",
+  facebook: "https://www.facebook.com/profile.php?id=61597946335928",
+} as const;
+
 export function listingPath(listing: {
   id: string;
   public_no?: string | null;
@@ -55,6 +60,7 @@ export const organizationJsonLd = {
   name: "HalApp",
   url: SITE_URL,
   logo: `${SITE_URL}/halapp-logo.png`,
+  sameAs: Object.values(OFFICIAL_SOCIAL_PROFILES),
   description: "Üretici, tüccar ve alıcıları buluşturan dijital toptancı hali.",
   founder: {
     "@type": "Person",
