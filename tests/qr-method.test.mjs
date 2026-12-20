@@ -1,0 +1,10 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { qrAuthMethod } from "../lib/qr-method.ts";
+const phone={phone:"905555555555",phone_confirmed_at:"2026-01-01",app_metadata:{provider:"phone"}};
+const email={email:"test@example.test",email_confirmed_at:"2026-01-01",app_metadata:{provider:"email"}};
+test("verified phone-only uses SMS",()=>assert.equal(qrAuthMethod(phone),"sms"));
+test("verified email supports existing flow",()=>assert.equal(qrAuthMethod(email),"email"));
+test("phone-origin account with email still uses SMS",()=>assert.equal(qrAuthMethod({...email,...phone}),"sms"));
+test("unverified identities rejected",()=>{assert.equal(qrAuthMethod({phone:phone.phone,email:email.email}),null); assert.equal(qrAuthMethod({}),null);});
+test("MFA, banned and anonymous accounts not eligible",()=>{for(const id of [email,phone]){assert.equal(qrAuthMethod({...id,factors:[{status:"verified"}]}),null);assert.equal(qrAuthMethod({...id,banned_until:"2999-01-01"}),null);assert.equal(qrAuthMethod({...id,is_anonymous:true}),null);}});

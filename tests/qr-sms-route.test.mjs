@@ -1,0 +1,32 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import ts from "typescript";
+import { createHash } from "node:crypto";
+const source=ts.transpileModule(readFileSync(new URL("../app/api/auth/qr-complete/route.ts",import.meta.url),"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
+const digest=s=>createHash("sha256").update(s).digest("hex");
+const token="a".repeat(64),binding="b".repeat(64),user={id:"user",phone:"905555555555"};
+const sid="12345678-1234-1234-1234-123456789012";
+const session={access_token:"x."+Buffer.from(JSON.stringify({session_id:sid})).toString("base64url")+".x",refresh_token:"synthetic"};
+function harness({status="approved",method="sms",attempt=1,claim="claimed",otpOkay=true,wrongUser=false,casOkay=true,active=true,mobileCookie=true,smsSent=true}={}) {
+ const row={id:"row",user_id:user.id,status,qr_auth_method:method,mobile_session_id:sid,sms_requested_at:smsSent?"now":null,sms_sent_at:smsSent?"now":null,sms_attempts:0,expires_at:new Date(Date.now()+120000).toISOString()};
+ const calls={sms:[],verify:[],updates:[],signouts:0,writes:[]};
+ const query=()=>{let patch=null; const q={select:()=>q,eq:()=>q,gt:()=>q,is:()=>q,update:p=>{patch=p;calls.updates.push(p);return q;},maybeSingle:async()=>({data:patch?.auth_session_id?(casOkay?{id:"row"}:null):patch?.sms_sent_at?{expires_at:row.expires_at}:patch?{id:"row"}:row,error:null}),insert:async()=>({error:null}),then:(resolve)=>resolve({error:null})};return q;};
+ const admin={from:query,rpc:async(name)=>({data:name==="halapp_qr_sms_claim"?claim:name==="halapp_qr_sms_attempt"?attempt:active,error:null}),auth:{admin:{generateLink:async()=>({data:{user,properties:{hashed_token:"test"}},error:null})}}};
+ const auth={auth:{signInWithOtp:async x=>{calls.sms.push(x);return {error:null};},verifyOtp:async x=>{calls.verify.push(x);return {data:otpOkay?{user:{id:wrongUser?"other":user.id},session}:{user:null,session:null},error:otpOkay?null:new Error("invalid")};},signOut:async()=>{calls.signouts++;}}};
+ const response=(data,status=200)=>({data,status,cookies:{set:(...args)=>calls.writes.push(args)}});
+ const mods={"@supabase/ssr":{createServerClient:(_url,_key,o)=>({auth:{setSession:async()=>{o.cookies.setAll([{name:"auth-cookie",value:"synthetic",options:{}}]);return {data:{user,session},error:null};}}})},"@supabase/supabase-js":{createClient:()=>auth},"next/headers":{cookies:async()=>({get:()=>mobileCookie?{value:binding}:null,getAll:()=>[]})},"@/lib/admin":{serviceRoleClient:()=>admin},"@/lib/qr-login":{bindingCookie:"qr",cookieOptions:{},digest,eligibleUser:async()=>({user:method==="email"?{...user,email:"test@example.test"}:user,method}),json:response,originOk:req=>req.headers.get("origin")==="https://halapp.app",SMS_TTL:180,validSecret:x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x)}};
+ const exports={};vm.runInNewContext(source,{exports,require:name=>mods[name],Buffer,process:{env:{NEXT_PUBLIC_SUPABASE_URL:"https://example.test",NEXT_PUBLIC_SUPABASE_ANON_KEY:"fake"}}});
+ const post=(action="poll",otp,origin="https://halapp.app")=>exports.POST({headers:{get:()=>origin},json:async()=>({token,action,otp})});
+ return {post,calls};
+}
+test("cross origin or missing binding refused",async()=>{const a=harness();assert.equal((await a.post("poll",undefined,"https://evil.test")).status,403);assert.equal((await harness({mobileCookie:false}).post()).status,400);});
+test("pending QR cannot send SMS",async()=>{const h=harness({status:"pending"});assert.equal((await h.post()).status,202);assert.equal((await h.post("send_sms")).status,410);assert.equal(h.calls.sms.length,0);});
+test("phone approval alone returns SMS prompt, no credentials",async()=>{const h=harness({smsSent:false});const r=await h.post();assert.equal(r.data.smsRequired,true);assert.equal(r.data.smsSent,false);assert.equal(h.calls.writes.length,0);});
+test("send targets registered number, no new user creation",async()=>{const h=harness({smsSent:false});assert.equal((await h.post("send_sms")).data.smsSent,true);assert.equal(h.calls.sms[0].phone,"+905555555555");assert.equal(h.calls.sms[0].options.shouldCreateUser,false);});
+test("repeated/limited send never invokes SMS provider",async()=>{for(const claim of ["already_requested","rate_limited"]){const h=harness({smsSent:false,claim});assert.ok((await h.post("send_sms")).status>=400);assert.equal(h.calls.sms.length,0);}});
+test("wrong OTP or exhausted attempts cannot set session",async()=>{for(const opts of [{otpOkay:false},{attempt:0},{wrongUser:true}]){const h=harness(opts);assert.ok((await h.post("verify_sms","123456")).status>=400);assert.equal(h.calls.writes.length,0);}});
+test("valid SMS establishes distinct session only after CAS",async()=>{const h=harness();assert.equal((await h.post("verify_sms","123456")).data.ok,true);assert.ok(h.calls.updates.some(p=>p.auth_session_id===sid));assert.ok(h.calls.writes.some(w=>w[0]==="auth-cookie"));});
+test("failed CAS or revoked mobile leaves no auth cookie",async()=>{for(const opts of [{casOkay:false},{active:false}]){const h=harness(opts);assert.ok((await h.post("verify_sms","123456")).status>=400);assert.equal(h.calls.writes.length,0);}});
+test("verified email path still completes without SMS",async()=>{const h=harness({method:"email"});assert.equal((await h.post()).data.ok,true);assert.equal(h.calls.sms.length,0);assert.equal(h.calls.verify[0].type,"email");});

@@ -21,12 +21,12 @@ export async function POST(req: Request) {
     if (body.action === "inspect") {
       const { data: row, error: readError } = await admin.from("web_qr_login_sessions").select("browser,os").eq("token", digest(body.token)).eq("status", "pending").not("browser_binding_hash", "is", null).lt("approval_attempts", 5).gt("expires_at", new Date().toISOString()).maybeSingle();
       if (readError || !row) return json({ error: "expired" }, 410);
-      return json({ browser: row.browser, os: row.os });
+      return json({ browser: row.browser, os: row.os, requiresSms: eligible.method === "sms" });
     }
     if (typeof body.code !== "string" || !/^\d{6}$/.test(body.code)) return json({error:"wrong_code"},400);
-    const {data: result,error: approvalError} = await admin.rpc("halapp_qr_approve_v2",{p_token_hash:digest(body.token),p_code:body.code,p_user:user.id});
+    const {data: result,error: approvalError} = await admin.rpc("halapp_qr_approve_v3",{p_token_hash:digest(body.token),p_code:body.code,p_user:user.id,p_session:sid,p_method:eligible.method});
     if (approvalError) return json({error:"unavailable"},503);
     if (result !== "approved") return json({error:result==="wrong_code"?"wrong_code":"expired"},result==="wrong_code"?400:410);
-    return json({ ok: true });
+    return json({ ok: true, requiresSms: eligible.method === "sms" });
   } catch { return json({ error: "unavailable" }, 503); }
 }

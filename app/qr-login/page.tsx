@@ -6,6 +6,7 @@ import {
   Suspense,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -14,6 +15,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 type QrStatus =
   | "loading"
   | "pending"
+  | "sms"
   | "approved"
   | "expired"
   | "cancelled"
@@ -41,8 +43,55 @@ function QrLoginContent() {
   const [status, setStatus] = useState<QrStatus>("loading");
   const [secondsLeft, setSecondsLeft] = useState(120);
   const [message, setMessage] = useState("QR oturumu hazırlanıyor...");
+  const [smsSent, setSmsSent] = useState(false);
+  const [smsCode, setSmsCode] = useState("");
+  const [smsBusy, setSmsBusy] = useState(false);
+  const [smsError, setSmsError] = useState("");
+  const tokenRef = useRef("");
+  const deadlineRef = useRef(0);
+  const totalRef = useRef(120);
+  const smsInFlight = useRef(false);
+  const finished = useRef(false);
+
+  function smsMessage(error: string) {
+    switch (error) {
+      case "wrong_sms": return "SMS kodu yanlış veya süresi dolmuş. Tekrar kontrol et.";
+      case "sms_rate_limited": return "SMS gönderim sınırına ulaşıldı. Bir süre bekleyip yeni QR oluştur.";
+      case "sms_send_failed": return "SMS gönderilemedi. Yeni QR oluştur veya normal giriş yap.";
+      case "sms_sending": return "SMS isteği işleniyor. Biraz bekle.";
+      case "expired": return "QR süresi doldu veya deneme sınırına ulaşıldı. Yeni QR oluştur.";
+      default: return "İşlem tamamlanamadı. Tekrar dene veya normal giriş yap.";
+    }
+  }
+
+  async function smsAction(action: "send_sms" | "verify_sms") {
+    if (smsInFlight.current || !tokenRef.current || Date.now() >= deadlineRef.current) return;
+    if (action === "verify_sms" && !/^\d{6}$/.test(smsCode)) return;
+    smsInFlight.current = true; setSmsBusy(true); setSmsError("");
+    try {
+      const res = await fetch("/api/auth/qr-complete", {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify({token:tokenRef.current,action,...(action==="verify_sms"?{otp:smsCode}:{})}),
+      });
+      const data = await res.json();
+      if (res.ok && data.ok) {
+        finished.current=true; setStatus("approved"); setMessage("Giriş tamamlandı."); window.location.replace(next); return;
+      }
+      if (res.ok && data.smsSent) {
+        deadlineRef.current = Date.now() + data.expiresIn * 1000;
+        totalRef.current = 180; setSecondsLeft(data.expiresIn);
+        setSmsSent(true); setSmsCode(""); setStatus("sms"); setMessage("Telefonuna gönderilen 6 haneli SMS kodunu bu ekrana gir."); return;
+      }
+      setSmsError(smsMessage(data.error));
+      if (data.error === "wrong_sms") setSmsCode("");
+      if (["expired","sms_send_failed","login_failed"].includes(data.error)) setStatus("expired");
+    } catch {
+      setSmsError("Bağlantı kurulamadı. Tekrar dene.");
+    } finally { smsInFlight.current=false; setSmsBusy(false); }
+  }
+
   useEffect(() => {
-    let alive = true, busy = false;
+    let alive = true, busy = false, smsPhase = false;
     let timer: ReturnType<typeof setInterval> | undefined;
     let clock: ReturnType<typeof setInterval> | undefined;
     const abort = new AbortController();
@@ -53,32 +102,41 @@ function QrLoginContent() {
         if (!res.ok || !j.token || !j.code) throw new Error("start");
         const qr = await QRCode.toDataURL(`https://halapp.app/qr-login?v=2&token=${j.token}`, { margin: 2, width: 340 });
         if (!alive) return;
-        setQrUrl(qr); setCode(j.code); setStatus("pending");
+        tokenRef.current=j.token; totalRef.current=j.expiresIn;
+        deadlineRef.current=Date.now()+j.expiresIn*1000;
+        setQrUrl(qr); setCode(j.code); setStatus("pending"); setSecondsLeft(j.expiresIn);
         setMessage("Telefonundaki QR ile Web Girişi bölümünden okut ve bu ekrandaki kodu telefona gir.");
-        const deadline = Date.now() + j.expiresIn * 1000;
         clock = setInterval(() => {
-          const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+          const left=Math.max(0,Math.ceil((deadlineRef.current-Date.now())/1000));
           setSecondsLeft(left);
-          if (!left) { clearInterval(clock); clearInterval(timer); setStatus("expired"); setMessage("QR süresi doldu. Yeni QR oluştur."); }
+          if (!left && !smsInFlight.current && !finished.current) { clearInterval(clock); clearInterval(timer); setStatus(s=>s==="approved"?s:"expired"); setMessage("QR süresi doldu. Yeni QR oluştur."); }
         }, 500);
         timer = setInterval(async () => {
-          if (!alive || busy || Date.now() >= deadline) return;
+          if (!alive || finished.current || busy || smsInFlight.current || Date.now() >= deadlineRef.current) return;
           busy = true;
           try {
             const result = await fetch("/api/auth/qr-complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({token:j.token}), signal:abort.signal });
-            if (!alive || result.status === 202) return;
+            if (!alive || finished.current || result.status === 202 || smsInFlight.current) return;
             const data = await result.json();
+            if (!alive || finished.current || smsInFlight.current) return;
             if (result.ok && data.ok) {
-              clearInterval(timer); clearInterval(clock);
-              setStatus("approved"); setMessage("Giriş tamamlandı.");
-              window.location.replace(next);
+              finished.current=true; clearInterval(timer); clearInterval(clock);
+              setStatus("approved"); setMessage("Giriş tamamlandı."); window.location.replace(next);
+            } else if (result.ok && data.smsRequired) {
+              // QR approval is not a login. Keep polling so a lost SMS-send
+              // response can be recovered without sending a second message.
+              if (!smsPhase) { smsPhase=true; setStatus("sms"); setMessage("Mobil onay alındı. Güvenli giriş için SMS doğrulaması yap."); }
+              if (data.smsSent) {
+                deadlineRef.current=Date.now()+data.expiresIn*1000; totalRef.current=180;
+                setSmsSent(true); setMessage("Telefonuna gönderilen 6 haneli SMS kodunu bu ekrana gir.");
+              }
             } else if (result.status !== 503) {
               clearInterval(timer); clearInterval(clock);
               setStatus("error"); setMessage("Giriş tamamlanamadı. Yeni QR oluştur veya normal giriş yap.");
             }
           } catch { /* transient connection; retry within TTL */ }
           finally { busy = false; }
-        }, 2000);
+        }, 1500);
       } catch {
         if (alive) { setStatus("error"); setMessage("QR oluşturulamadı. Lütfen tekrar dene."); }
       }
@@ -86,14 +144,16 @@ function QrLoginContent() {
     boot();
     return () => { alive = false; abort.abort(); clearInterval(timer); clearInterval(clock); };
   }, [next]);
-  const progress = Math.max(0, Math.min(100, (secondsLeft / 120) * 100));
+  const progress = Math.max(0, Math.min(100, (secondsLeft / totalRef.current) * 100));
 
   const statusText =
     status === "loading"
       ? "Hazırlanıyor"
       : status === "pending"
         ? "Bekleniyor"
-        : status === "approved"
+        : status === "sms"
+          ? "SMS doğrulaması"
+          : status === "approved"
           ? "Onaylandı"
           : status === "cancelled"
             ? "İptal edildi"
@@ -171,7 +231,7 @@ function QrLoginContent() {
               </p>
             </div>
 
-            <div className="relative mb-5 rounded-[32px] border border-slate-200 bg-white p-4 shadow-[0_20px_70px_rgba(15,23,42,.09)]">
+            {status !== "sms" && <div className="relative mb-5 rounded-[32px] border border-slate-200 bg-white p-4 shadow-[0_20px_70px_rgba(15,23,42,.09)]">
               <div className="relative flex items-center justify-center rounded-[26px] bg-white p-4 ring-1 ring-slate-100">
                 {qrUrl ? (
                   <Image
@@ -195,6 +255,21 @@ function QrLoginContent() {
               </div>
             </div>
 
+            }
+            {status === "sms" && (
+              <div className="mb-5 rounded-3xl border border-emerald-200 bg-emerald-50 p-5">
+                <div className="text-xs font-bold uppercase tracking-wide text-emerald-700">Mobil onay alındı</div>
+                <h2 className="mt-2 text-xl font-black text-slate-950">SMS ile doğrula</h2>
+                <p className="mt-2 text-sm leading-relaxed text-slate-600">Kod yalnızca HalApp hesabında doğrulanmış telefon numarana gönderilir. Kodunu kimseyle paylaşma.</p>
+                {smsSent ? <form className="mt-4 space-y-3" onSubmit={e=>{e.preventDefault(); void smsAction("verify_sms");}}>
+                  <label htmlFor="sms-code" className="text-sm font-bold text-slate-800">6 haneli SMS kodu</label>
+                  <input id="sms-code" value={smsCode} onChange={e=>setSmsCode(e.target.value.replace(/[^0-9]/g,"").slice(0,6))} autoComplete="one-time-code" inputMode="numeric" maxLength={6} placeholder="000000" className="h-14 w-full rounded-2xl border border-emerald-200 bg-white px-4 text-center text-2xl font-black tracking-[.35em] text-slate-950 outline-none focus:ring-2 focus:ring-emerald-500" />
+                  <button disabled={smsBusy || smsCode.length!==6} className="h-12 w-full rounded-2xl bg-emerald-700 text-sm font-black text-white disabled:opacity-45">{smsBusy?"Doğrulanıyor…":"Doğrula ve giriş yap"}</button>
+                </form> : <button type="button" disabled={smsBusy} onClick={()=>void smsAction("send_sms")} className="mt-4 h-12 w-full rounded-2xl bg-emerald-700 text-sm font-black text-white disabled:opacity-45">{smsBusy?"Gönderiliyor…":"SMS kodu gönder"}</button>}
+                {smsError && <p role="alert" className="mt-3 rounded-xl bg-white p-3 text-sm font-semibold text-red-700">{smsError}</p>}
+              </div>
+            )}
+            {status !== "sms" && smsError && <p role="alert" className="mb-4 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{smsError}</p>}
             {code && status === "pending" && <div className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-3 text-center"><div className="text-xs font-semibold text-emerald-800">Bu kodu telefonuna gir</div><div className="mt-1 text-2xl font-black tracking-[.22em] text-emerald-950">{code}</div></div>}
             <div className="mb-5 rounded-3xl border border-slate-200 bg-slate-50 p-4">
               <div className="flex items-start gap-3">
@@ -208,7 +283,7 @@ function QrLoginContent() {
                   </div>
 
                   <div className="mt-1 text-xs font-semibold text-slate-500">
-                    Mobil: Profil → QR ile Web Girişi → Web QR Kodunu Okut.
+                    {status === "sms" ? "SMS kodunu HalApp Web dışında bir yerde kullanma." : "Mobil: Profil → QR ile Web Girişi → Web QR Kodunu Okut."}
                   </div>
                 </div>
               </div>
