@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { PLAY_STORE } from "@/lib/play-store";
 import Navbar from "@/components/layout/Navbar";
+import SocialChannels from "@/components/layout/SocialChannels";
 import CookieConsent from "@/components/CookieConsent";
 import MobileWebNotice from "@/components/MobileWebNotice";
 
@@ -46,6 +47,9 @@ export default function RootChrome({ children }: { children: React.ReactNode }) 
             <Link prefetch={false} href="/academy"><HaWord label="Akademi"/></Link>
             <Link prefetch={false} href="/blog">Blog</Link>
           </nav>
+          <div className="mt-5 border-t border-emerald-700/10 pt-4 dark:border-white/10">
+            <SocialChannels />
+          </div>
           <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-xs">
             <a href={PLAY_STORE} className="font-bold text-emerald-800 dark:text-emerald-300"><HaWord label={"Android uygulamasını indir"}/></a>
             <Link prefetch={false} href="/hakkimizda" className="font-bold"><HaWord label="Hakkımızda"/></Link>
