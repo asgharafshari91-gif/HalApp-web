@@ -1,5 +1,5 @@
 "use client";;
-import {HaWord,useHaLabel} from "@/components/HaLocale";
+import {HaWord,useHaLabel,useAppLanguage} from "@/components/HaLocale";
 
 
 import Link from "next/link";
@@ -21,7 +21,7 @@ import {
   Leaf,
   Smartphone,
   Store,
-  Tv,
+  Play,
 } from "lucide-react";
 import { supabase } from "@/lib/supabaseClient";
 import { PLAY_STORE } from "@/lib/play-store";
@@ -599,6 +599,50 @@ function PhoneRow({item:x}:{item:Listing}){
     </div>
   </article>
 }
+const tvPromoCopy = {
+  tr: { description: "Tarım haberleri, hal piyasası ve dünya ticareti.", action: "HalApp TV’yi izle", access: "Ücretsiz · Üyeliksiz" },
+  en: { description: "Agriculture news, wholesale markets and global trade.", action: "Watch HalApp TV", access: "Free · No sign-up" },
+  ar: { description: "أخبار الزراعة وأسواق الجملة والتجارة العالمية.", action: "شاهد HalApp TV", access: "مجانًا · دون تسجيل" },
+  ru: { description: "Новости агросектора, оптовые рынки и мировая торговля.", action: "Смотреть HalApp TV", access: "Бесплатно · Без регистрации" },
+} as const;
+
+function HomeTvPromo() {
+  const lang = useAppLanguage();
+  const t = tvPromoCopy[lang];
+  return (
+    <Link
+      href="/tv"
+      className="group relative mt-6 block min-w-0 overflow-hidden rounded-[24px] border border-[#d9b66d]/35 bg-gradient-to-br from-[#0b3029] via-[#103e34] to-[#09271f] p-2.5 text-white shadow-[0_16px_38px_-16px_#062e28a0] outline-offset-4 motion-safe:transition-all motion-safe:duration-300 hover:border-[#eccb86]/80 hover:shadow-[0_20px_44px_-14px_#062e28b0] focus-visible:outline-2 focus-visible:outline-emerald-600 sm:p-3 dark:focus-visible:outline-amber-200"
+    >
+      <div className="grid items-center gap-3 sm:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] sm:gap-4">
+        <div className="relative isolate aspect-[2.1] min-w-0 overflow-hidden rounded-[17px] bg-[#062a21] ring-1 ring-white/15 sm:aspect-video">
+          <img
+            src="/tv/halapp-tv-poster.webp"
+            alt=""
+            width={1280}
+            height={720}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover object-center motion-safe:transition-transform motion-safe:duration-500 motion-safe:group-hover:scale-[1.035]"
+          />
+          <span aria-hidden="true" className="absolute bottom-2 right-2 grid size-9 place-items-center rounded-full border border-white/45 bg-[#082a23]/90 text-[#f5d998] shadow-lg sm:size-10">
+            <Play size={16} fill="currentColor" />
+          </span>
+        </div>
+        <div className="min-w-0 px-1 pb-1 sm:px-0 sm:pb-0">
+          <h2 className="text-[clamp(1.15rem,4vw,1.5rem)] font-black leading-tight tracking-tight text-white">HalApp <span className="text-[#edcf90]">TV</span></h2>
+          <p className="mt-1.5 text-[13px] leading-relaxed text-emerald-50/85 sm:text-sm">{t.description}</p>
+          <span className="mt-3 flex min-h-11 w-full items-center justify-between gap-2 rounded-xl bg-[#edcf90] px-3 py-2 text-sm font-extrabold leading-snug text-[#123126] motion-safe:transition-colors group-hover:bg-[#ffe7b0]">
+            <span>{t.action}</span>
+            <ArrowRight size={18} aria-hidden="true" className="shrink-0 rtl:rotate-180" />
+          </span>
+          <p className="mt-1.5 text-center text-[11px] font-medium leading-snug text-emerald-100/80">{t.access}</p>
+        </div>
+      </div>
+    </Link>
+  );
+}
+
 function HowItWorksSection() {
   const steps = [
     [
@@ -742,7 +786,8 @@ export default function HomeClient() {
               </Link>
               <AccountCTA />
             </div>
-            <div className="mt-6 flex flex-wrap gap-5 text-sm font-semibold">
+            <HomeTvPromo />
+            <div className="mt-5 flex flex-wrap gap-x-5 gap-y-3 text-sm font-semibold">
               <Link href="/hakkimizda"><HaWord label="Hakkımızda"/></Link>
               <a href="#live-map" className="flex items-center gap-2">
                 <Map size={17} />
@@ -757,11 +802,7 @@ export default function HomeClient() {
           <PhoneMockup3D items={market.items} notice={market.notice} />
         </div>
       </section>
-      <Link href="/tv" className="group mt-5 flex flex-wrap items-center gap-4 overflow-hidden rounded-2xl border border-emerald-800/20 bg-[#0b3028] p-4 text-white shadow-sm hover:bg-[#124337] sm:gap-6 sm:p-5">
-        <div className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#eacc8c] text-[#123a30]"><Tv size={26} aria-hidden /></div>
-        <div className="min-w-0 flex-1"><h2 className="text-xl font-black tracking-tight">HalApp TV</h2><p className="mt-1 text-sm text-white/80"><HaWord label="Tarım haberleri, piyasa analizi ve yayın akışı"/></p></div>
-        <span className="inline-flex items-center gap-2 font-bold text-[#eacc8c]"><HaWord label="HalApp TV’yi aç"/><ArrowRight size={18} aria-hidden/></span>
-      </Link>
+
       <MarketFeed {...market} />
       <section id="trust" className="mt-14">
         <div className="grid gap-5 md:grid-cols-3">
