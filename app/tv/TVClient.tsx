@@ -79,49 +79,54 @@ export default function TVClient({videoId}: {videoId?:string}) {
    : "https://www.youtube.com/embed/live_stream?channel=" + CHANNEL + "&autoplay=1&rel=0&playsinline=1&controls=1";
  const topics = [[Sprout,t.news],[TrendingUp,t.markets],[Globe2,t.trade],[Users,t.talk]] as const;
  return (
- <div dir={lang==="ar"?"rtl":undefined} className="mx-auto max-w-6xl space-y-7 sm:space-y-10">
-  <section className="overflow-hidden rounded-[24px] border border-emerald-900/20 bg-[#0a2521] text-white shadow-xl sm:rounded-[28px]">
-   <div className="flex flex-wrap items-center justify-between gap-3 px-4 pb-4 pt-5 sm:px-7 sm:pt-7">
-    <div>
-     <p className="flex items-center gap-2 text-xs font-semibold text-emerald-200"><Tv size={17} aria-hidden/> {t.open}</p>
-     <h1 className="mt-2 text-3xl font-black tracking-tight sm:text-4xl">HalApp <span className="text-[#eacc8c]">TV</span></h1>
+ <div dir={lang==="ar"?"rtl":undefined} className="mx-auto min-w-0 max-w-6xl space-y-5 sm:space-y-9">
+  <section className="min-w-0 overflow-hidden rounded-[22px] border border-emerald-900/20 bg-[#0a2521] text-white shadow-[0_18px_50px_-24px_#102f2a90] sm:rounded-[28px]">
+   <div className="grid min-w-0 gap-3 px-3.5 pb-3.5 pt-4 sm:flex sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:px-7 sm:pb-5 sm:pt-7">
+    <div className="min-w-0">
+     <p className="flex flex-wrap items-center gap-2 text-xs font-semibold leading-relaxed text-emerald-200"><Tv size={17} className="shrink-0" aria-hidden/> {t.open}</p>
+     <h1 className="mt-2 text-[clamp(1.75rem,6.5vw,2.5rem)] font-black leading-tight tracking-tight">HalApp <span className="text-[#eacc8c]">TV</span></h1>
      <p className="mt-1 text-base font-semibold text-emerald-100 sm:text-xl">{t.tagline}</p>
      <p className="mt-2 max-w-3xl text-sm leading-relaxed text-white/70 sm:text-base">{t.intro}</p>
     </div>
-    {!videoId && <span className="flex items-center gap-2 rounded-full border border-amber-200/30 bg-amber-200/10 px-3 py-2 text-xs font-bold text-amber-100"><span className="h-2 w-2 rounded-full bg-amber-200"/>{t.status}</span>}
+    {!videoId && <span className="flex w-fit max-w-full items-center gap-2 rounded-full border border-amber-200/30 bg-amber-200/10 px-3 py-1.5 text-xs font-bold text-amber-100"><span className="h-2 w-2 rounded-full bg-amber-200"/>{t.status}</span>}
    </div>
-   <div className="grid min-w-0 gap-3 px-2 pb-3 sm:px-5 sm:pb-5 lg:grid-cols-[minmax(0,1fr)_minmax(290px,340px)] xl:gap-5">
+   <div className="grid min-w-0 gap-3 px-2 pb-2 sm:gap-4 sm:px-5 sm:pb-5 lg:grid-cols-[minmax(0,1fr)_minmax(270px,340px)] xl:gap-5">
    <div className="min-w-0 overflow-hidden rounded-2xl border border-white/15 bg-black">
     <div className="relative mx-auto aspect-video w-full overflow-hidden bg-black" style={{maxWidth:"min(100%, calc(76svh * 1.7777778))"}}>
      {activated ? <iframe title={t.player} src={playerUrl} className="absolute inset-0 h-full w-full border-0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/> :
-     <>
-      <img src="/tv/halapp-tv-poster.webp" alt="HalApp TV" className="absolute inset-0 h-full w-full object-contain" fetchPriority="high"/>
-      <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/5 to-transparent"/>
-      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-2 p-2 text-center sm:p-5">
-       <button type="button" className="inline-flex items-center gap-2 min-h-11 rounded-xl bg-[#edcf90] px-4 py-2 text-sm font-extrabold text-[#102d25] hover:bg-amber-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white sm:text-base" onClick={()=>setActivated(true)}><Play size={20} fill="currentColor" aria-hidden/>{t.watch}</button>
-      </div>
-     </>}
+     <button
+      type="button"
+      aria-label={t.watch}
+      className="group absolute inset-0 block h-full w-full overflow-hidden text-center focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-[#edcf90]"
+      onClick={()=>setActivated(true)}
+     >
+      <img src="/tv/halapp-tv-poster.webp" alt="" width={1280} height={720} className="absolute inset-0 h-full w-full object-contain" fetchPriority="high"/>
+      <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent"/>
+      <span className="absolute inset-x-0 bottom-0 flex justify-center p-2 sm:p-5">
+       <span className="inline-flex min-h-11 max-w-full items-center justify-center gap-2 rounded-xl border border-white/25 bg-[#edcf90] px-4 py-2 text-sm font-extrabold leading-tight text-[#102d25] shadow-lg group-hover:bg-amber-100 sm:text-base"><Play size={19} fill="currentColor" className="shrink-0" aria-hidden/>{t.watch}</span>
+      </span>
+     </button>}
     </div>
-   <div className="space-y-3 px-3 py-4 sm:px-5">
+   <div className="space-y-3 px-3 py-3 sm:px-5 sm:py-4">
     <p className="text-xs leading-relaxed text-white/70">{activated?t.unavailable:t.privacy}</p>
-    <div className="flex flex-wrap gap-2.5">
-     <a href={OFFICIAL_SOCIAL_PROFILES.youtube} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-4 py-3 text-sm font-bold text-white hover:bg-white/20"><Youtube size={19} aria-hidden/>{t.channel}<ArrowUpRight size={15} aria-hidden/></a>
-     <a href={LIVE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-xl border border-white/20 px-4 py-3 text-sm font-semibold text-emerald-100 hover:bg-white/10">{t.live}<ArrowUpRight size={15} aria-hidden/></a>
+    <div className="grid min-w-0 gap-2 min-[480px]:grid-cols-2 sm:gap-2.5">
+     <a href={OFFICIAL_SOCIAL_PROFILES.youtube} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl bg-white/10 px-2.5 py-2.5 text-center text-sm font-bold leading-snug text-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-[#edcf90]"><Youtube size={18} className="shrink-0" aria-hidden/><span className="min-w-0 break-words">{t.channel}</span><ArrowUpRight size={15} className="shrink-0" aria-hidden/></a>
+     <a href={LIVE_URL} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl border border-white/20 px-2.5 py-2.5 text-center text-sm font-semibold leading-snug text-emerald-100 hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-[#edcf90]"><span className="min-w-0 break-words">{t.live}</span><ArrowUpRight size={15} className="shrink-0" aria-hidden/></a>
     </div>
    </div>
    </div>
    <TVChat videoId={videoId}/>
    </div>
   </section>
-  <section aria-labelledby="schedule-title" className="rounded-[26px] border border-emerald-900/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5 sm:p-7">
+  <section aria-labelledby="schedule-title" className="min-w-0 rounded-[22px] border border-emerald-900/10 bg-white p-3.5 shadow-sm dark:border-white/10 dark:bg-white/5 sm:rounded-[26px] sm:p-7">
    <div className="flex flex-wrap items-center justify-between gap-3">
-    <h2 id="schedule-title" className="flex items-center gap-2 text-2xl font-black tracking-tight text-emerald-950 dark:text-white"><CalendarClock size={25} className="shrink-0 text-emerald-600" aria-hidden/>{t.heading}</h2>
+    <h2 id="schedule-title" className="flex min-w-0 items-center gap-2 text-xl font-black leading-tight tracking-tight text-emerald-950 dark:text-white sm:text-2xl"><CalendarClock size={25} className="shrink-0 text-emerald-600" aria-hidden/>{t.heading}</h2>
     <span className="rounded-full bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-100">{t.timezone}</span>
    </div>
    <p className="mt-3 max-w-4xl text-sm leading-relaxed text-zinc-600 dark:text-white/70">{t.scheduleNote}</p>
    <ol className="mt-5 divide-y divide-emerald-900/10 dark:divide-white/10">
-    {times.map((time,i)=>{const Icon=icons[i];return <li key={time} className="grid grid-cols-[85px_1fr] gap-3 py-4 sm:grid-cols-[115px_42px_1fr] sm:items-center">
-     <span dir="ltr" className="text-sm font-extrabold tabular-nums text-emerald-800 dark:text-emerald-300">{time}</span>
+    {times.map((time,i)=>{const Icon=icons[i];return <li key={time} className="grid min-w-0 grid-cols-1 gap-1.5 py-3.5 min-[400px]:grid-cols-[82px_minmax(0,1fr)] min-[400px]:gap-3 sm:grid-cols-[115px_42px_minmax(0,1fr)] sm:items-center sm:py-4">
+     <span dir="ltr" className="w-fit rounded-lg bg-emerald-50 px-2 py-1 text-xs font-extrabold tabular-nums text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200 sm:bg-transparent sm:px-0 sm:text-sm sm:dark:bg-transparent">{time}</span>
      <span className="hidden h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 sm:flex"><Icon size={20} aria-hidden/></span>
      <div className="min-w-0"><h3 className="font-bold text-zinc-950 dark:text-white">{t.programs[i]}</h3><p className="mt-1 text-sm leading-relaxed text-zinc-600 dark:text-white/65">{t.summaries[i]}</p></div>
     </li>})}
@@ -129,8 +134,8 @@ export default function TVClient({videoId}: {videoId?:string}) {
   </section>
   <section aria-labelledby="topics-title">
    <h2 id="topics-title" className="text-2xl font-black tracking-tight">{t.topics}</h2>
-   <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-    {topics.map(([Icon,label])=><div key={label} className="flex min-h-28 flex-col justify-between gap-3 rounded-2xl border border-emerald-900/10 bg-white p-4 dark:border-white/10 dark:bg-white/5"><Icon className="text-emerald-700 dark:text-emerald-300" size={27} aria-hidden/><span className="font-bold">{label}</span></div>)}
+   <div className="mt-3 grid grid-cols-2 gap-2.5 sm:mt-4 sm:grid-cols-4 sm:gap-3">
+    {topics.map(([Icon,label])=><div key={label} className="flex min-h-24 min-w-0 flex-col justify-between gap-2.5 rounded-2xl border border-emerald-900/10 bg-white p-3 dark:border-white/10 dark:bg-white/5 sm:min-h-28 sm:p-4"><Icon className="text-emerald-700 dark:text-emerald-300" size={27} aria-hidden/><span className="break-words text-sm font-bold leading-snug sm:text-base">{label}</span></div>)}
    </div>
   </section>
   <section className="flex flex-wrap items-center justify-between gap-5 rounded-[24px] border border-emerald-900/10 bg-emerald-50 p-5 dark:border-white/10 dark:bg-emerald-950/50 sm:p-7">

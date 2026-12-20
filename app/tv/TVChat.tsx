@@ -63,18 +63,18 @@ export default function TVChat({videoId}:{videoId?:string}){
  }
  const ytUrl=videoId?"https://www.youtube.com/watch?v="+videoId:"https://www.youtube.com/channel/UCquk0185KqL-5oKUOMyorRQ/live";
  const format=(v:string)=>new Intl.DateTimeFormat(lang==="tr"?"tr-TR":lang,{hour:"2-digit",minute:"2-digit",timeZone:"Europe/Istanbul"}).format(new Date(v));
- return <section className="flex min-w-0 flex-col rounded-2xl border border-white/15 bg-[#102f2a] text-white">
-  <header className="flex items-center justify-between gap-2 px-4 pt-4">
+ return <section className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#102f2a] text-white">
+  <header className="flex flex-wrap items-center justify-between gap-2 px-3.5 pt-3.5 sm:px-4 sm:pt-4">
    <h2 className="flex min-w-0 items-center gap-2 text-base font-extrabold"><MessageCircle size={19} className="shrink-0 text-[#edcf90]" aria-hidden/>{t.title}</h2>
    {open!==null&&<span className={"shrink-0 rounded-full px-2 py-1 text-[10px] font-semibold "+(open?"bg-emerald-200/15 text-emerald-200":"bg-white/10 text-white/70")}>{open?t.open:t.closed}</span>}
   </header>
   {!videoId&&<p className="px-4 pt-2 text-xs text-white/65">{t.prelive}</p>}
   <div className="mx-3 mt-3 grid grid-cols-2 gap-1 rounded-xl bg-black/25 p-1" role="group" aria-label={t.title}>
-   <button type="button" aria-pressed={tab==="halapp"} onClick={()=>setTab("halapp")} className={"min-h-10 rounded-lg text-sm font-bold "+(tab==="halapp"?"bg-[#edcf90] text-[#123126]":"text-white/75")}>{t.halapp}</button>
-   <button type="button" aria-pressed={tab==="youtube"} onClick={()=>setTab("youtube")} className={"min-h-10 rounded-lg text-sm font-bold "+(tab==="youtube"?"bg-[#edcf90] text-[#123126]":"text-white/75")}>{t.youtube}</button>
+   <button type="button" aria-pressed={tab==="halapp"} onClick={()=>setTab("halapp")} className={"min-h-11 min-w-0 rounded-lg px-2 text-sm font-bold "+(tab==="halapp"?"bg-[#edcf90] text-[#123126]":"text-white/75")}>{t.halapp}</button>
+   <button type="button" aria-pressed={tab==="youtube"} onClick={()=>setTab("youtube")} className={"min-h-11 min-w-0 rounded-lg px-2 text-sm font-bold "+(tab==="youtube"?"bg-[#edcf90] text-[#123126]":"text-white/75")}>{t.youtube}</button>
   </div>
   {tab==="halapp"?<>
-   <div className="min-h-[150px] max-h-[clamp(180px,32svh,330px)] flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 lg:min-h-[220px] lg:max-h-[350px]" role="log" aria-live="polite" aria-relevant="additions">
+   <div className="min-h-[136px] max-h-[clamp(180px,38svh,340px)] flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4 lg:min-h-[220px] lg:max-h-[350px]" role="log" aria-live="polite" aria-relevant="additions">
     {loadError?<p role="status" className="text-sm text-amber-100">{t.unavailable}</p>:open===null?<p className="text-sm text-white/65">{t.loading}</p>:!items.length?<p className="text-sm text-white/65">{t.empty}</p>:items.map(item=><article key={item.id} className="min-w-0 rounded-xl bg-white/5 p-2.5"><div className="flex flex-wrap justify-between gap-1 text-[11px]"><b className="text-emerald-200">{item.display_name}</b><time dateTime={item.created_at} className="text-white/55">{format(item.created_at)}</time></div><p className="mt-1 break-words whitespace-pre-wrap text-sm leading-relaxed text-white/95" style={{overflowWrap:"anywhere"}}>{item.body}</p></article>)}
    </div>
    <div className="border-t border-white/10 p-3.5 sm:p-4">
